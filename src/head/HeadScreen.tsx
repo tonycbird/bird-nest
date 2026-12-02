@@ -23,31 +23,47 @@ import { I, Icon, type IconName } from "../ui/Icon";
 
 function NavChips() {
   const { data } = useHeadData();
-  const v = nav.use().view;
+  const r = nav.use();
+  const m = multi.use();
+  const v = r.view;
   const t = C.today();
   const inbox = C.selectInbox(data).length;
   const todayN = C.selectToday(data).main.filter(C.isOpen).length;
   const waitDue = C.selectWaiting(data).filter((x) => x.waiting?.followUp && x.waiting.followUp <= t).length;
   const groc = C.areaList(data).find((a) => a.listMode === "groceries");
-  const items: { v: HeadView; icon: IconName; label: string; n?: number; id?: string }[] = [
+  type Item = { v: HeadView; icon: IconName; label: string; n?: number; id?: string };
+  // The four he lands on; the rest wait behind More (Nov 24 design check: ten tabs scrolled off the screen).
+  const main: Item[] = [
     { v: "inbox", icon: "inbox", label: "Inbox", n: inbox },
     { v: "today", icon: "star", label: "Today", n: todayN },
     { v: "upcoming", icon: "calendar", label: "Ahead" },
-    { v: "anytime", icon: "layers", label: "Anytime" },
     { v: "projects", icon: "project", label: "Projects" },
+  ];
+  const rest: Item[] = [
+    { v: "anytime", icon: "layers", label: "Anytime" },
     { v: "waiting", icon: "waiting", label: "Waiting", n: waitDue },
     { v: "someday", icon: "sleep", label: "Someday" },
     ...(groc ? [{ v: "area" as HeadView, icon: "groceries" as IconName, label: "Groceries", id: groc.id }] : []),
     { v: "logbook", icon: "check", label: "Done" },
     { v: "search", icon: "search", label: "Find" },
   ];
+  const isOn = (x: Item) => v === x.v && (!x.id || r.id === x.id);
+  const inRest = rest.find(isOn);
+  const more = () => A.openMenu("Head", [
+    ...rest.map((x) => ({ text: x.label + (x.n ? ` · ${x.n}` : ""), icon: x.icon, run: () => go(x.v, x.id ?? null) })),
+    "-",
+    { text: m.on ? "Stop selecting" : "Select tasks", icon: "select", run: () => (m.on ? clearMulti() : multi.set({ on: true, ids: [] })) },
+    { text: "Head settings", icon: "settings", run: () => go("settings") },
+  ]);
+  const tab = (x: Item, on: boolean, onClick: () => void, key: string) => (
+    <button key={key} className={"hn" + (on ? " on" : "")} onClick={onClick}>
+      <span className="hn-ic"><Icon n={x.icon} size={22} tone={on} />{x.n ? <i>{x.n}</i> : null}</span><span className="hn-l">{x.label}</span>
+    </button>
+  );
   return (
-    <nav className="hnav" aria-label="Head lists">
-      {items.map((x) => (
-        <button key={x.v + (x.id || "")} className={"hn" + (v === x.v && (!x.id || nav.get().id === x.id) ? " on" : "")} onClick={() => go(x.v, x.id ?? null)}>
-          <span className="hn-ic"><Icon n={x.icon} size={22} tone={v === x.v && (!x.id || nav.get().id === x.id)} />{x.n ? <i>{x.n}</i> : null}</span><span className="hn-l">{x.label}</span>
-        </button>
-      ))}
+    <nav className="hnav fit" aria-label="Head lists">
+      {main.map((x) => tab(x, isOn(x), () => go(x.v, x.id ?? null), x.v))}
+      {tab(inRest ?? { v: "inbox", icon: "more", label: "More", n: waitDue || undefined }, !!inRest || m.on, more, "more")}
     </nav>
   );
 }
@@ -188,11 +204,7 @@ export default function HeadScreen() {
   }
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <NavChips />
-        <button className={"iconbtn" + (m.on ? " on" : "")} aria-label="Select tasks" onClick={() => (m.on ? clearMulti() : multi.set({ on: true, ids: [] }))}><I n="select" /></button>
-        <button className="iconbtn" aria-label="Head settings" onClick={() => go("settings")}><I n="settings" /></button>
-      </div>
+      <NavChips />
       {empty && r.view !== "settings" ? <FirstRun /> : (
         <>
           {noAreas && r.view !== "settings" && <FirstRun />}

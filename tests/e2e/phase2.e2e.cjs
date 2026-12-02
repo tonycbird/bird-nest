@@ -25,7 +25,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.click('.tabs >> text=Head'); await p.waitForTimeout(300);
   // Head first run → Start fresh
   await p.click('button >> text=Start fresh'); await p.waitForTimeout(500);
-  await p.click('.hn >> text=Done'); await p.waitForTimeout(300);
+  await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Done'); await p.waitForTimeout(300);
   assert(await p.locator('.task.done >> text=Call Smith').count() === 1, 'finishing the River block completed the task (Logbook)');
   // Templates: Handyman Job
   await p.click('.hn >> text=Projects'); await p.click('[aria-label="New project"]'); await p.click('text=From a template'); await p.waitForTimeout(300);
@@ -34,7 +34,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(await p.locator('.sec-head >> text=Close out').count() === 1, 'template sections present');
   // Delete project → Trash → restore
   await p.click('[aria-label="Project options"]'); await p.click('.menu >> text=Delete project'); await p.click('.sheet-actions >> text=Delete'); await p.waitForTimeout(500);
-  await p.click('[aria-label="Head settings"]'); await p.click('text=Recently deleted'); await p.waitForTimeout(300);
+  await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Head settings'); await p.waitForTimeout(250); await p.click('text=Recently deleted'); await p.waitForTimeout(300);
   assert(await p.locator('text=Jones deck').count() >= 1, 'deleted project waits in Recently deleted');
   await p.locator('.kv >> text=Jones deck').locator('xpath=..').locator('button >> text=').first().click().catch(async()=>{ await p.locator('button >> text=').first().click(); });
   await p.waitForTimeout(500);

@@ -15,7 +15,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.click('.tabs >> text=Head');
   await p.setInputFiles('input[type=file]', (process.env.SEED || 'seed.json')); await p.waitForTimeout(900);
   await p.click('.hn >> text=Inbox');
-  await p.click('[aria-label="Select tasks"]');
+  await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Select tasks');
   await p.click('.task >> text=Replace porch light'); await p.click('.task >> text=Ask pastor about camp dates');
   await 
   await p.click('.bulkbar [aria-label=Done]'); await p.waitForTimeout(500);

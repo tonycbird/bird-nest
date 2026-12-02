@@ -43,3 +43,38 @@ describe("Today shows the rest of the day under Next", () => {
     expect([(m.next as { id: string } | null)?.id, (m.later as { id: string } | null)?.id]).toEqual(["Lunch", "Home"]);
   });
 });
+
+describe("meetings follow the calendar (Dec 2)", () => {
+  it("a meeting moved or renamed in the calendar moves on the River; one he changed or ticked stays put", async () => {
+    const { acceptEvent, followCalendar } = await import("../src/lib/calendar-accept");
+    const { loadDay, updateBlock, completeBlock } = await import("../src/lib/river");
+    const D = "2026-12-02";
+    const ev = (id: string, start: string, end: string, title: string) => ({ id: id + "|" + D, day: D, start, end, title, all_day: false, calendar: "anthony@theheart.online" });
+    await acceptEvent(ev("hangs", "06:00", "07:00", "Hangs @ Terra"));
+    await acceptEvent(ev("lunch", "12:00", "13:00", "Staff Lunch"));
+    await acceptEvent(ev("chapel", "08:30", "09:30", "Staff Chapel"));
+    const chapel = (await loadDay(D)).find((b) => b.title === "Staff Chapel")!;
+    await updateBlock(chapel.id, { start: "08:45", end: "09:30", kind: chapel.kind, icon: chapel.icon, title: "Staff Chapel", steps: [] }); // he moved it himself
+    const lunch = (await loadDay(D)).find((b) => b.title === "Staff Lunch")!;
+    await completeBlock(lunch.id);
+    const moved = await followCalendar(D, [ev("hangs", "06:30", "07:30", "Hangs @ CDA Coffee"), ev("lunch", "12:30", "13:30", "Staff Lunch"), ev("chapel", "09:00", "10:00", "Staff Chapel")]);
+    expect(moved).toBe(1);
+    const day = await loadDay(D);
+    expect(day.find((b) => b.title === "Hangs @ CDA Coffee")).toMatchObject({ start: "06:30", end: "07:30" });
+    expect(day.find((b) => b.title === "Staff Chapel")).toMatchObject({ start: "08:45" }); // his change wins
+    expect(day.find((b) => b.title === "Staff Lunch")).toMatchObject({ start: "12:00" }); // done: left alone
+    expect(await followCalendar(D, [ev("hangs", "06:30", "07:30", "Hangs @ CDA Coffee")])).toBe(0); // nothing new
+  });
+});
+
+describe("Talk gives no commas (Dec 2)", () => {
+  it("a run-on said to the phone splits at the next thing to do", async () => {
+    const { planDump } = await import("../src/head/dump-sort");
+    await H.seedAreas();
+    const data = await H.loadData(); const s = await H.loadSettings();
+    const t = (x: string) => planDump(x, data, s).items.map((i) => i.title);
+    expect(t("call Chris about the leak empty the baptismal order furnace filters buy mulch text Thomas")).toEqual(["Call Chris about the leak", "Empty the baptismal", "Order furnace filters", "Mulch", "Text Thomas"]);
+    expect(t("fix the order form on the website")).toEqual(["Fix the order form on the website"]); // "order" after "the": a noun
+    expect(t("I need to call the bank about the card")).toEqual(["Call the bank about the card"]);
+  });
+});

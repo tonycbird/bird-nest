@@ -16,8 +16,11 @@ type SyncTable = (typeof SYNC_TABLES)[number];
 const DIRTY = "nest:dirty";
 const SEP = "\u0001";
 
+const LAST = "nest:last-sync";
+const lastSaved = () => { try { return localStorage.getItem(LAST) || ""; } catch { return ""; } };
 export const cloud = createStore({
-  signedIn: false, email: "", pending: 0, lastSync: "" as string, error: "" as string, busy: false, claimed: false,
+  signedIn: false, email: "", pending: 0, lastSync: lastSaved(), error: "" as string, busy: false, claimed: false,
+  checked: false, // the first try since the app opened is over (so Today doesn't flash "not syncing" while it starts)
 });
 const patch = (p: Partial<ReturnType<typeof cloud.get>>) => cloud.set((s) => ({ ...s, ...p }));
 
@@ -83,7 +86,7 @@ async function onSession(s: Session | null) {
   const was = session?.user.id;
   session = s;
   patch({ signedIn: !!s, email: s?.user.email ?? "" });
-  if (!s) return;
+  if (!s) { patch({ checked: true }); return; }
   if (was !== s.user.id) {
     // Tie Claude's token to this account. (Joining the cloud copy happens in syncNow, before anything is pushed.)
     try { const { data } = await supabase.rpc("nest_claim_gateway"); patch({ claimed: !!data }); } catch { /* offline */ }
@@ -102,23 +105,28 @@ export function schedule(ms: number) {
 
 let running = false;
 export async function syncNow(): Promise<boolean> {
-  if (!CLOUD || running || !navigator.onLine || !session) return false;
+  if (!CLOUD || running || !navigator.onLine || !session) { if (CLOUD && !running) patch({ checked: true }); return false; }
   running = true;
-  patch({ busy: true, error: "" });
+  patch({ busy: true });
+  const errs: string[] = [];
+  const msg = (e: unknown) => (e as Error)?.message || String(e);
   try {
-    await ensureJoined(session.user.id);
-    await pullReports(); // before pushing, so Claude's "fixed" notes are never overwritten by an older copy
-    await pushDirty(session.user.id);
-    await pushDerived(session.user.id);
-    await pullClaude();
-    patch({ lastSync: nowISO() });
-    return true;
-  } catch (e) {
-    patch({ error: (e as Error).message || String(e) });
-    return false;
+    // Up: his changes. If this fails, the pull below still runs (Dec 2: one stuck push held back every
+    // calendar and Claude update, and nothing said so).
+    try {
+      await ensureJoined(session.user.id);
+      await pullReports(); // before pushing, so Claude's "fixed" notes are never overwritten by an older copy
+      await pushDirty(session.user.id);
+      await pushDerived(session.user.id);
+    } catch (e) { errs.push(msg(e)); }
+    // Down: calendar, Claude's tasks, mail, money.
+    try { await pullClaude(); } catch (e) { errs.push(msg(e)); }
+    if (!errs.length) { const t = nowISO(); try { localStorage.setItem(LAST, t); } catch { /* blocked */ } patch({ lastSync: t }); }
+    patch({ error: errs.join(" · ").slice(0, 300) });
+    return !errs.length;
   } finally {
     running = false;
-    patch({ busy: false, pending: dirty.size });
+    patch({ busy: false, pending: dirty.size, checked: true });
   }
 }
 

@@ -139,6 +139,10 @@ const NO_PREV = new Set(("the a an to and or i we you he she they it will can co
 /* The word after the verb has to look like the start of its object. */
 const OBJ_START = new Set("the a an my our his her their it them him some all up out off back over everything this that those these".split(" "));
 const DEPENDENT = new Set("if when that because so before after since until what where how which who think thought said says guess hope wish know whether".split(" "));
+/* Talk (the phone's own speech) gives no commas at all: "…empty the baptismal order furnace filters buy mulch text Thomas".
+   These verbs start a new thing even before a bare noun or a name, once the thing before has 3+ words (a name: 2+). Dec 2. */
+const BARE_SPLIT = new Set("call text email phone buy order pay schedule return send empty clean fix install replace mow rake print mail book grab pick drop bring cancel renew confirm submit".split(" "));
+const FUNC = new Set("to for of in on at with and or but is are was were be been from by into onto than as so if up out off".split(" "));
 
 function breakRunOn(sentence: string): string {
   let t = " " + sentence + " ";
@@ -173,8 +177,10 @@ function breakRunOn(sentence: string): string {
     const word = w[i].toLowerCase(), prev = (w[i - 2] ?? "").toLowerCase().replace(/[^a-z'-]/g, ""), next = (w[i + 2] ?? "").toLowerCase();
     const afterTime = /^\d{1,2}(?::\d\d)?(?:am|pm)?$/.test((w[i - 2] ?? "").toLowerCase()); // "…at 7 bring snacks"
     if (!SPLIT_VERBS.has(word) || NO_PREV.has(prev) || (!prev && !afterTime) || (w[i - 2] ?? "").includes(BR)) continue;
-    if (!OBJ_START.has(next) && !/^\d/.test(next) && !afterTime) continue;
     const since = w.slice(0, i).join("").split(BR).pop()!.trim();
+    const name = /^[A-Z][a-z]/.test(w[i + 2] ?? "");
+    const bare = BARE_SPLIT.has(word) && !!next && !FUNC.has(next.replace(/[^a-z']/g, "")) && words(since) >= (name ? 2 : 3);
+    if (!OBJ_START.has(next) && !/^\d/.test(next) && !afterTime && !bare) continue;
     if (words(since) < 2) continue;
     // "every monday take out the trash", "tomorrow morning call…": a when, not a finished thing.
     if (/^(?:and\s+)?(?:every\s+(?:other\s+)?\w+|(?:on|this|next)\s+\w+|tomorrow|today|tonight|(?:mon|tue|wed|thu|fri|sat|sun)\w*)(?:\s+(?:morning|afternoon|evening|night|at\s+\S+))?$/i.test(since)) continue;

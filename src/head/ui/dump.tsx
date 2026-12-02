@@ -28,6 +28,9 @@ import { endOf } from "../../lib/coach";
 
 const DRAFT = "nest-dump-draft";
 const loadDraft = () => { try { return localStorage.getItem(DRAFT) || ""; } catch { return ""; } };
+/** A dump he started and didn't put away (Today shows it, so it's never forgotten). */
+export function dumpWaiting(): string { return loadDraft().trim(); }
+
 /** Quick add hands a long, many-things line over to the dump. */
 export function sendToDump(t: string) {
   const old = loadDraft().trim();
@@ -55,7 +58,8 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
   const later = useDeferredValue(text);
   useEffect(() => { saveDraft(text); }, [text]);
   const found = useMemo(() => (later.trim() ? sortDump(later, data, s).length : 0), [later, data, s]);
-  const dict = useDictation((said) => setText((x) => (x && !/\s$/.test(x) ? x + " " : x) + said));
+  // What Talk heard goes into the draft itself (and the phone's storage) right away, so closing the screen mid-sentence keeps it.
+  const dict = useDictation((said) => { const x = loadDraft(); const v = (x && !/\s$/.test(x) ? x + " " : x) + said; saveDraft(v); setText(v); });
   const kept = (items ?? []).filter((i) => i.keep);
 
   // Before noon, a dump is for today: things with no day said land in Today (move any with the arrow).
@@ -71,7 +75,7 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
   const updateProject = (key: string, patch: Partial<DumpProject>) => setProjects((ps) => ps.map((p) => (p.key === key ? { ...p, ...patch } : p)));
   const back = () => { setItems(null); setProjects([]); };
 
-  async function putAway() {
+  async function putAway(closing = false) {
     const ids: string[] = [];
     const made: string[] = [];
     const river: (() => Promise<void>)[] = [];
@@ -123,7 +127,7 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     saveDraft("");
     setText("");
     back();
-    if (planToday && loose.length) {
+    if (planToday && loose.length && !closing) {
       const names = (t: { areaId: string | null; projectId: string | null }) => ({ area: (t.areaId && data.areas.get(t.areaId)?.name) || "", project: (t.projectId && data.projects.get(t.projectId)?.name) || "" });
       const r = await slotTasks(loose, today, minutes(nowHHMM()), names);
       const bits = [r.placed.length ? `${r.placed.length} on your day` : "", r.over.length ? `${r.over.length} to tomorrow` : ""].filter(Boolean);
@@ -135,7 +139,16 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
       setPlanned({ ...r, ids });
       return;
     }
-    toast(`✓ ${kept.length} put away${parts.length ? " · " + parts.join(" · ") : ""}`, undoAll);
+    if (closing && planToday && loose.length) {
+      // Leaving without "Put away": still save everything, and still give today's things their times.
+      const names = (t: { areaId: string | null; projectId: string | null }) => ({ area: (t.areaId && data.areas.get(t.areaId)?.name) || "", project: (t.projectId && data.projects.get(t.projectId)?.name) || "" });
+      const r = await slotTasks(loose, today, minutes(nowHHMM()), names);
+      toast(`✓ Saved ${kept.length}${r.placed.length ? ` · ${r.placed.length} on your day` : ""}`, async () => { await r.undo(); await undoAll(); });
+      onDone?.(ids);
+      return;
+    }
+    const where2 = parts.length ? " · " + parts.join(" · ") : "";
+    toast(closing ? `✓ Saved ${kept.length}${where2}` : `✓ ${kept.length} put away${where2}`, undoAll);
     onDone?.(ids);
   }
   const done = () => { const ids = planned?.ids ?? []; planning.current = false; setPlanned(null); onDone?.(ids); };
@@ -337,7 +350,8 @@ export function DumpFlow() {
     : <>{d.text && <button className="btn" onClick={() => d.setText("")}>Clear</button>}<span className="grow" />
         <button className="btn primary" disabled={!d.found} onClick={d.sort}>Sort{d.found ? ` ${d.found}` : ""} <I n="chevR" /></button></>;
   return (
-    <FlowShell title="Brain dump" onBack={sorting ? d.back : null} foot={foot}>
+    <FlowShell title="Brain dump" onBack={sorting ? d.back : null} foot={foot}
+      onClose={sorting && d.kept.length ? () => void once("dump-put", () => d.putAway(true)) : undefined}>
       {sorting ? <SortStep d={d} /> : <WriteStep d={d} />}
     </FlowShell>
   );

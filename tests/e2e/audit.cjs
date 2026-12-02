@@ -180,7 +180,9 @@ const LONG = 'I\u2019m going to need to pick up the leaves from Sam\u2019s house
 
 /* ---------- the walk: every screen, from a fresh load each time ---------- */
 const go = async (p, tab) => { await p.goto(URL); await p.waitForTimeout(650); if (tab) { await p.click(`.tabs >> text=${tab}`); await p.waitForTimeout(400); } };
-const headView = async (p, v) => { await go(p, 'Head'); await p.click(`.hn >> text=${v}`); await p.waitForTimeout(300); };
+/* Head shows four lists; the rest (and Select, Head settings) are behind its fifth tab, More. */
+const headMore = async (p, item) => { await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click(`.menu >> text=${item}`); await p.waitForTimeout(300); };
+const headView = async (p, v) => { await go(p, 'Head'); if (['Inbox','Today','Ahead','Projects'].includes(v)) await p.click(`.hn >> text=${v}`); else await headMore(p, v); await p.waitForTimeout(300); };
 /* Head's flows: Process from the Inbox, Plan from Today, the rest from Today's ⋯ menu. */
 const MENU = { Dump: 'Brain dump', Now: 'What can I do now?', Ramble: 'Ramble about a project', Review: 'Weekly review', Shutdown: 'Shutdown' };
 const openFlow = async (p, r) => {
@@ -217,9 +219,9 @@ const STEPS = [
   ['testing-report', async (p) => { await go(p); await p.click('.tflag'); }],
   ...['Inbox', 'Today', 'Ahead', 'Anytime', 'Projects', 'Waiting', 'Someday', 'Groceries', 'Done', 'Find'].map((v) => ['head-' + v.toLowerCase(), async (p) => { await headView(p, v); }]),
   ['head-today-more', async (p) => { await headView(p, 'Today'); await p.click('[aria-label=More]'); }],
-  ['head-select', async (p) => { await headView(p, 'Inbox'); await p.click('[aria-label="Select tasks"]'); await p.locator('.task').first().click(); }],
-  ['head-settings', async (p) => { await go(p, 'Head'); await p.click('[aria-label="Head settings"]'); }],
-  ['head-settings-bottom', async (p) => { await go(p, 'Head'); await p.click('[aria-label="Head settings"]'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
+  ['head-select', async (p) => { await headView(p, 'Inbox'); await headMore(p, 'Select tasks'); await p.locator('.task').first().click(); }],
+  ['head-settings', async (p) => { await go(p, 'Head'); await headMore(p, 'Head settings'); }],
+  ['head-settings-bottom', async (p) => { await go(p, 'Head'); await headMore(p, 'Head settings'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
   ['project', async (p) => { await headView(p, 'Projects'); await p.locator('.pcard').first().click(); }],
   ['project-bottom', async (p) => { await headView(p, 'Projects'); await p.locator('.pcard').first().click(); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
   ['project-menu', async (p) => { await headView(p, 'Projects'); await p.locator('.pcard').first().click(); await p.click('[aria-label="Project options"]'); }],

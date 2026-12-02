@@ -8,7 +8,7 @@
 import { liveQuery } from "dexie";
 import { db, type CalEvent, type Proposal } from "./db";
 import { approve, decline } from "./apply";
-import { acceptEvent } from "./calendar-accept";
+import { acceptEvent, followCalendar } from "./calendar-accept";
 import { addDays, minutes, nowHHMM, today } from "./time";
 import { fitApi, fitState } from "../body/host";
 import { putPlanOnRiver } from "../body/river-body";
@@ -71,6 +71,7 @@ export async function fillWorkout(day: string): Promise<number> {
 export async function fillCalendar(day: string): Promise<number> {
   const events = await db.calendar.where("day").equals(day).toArray();
   if (!events.length) return 0;
+  await followCalendar(day, events);
   const picked = pickedCalendars(await dayPrefs(), calendarNames(await db.calendar.toArray()));
   let n = 0;
   for (const e of events) {
@@ -125,7 +126,8 @@ export function startAutofill(): void {
   const soon = () => { window.clearTimeout(t); t = window.setTimeout(() => void fillDays(), 400); };
   let wasReady = false;
   fitState.subscribe(() => { const r = fitState.get().ready; if (r && !wasReady) soon(); wasReady = r; });
-  liveQuery(() => db.calendar.count()).subscribe({ next: soon, error: () => undefined });
+  // Any change to the calendar (a new meeting, a moved or renamed one), not just a different count.
+  liveQuery(async () => (await db.calendar.toArray()).map((e) => `${e.id}${e.start}${e.end}${e.title}`).join()).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.settings.get("day")).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.settings.get("week")).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.proposals.where("status").equals("pending").count()).subscribe({ next: (n) => { if (n) void settleProposals(); }, error: () => undefined });

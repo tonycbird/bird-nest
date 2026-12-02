@@ -161,7 +161,7 @@ const SHOTS = process.env.SHOTS;
   assert(notes === 'Gate code 4411', 'notes typed before closing the task are saved');
 
   // Select mode ends when you leave Head (the ＋ comes back).
-  await p.click('[aria-label="Select tasks"]'); await p.waitForTimeout(200);
+  await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Select tasks'); await p.waitForTimeout(200);
   assert(await p.locator('[aria-label="Quick add"]').count() === 0, 'select mode hides ＋ in Head');
   await p.click('.tabs >> text=Today'); await p.waitForTimeout(300);
   assert(await p.locator('[aria-label="Quick add"]').count() === 1, 'leaving Head ends select mode');

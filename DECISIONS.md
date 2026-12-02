@@ -124,3 +124,11 @@
 | 2026-11-24 | Head's flows live in menus, not a chip row | Seven chips scrolled off the screen and repeated buttons already there (Process, Plan). Less is more. |
 | 2026-11-24 | Body uses Nest's one accent (teal) for picks and actions | The old blue made Body look like a different app. Where two states need telling apart, lightness does it (red-green safe). |
 | 2026-11-24 | Emoji with no Nest icon are dropped on screen; leading emoji are cut from old task titles once | "Never emoji" held only for emoji Nest knew. |
+| 2026-11-24 | Soft icon circles on Today (wash + colored glyph); the River's pills stay solid | His pick from the design check: calmer, airier. Shape still carries meaning (red-green safe). |
+| 2026-11-24 | Head: four lists + More | His pick: ten tabs scrolled off the screen. |
+| 2026-11-24 | Not now: Now progress line, new Head icon, shorter task details, Money fold, dropping Plan my day card | Shown on his real day; he passed. Don't re-offer unless he asks. |
+| 2026-12-02 | Talk never waits for "final" results; whatever it heard is kept | iPhone's speech often ends without finals; dumps vanished. |
+| 2026-12-02 | Closing a sorted dump saves it; an unsorted one waits on Today | Losing a dump is worse than an extra task he can delete. |
+| 2026-12-02 | Sync pulls even when a push fails, and Today says when it isn't syncing | A stuck push silently held back every meeting and Claude task. |
+| 2026-12-02 | Calendar blocks follow the meeting unless he changed them | Moved/renamed meetings kept their old time on the River. |
+| 2026-12-02 | Calendar refresh 3× a workday (10:10, 1:10, 4:10 Sun–Fri), calendar only, silent | His pick: meetings booked or moved during the day reached Nest only at night. |

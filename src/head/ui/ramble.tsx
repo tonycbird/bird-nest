@@ -56,9 +56,12 @@ function Pick({ onPick }: { onPick: (f: Focus) => void }) {
   );
 }
 
-/* Continuous dictation where the phone supports it; otherwise the keyboard mic. */
+/* Continuous dictation where the phone supports it; otherwise the keyboard mic.
+   iPhone often never marks what it heard as "final" before it stops, so waiting for finals lost whole dumps
+   (Dec 2: "missing all my dumps"). Now every word it hears is kept: what's still "live" is handed over when the
+   listening ends, when he taps Stop (after a short wait for a late final), or on an error. Never dropped. */
 type SRResult = { isFinal: boolean; 0: { transcript: string } };
-type SR = { lang: string; continuous: boolean; interimResults: boolean; onresult: (e: { resultIndex: number; results: ArrayLike<SRResult> }) => void; onerror: () => void; onend: () => void; start: () => void; stop: () => void };
+type SR = { lang: string; continuous: boolean; interimResults: boolean; onresult: (e: { resultIndex: number; results: ArrayLike<SRResult> }) => void; onerror: (e?: { error?: string }) => void; onend: () => void; start: () => void; stop: () => void };
 export function useDictation(onFinal: (s: string) => void) {
   const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
   const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
@@ -66,29 +69,66 @@ export function useDictation(onFinal: (s: string) => void) {
   const [interim, setInterim] = useState("");
   const rec = useRef<SR | null>(null);
   const want = useRef(false);
-  const start = () => {
-    if (!Ctor) return;
-    try {
-      const r = new Ctor();
-      r.lang = navigator.language || "en-US";
-      r.continuous = true;
-      r.interimResults = true;
-      r.onresult = (e) => {
-        let fin = "", mid = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript; else mid += e.results[i][0].transcript; }
-        if (fin) onFinal(fin.trim());
-        setInterim(mid);
-      };
-      r.onerror = () => { want.current = false; setOn(false); toast("🎙 Use the mic on your keyboard instead."); };
-      r.onend = () => { if (want.current) { try { r.start(); } catch { setOn(false); } } else setOn(false); };
-      want.current = true;
-      r.start();
-      rec.current = r;
-      setOn(true);
-    } catch { toast("🎙 Use the mic on your keyboard instead."); }
+  const sink = useRef(onFinal);
+  sink.current = onFinal;
+  // One listening session: how many of its results are already handed over, and what's heard but not handed over yet.
+  const taken = useRef(0);
+  const live = useRef("");
+  const flushT = useRef(0);
+  const flush = () => {
+    window.clearTimeout(flushT.current);
+    const t = live.current.replace(/\s+/g, " ").trim();
+    live.current = "";
+    setInterim("");
+    if (t) sink.current(t);
   };
-  const stop = () => { want.current = false; try { rec.current?.stop(); } catch { /* stopped */ } setOn(false); setInterim(""); };
-  useEffect(() => () => { want.current = false; try { rec.current?.stop(); } catch { /* stopped */ } }, []);
+  const listen = () => {
+    if (!Ctor) return false;
+    const r = new Ctor();
+    r.lang = navigator.language || "en-US";
+    r.continuous = true;
+    r.interimResults = true;
+    taken.current = 0; live.current = "";
+    r.onresult = (e) => {
+      const res = e.results;
+      // Hand over finals in order; everything after them is still live.
+      while (taken.current < res.length && res[taken.current].isFinal) {
+        const t = res[taken.current][0].transcript.trim();
+        if (t) sink.current(t);
+        taken.current++;
+      }
+      let mid = "";
+      for (let i = taken.current; i < res.length; i++) mid += " " + res[i][0].transcript;
+      live.current = mid.trim();
+      setInterim(live.current);
+    };
+    r.onerror = (e) => {
+      flush();
+      if (e?.error === "no-speech" || e?.error === "aborted") return; // a pause, or our own stop: onend carries on
+      want.current = false; setOn(false);
+      toast("🎙 Talk stopped. Use the mic on your keyboard instead.");
+    };
+    r.onend = () => {
+      flush();
+      if (want.current) { try { listen(); } catch { want.current = false; setOn(false); } } else setOn(false);
+    };
+    r.start();
+    rec.current = r;
+    return true;
+  };
+  const start = () => {
+    try { want.current = true; if (listen()) setOn(true); }
+    catch { want.current = false; toast("🎙 Use the mic on your keyboard instead."); }
+  };
+  const stop = () => {
+    want.current = false;
+    try { rec.current?.stop(); } catch { /* stopped */ }
+    setOn(false);
+    // A final may still come after stop(); if the phone never ends the session, keep what was heard anyway.
+    window.clearTimeout(flushT.current);
+    flushT.current = window.setTimeout(flush, 1200);
+  };
+  useEffect(() => () => { want.current = false; try { rec.current?.stop(); } catch { /* stopped */ } flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return { supported: !!Ctor, on, interim, start, stop };
 }
 

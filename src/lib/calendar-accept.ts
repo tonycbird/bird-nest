@@ -20,13 +20,41 @@ export async function acceptEvent(e: CalEvent): Promise<Undo> {
     await H.updateTask(t.id, { calId: e.id });
     return async () => { await H.deleteTask(t.id); };
   }
-  const s = minutes(e.start);
-  const end = e.end && minutes(e.end) > s ? e.end : hhmm(s + 30);
-  const { undo } = await addBlock({
-    day: e.day, start: e.start, end, kind: "life", icon: taskIcon(title, "calendar"), title: cut(title, 48),
+  const w = calShape(e)!;
+  const { id, undo } = await addBlock({
+    day: e.day, start: w.start, end: w.end, kind: "life", icon: taskIcon(title, "calendar"), title: w.title,
     steps: [], source_type: "calendar", source_id: e.id,
   });
+  await db.blocks.update(id, { cal_sig: sigOf(w) });
   return undo;
+}
+
+/** Where and what a timed calendar item is on the River. */
+export function calShape(e: CalEvent): { start: string; end: string; title: string } | null {
+  if (e.all_day || !e.start) return null;
+  const s = minutes(e.start);
+  return { start: e.start, end: e.end && minutes(e.end) > s ? e.end : hhmm(s + 30), title: cut(e.title.trim() || "Calendar", 48) };
+}
+const sigOf = (w: { start: string; end: string | null; title: string }) => `${w.start}|${w.end ?? ""}|${w.title}`;
+
+/** A meeting that moved or was renamed in his calendar moves on the River too, unless he changed or ticked
+    the block himself (Dec 2: "missing meetings": the River kept the old time). Returns how many moved. */
+export async function followCalendar(day: string, events: CalEvent[]): Promise<number> {
+  let n = 0;
+  const blocks = (await db.blocks.where("day").equals(day).toArray()).filter((b) => !b.deleted_at && b.source_type === "calendar" && b.status === "open" && b.source_id);
+  for (const b of blocks) {
+    const e = events.find((x) => x.id === b.source_id);
+    const w = e && calShape(e);
+    if (!w) continue;
+    const mine = sigOf(b);
+    const untouched = b.cal_sig != null ? mine === b.cal_sig : b.created_at === b.updated_at; // older blocks: never edited
+    if (!untouched) continue;
+    const next = sigOf(w);
+    if (next === mine) { if (b.cal_sig == null) await db.blocks.update(b.id, { cal_sig: next }); continue; }
+    await db.blocks.update(b.id, { start: w.start, end: w.end, title: w.title, cal_sig: next, updated_at: new Date().toISOString() });
+    n++;
+  }
+  return n;
 }
 
 /** Which of a day's calendar items are already accepted (a live block, or a task that came from it). */

@@ -9,7 +9,10 @@ import { useToast } from "../lib/toast";
 import BlockSheet from "./BlockSheet";
 import StepPlayer from "./StepPlayer";
 import { fitApi } from "../body/host";
-import { goTab, openOverlay, openTask, useHeadData } from "../head/useHead";
+import { goTab, nav, openOverlay, openTask, useHeadData } from "../head/useHead";
+import { dumpWaiting } from "../head/ui/dump";
+import { cloud, syncNow } from "../lib/sync";
+import { CLOUD } from "../lib/supabase";
 import { completeTask } from "../head/store";
 import { placeTimedTasks } from "../head/river-bridge";
 import { fmtMoney, isCurrent, placeBillBlocks, useMoney } from "../lib/money";
@@ -106,6 +109,8 @@ export default function Today(props: Props) {
         </div>
       )}
 
+      <DumpLine />
+      <SyncLine onSettings={props.onSettings} />
       <MoneyLine day={todayKey} />
 
       <div className="whole">
@@ -240,6 +245,43 @@ function NextLine({ label, b, nowMin, onTap }: { label: string; b: RiverBlock; n
       <span className="nx-ic"><Icon n={look.icon} size={16} /></span>
       <b>{b.title}</b>
       {label === "Next" && inMin > 0 && inMin <= 180 && <small>in {dur(inMin)}</small>}
+    </button>
+  );
+}
+
+/** A dump he started and didn't put away stays in sight until it is (Dec 2: "missing all my dumps"). */
+function DumpLine() {
+  const o = nav.use().overlay; // redraw when the dump closes
+  const t = o?.name === "dump" ? "" : dumpWaiting();
+  if (!t) return null;
+  const words = t.split(/\s+/).length;
+  return (
+    <button className="nx" style={k("var(--c-head)")} onClick={() => openOverlay("dump")} aria-label="Your dump is waiting. Open it">
+      <span className="nx-l">Dump</span><span className="nx-t" />
+      <span className="nx-ic"><Icon n="head" size={16} /></span>
+      <b>Waiting to be put away</b><small>{words} words</small><Icon n="chevR" size={16} tone={false} />
+    </button>
+  );
+}
+
+/** When Nest can't sync, his calendar and Claude's tasks stop coming in. Say so, once it has tried (Dec 2). */
+const SYNC_STALE_H = 6;
+function SyncLine({ onSettings }: { onSettings: () => void }) {
+  const c = cloud.use();
+  const [, bump] = useState(0);
+  if (!CLOUD || !c.checked || c.busy) return null;
+  const ageH = c.lastSync ? (Date.now() - Date.parse(c.lastSync)) / 3600_000 : Infinity;
+  const out = !c.signedIn;
+  if (!out && !c.error && ageH < SYNC_STALE_H) return null;
+  const d = c.lastSync ? new Date(c.lastSync) : null;
+  const when = d ? (ageH < 20 ? "" : d.toLocaleDateString("en-US", { weekday: "short" }) + " ") + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "") : "";
+  const text = out ? "Not syncing" : when ? `Synced ${when}` : "Not synced yet";
+  return (
+    <button className="nx nsync" style={k("var(--warn)")} onClick={() => { if (out) onSettings(); else { void syncNow().then(() => bump((n) => n + 1)); } }}
+      aria-label={`${text}${out ? ": signed out. Open Settings to sign in" : ". Try again"}`}>
+      <span className="nx-l">Sync</span><span className="nx-t" />
+      <span className="nx-ic"><Icon n="sync" size={16} /></span>
+      <b>{text}</b><small>{out ? "Sign in" : "Retry"}</small>
     </button>
   );
 }

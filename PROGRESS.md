@@ -1,6 +1,26 @@
 # Progress
 
-## Polish 2 — one app, everywhere · Nov 24 (cloud), waiting for his push
+## Keep up · Dec 2 (cloud), waiting for his push
+Dec 2 he said: "This app is struggling to keep up. Brain dump is not working and is missing all my dumps still, and I'm missing a tremendous amount of meetings." Live data: his phone hadn't synced since Sun Nov 29 9:39 AM (no blocks for Dec 2 in the cloud, a Claude task still waiting), 0 reports. Google: his meetings are on anthony@theheart.online (invites land there); the all-staff ones are on the church calendar too, under the same event id, and the cache keeps one name per event (last write wins), so one of his meetings could be filed under the church calendar and never land.
+
+- [x] Talk keeps every word: iPhone often never marks speech "final", and the old code only kept finals, so a whole talked dump could vanish on Stop. Now live words are handed over when listening ends, on Stop (after 1.2 s for a late final), or on an error; finals once, no doubles; what Talk hears goes straight into the saved draft
+- [x] Talked run-ons split: "…empty the baptismal order furnace filters buy mulch text Thomas" → five things (strong verbs start a new thing before a bare noun or a name once the thing before is long enough)
+- [x] Closing a sorted dump with ✕ saves it (Undo) instead of dropping it; today's things still get their times
+- [x] A dump he left unsorted waits on Today ("Dump · Waiting to be put away") until it's put away
+- [x] Sync: the pull (calendar, Claude's tasks, mail, money) runs even when a push fails; the last good sync is remembered; Today says "Synced Sun 9:39 · Retry" when it's been 6+ hours or there's a problem, and "Not syncing · Sign in" when signed out
+- [x] Meetings follow the calendar: an untouched calendar block moves or renames when the meeting does (blocks remember the calendar's start|end|title); his own changes and ticked ones stay. Autofill also reacts to any calendar change, not just a different count
+- [x] Claude's calendar runs: each meeting once, his own calendar's copy first, declined ones left out. With his OK (Dec 2) the live morning, evening and weekly runs were updated (only the calendar step), and a new "Bird Nest · Calendar refresh" runs 10:10, 1:10 and 4:10 Sunday–Friday (calendar only, no notifications; claude/tasks/calendar.md)
+- [x] Tests: unit +3 (follow calendar, talk splits), new dump-keep.e2e (fake iPhone speech), all e2e
+
+## Design check · Nov 24, cloud 9db44b3 (copied with Keep up)
+He asked for a design check (feature design and look). Seven ideas were built and shown side by side on his real Tuesday; he kept two.
+
+- [x] Soft icon circles: Today's Now and Next/Later icons sit in a light wash of their color with the glyph in the color (deepened toward ink in the day look so it reads). The River's tall pills stay solid
+- [x] Head shows four lists (Inbox, Today, Ahead, Projects) and More. Anytime, Waiting, Someday, Groceries, Done, Find, Select tasks and Head settings live in More; a list picked from More takes More's place while it's open. No sideways scrolling
+- Not kept (shown, he passed): a progress line on the Now card, a head-with-a-check Head icon, shorter task details, Money's plan folding to one line when balanced, dropping Head's daily Plan my day card
+- [x] Tests: unit, all e2e (Head's tests go through More), audit 375 + 390: only the old known items
+
+## Polish 2 — one app, everywhere · Nov 24, pushed (Mac d184c19)
 He asked for "a deep polish on everything… a good base before I troubleshoot" and agreed: no dashboard for now, and Body restyled to match. Went screen by screen (every screen, day and night, at iPhone size) and through his real Tuesday loaded into a test copy.
 
 - [x] Today: under Next and Later, the rest of the day (up to 4 rows), so the screen isn't half empty. The date shows it can be tapped (⌄), and a swapped day says so beside the date ("Day off")

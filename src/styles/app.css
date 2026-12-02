@@ -400,3 +400,9 @@ button.kv.mtx{width:100%; background:none; border:0; border-bottom:1px solid var
 .mform{padding:8px 0;}
 .mselect{width:auto; max-width:62%; flex:none;}
 .mday-in{width:72px; flex:none; text-align:center;}
+/* Nov 24 design check: soft icon chips. The color sits in a light wash, the glyph in the color: calmer than solid discs,
+   and the shape still says what it is (red-green safe). The River's tall pills stay solid. */
+.now-ic{background:color-mix(in srgb, var(--k) 16%, var(--surface)); color:color-mix(in srgb, var(--k) 78%, var(--ink));}
+.nx-ic{background:color-mix(in srgb, var(--k) 16%, var(--surface)); color:color-mix(in srgb, var(--k) 78%, var(--ink)); width:32px; height:32px;}
+.nx-ic .i{width:18px; height:18px;}
+:root[data-theme="dark"] .now-ic, :root[data-theme="dark"] .nx-ic{background:color-mix(in srgb, var(--k) 22%, var(--surface)); color:var(--k);}
