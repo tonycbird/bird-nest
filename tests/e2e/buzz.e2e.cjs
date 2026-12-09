@@ -49,7 +49,8 @@ const STUB = () => {
   const sub = await waitFor(() => last('subscribe'));
   assert(sub && sub.body.sub.endpoint === 'https://web.push.apple.com/fake-address' && /^n_/.test(sub.body.device) && sub.body.key.length >= 32, 'turning on sends this phone\'s push address with its own id and key');
   await p.waitForTimeout(400);
-  assert(await p.locator('.kv >> text=Rest timer done').count() === 1 && await p.locator('.kv >> text=Shutdown · 7').count() === 1 && await p.locator('.kv >> text=Morning · 4:30').count() === 1, 'switches for morning (4:30), rest timer and shutdown (7 PM)');
+  assert(await p.locator('.kv >> text=Rest timer done').count() === 1 && await p.locator('.kv >> text=Shutdown · 7').count() === 1 && await p.locator('.kv >> text=Day brief · 5:00').count() === 1, 'switches for the day brief (5:00), rest timer and shutdown (7 PM)');
+  assert(await p.locator('.kv >> text=Morning · 4:30').count() === 0, 'the brief takes the place of the morning switch');
   const sd = await waitFor(() => calls.find((c) => c.op === 'schedule' && c.body.replace === 'shutdown:'));
   assert(sd, 'shutdown week sent');
   const ids = sd.body.items.map((i) => i.id);
@@ -62,6 +63,11 @@ const STUB = () => {
   assert(m0 && m0.id === 'morning:2026-10-22' && new Date(m0.at).toISOString() === '2026-10-22T11:30:00.000Z' && /work 8–4:30/i.test(m0.title) && m0.url === '/?open=today', 'morning buzz: tomorrow 4:30 AM with the day in a line (' + (m0 && m0.title) + ' · ' + (m0 && m0.body) + ')');
   assert(mo.body.items.length === 6, 'the week ahead (this morning has passed)');
   await p.locator('.card', { hasText: 'Rest timer done' }).scrollIntoViewIfNeeded(); await shot('buzz-on');
+  // Brief off → the morning switch comes back; on again → gone (the brief replaces it).
+  await p.locator('.kv', { hasText: 'Day brief · 5:00' }).locator('input').click(); await p.waitForTimeout(300);
+  assert(await p.locator('.kv >> text=Morning · 4:30').count() === 1, 'brief off: the morning switch is back');
+  await p.locator('.kv', { hasText: 'Day brief · 5:00' }).locator('input').click(); await p.waitForTimeout(300);
+  assert(await p.locator('.kv >> text=Morning · 4:30').count() === 0 && await p.locator('.card p.quiet', { hasText: /Not linked yet|Sign in first/ }).count() === 1, 'brief on again; it says it still needs sign-in (this build has none)');
 
   // Rest timer: start → planned at its end; +15 → moved; skip → cancelled
   const n0 = calls.length;

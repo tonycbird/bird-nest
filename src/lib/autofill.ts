@@ -4,16 +4,18 @@
    - On a gym day the workout goes on the River by itself (warm-up, lifts, cool-down), today and tomorrow.
    - Events from the calendars he picks become River blocks by themselves.
    - His usual week (src/lib/week.ts) fills the rest: Morning, the drive, Work, Home, Study, Wind down.
+   - A meeting on the gym, study or a drive moves that block to open time (src/lib/fit-around.ts, Dec 9).
    Each lands once: anything he takes off the River stays off (its deleted copy remembers). */
 import { liveQuery } from "dexie";
 import { db, type CalEvent, type Proposal } from "./db";
 import { approve, decline } from "./apply";
-import { acceptEvent, followCalendar } from "./calendar-accept";
+import { acceptEvent, dropGone, followCalendar, reviveGone } from "./calendar-accept";
 import { addDays, minutes, nowHHMM, today } from "./time";
 import { fitApi, fitState } from "../body/host";
 import { putPlanOnRiver } from "../body/river-body";
 import { fillWeek, loadWeek } from "./week";
 import { slotToday } from "./slots";
+import { fitAround } from "./fit-around";
 
 /** What goes in by itself. Everything else Claude suggests is set aside. */
 export const AUTO_APPLY = new Set(["task", "grocery", "ramble_split"]);
@@ -70,12 +72,14 @@ export async function fillWorkout(day: string): Promise<number> {
 /** His own calendar's timed events, on the River by themselves. */
 export async function fillCalendar(day: string): Promise<number> {
   const events = await db.calendar.where("day").equals(day).toArray();
+  await dropGone(day, events); // canceled or declined: off the River
   if (!events.length) return 0;
   await followCalendar(day, events);
   const picked = pickedCalendars(await dayPrefs(), calendarNames(await db.calendar.toArray()));
   let n = 0;
   for (const e of events) {
     if (e.all_day || !e.start || !e.calendar || !picked.has(e.calendar)) continue;
+    if (await reviveGone(e)) { n++; continue; }
     if (await placedBefore(day, "calendar", e.id)) continue;
     await acceptEvent(e);
     n++;
@@ -111,7 +115,10 @@ export async function fillDays(): Promise<void> {
     do {
       again = false;
       const t = today();
-      for (const day of [t, addDays(t, 1)]) { await fillWorkout(day).catch(() => 0); await fillCalendar(day).catch(() => 0); await fillUsual(day).catch(() => 0); }
+      for (const day of [t, addDays(t, 1)]) {
+        await fillWorkout(day).catch(() => 0); await fillCalendar(day).catch(() => 0); await fillUsual(day).catch(() => 0);
+        await fitAround(day).catch(() => 0); // the gym, study and drives step around meetings (and back when they go)
+      }
       // Things he dumped for today ahead of time get their times, once, after the day's blocks are in.
       if (fitState.get().ready || !(await dayPrefs()).workout) await slotToday(t, minutes(nowHHMM())).catch(() => 0);
     } while (again);

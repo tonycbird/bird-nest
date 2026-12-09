@@ -25,6 +25,7 @@ export interface Block extends Row {
   source_id?: string | null;    // task id; grocery task ids joined by ","; "YYYY-MM-DD|warm|main|cool|…" for Body; the calendar event id; "YYYY-MM-DD|<key>" for the week
   slot?: boolean;               // a task Nest gave a time to (morning dump); it slides to the next open time if it runs over
   cal_sig?: string | null;      // a calendar block: "start|end|title" as the calendar last had it. Same as the block → he hasn't changed it, so it follows the calendar
+  shift?: { start: string; end: string | null; sig: string; for?: string | null } | null; // gym/study/a drive Nest moved around a meeting: its own time, and "start|end" as Nest left it (src/lib/fit-around.ts)
 }
 
 export interface Step extends Row {

@@ -132,3 +132,10 @@
 | 2026-12-02 | Sync pulls even when a push fails, and Today says when it isn't syncing | A stuck push silently held back every meeting and Claude task. |
 | 2026-12-02 | Calendar blocks follow the meeting unless he changed them | Moved/renamed meetings kept their old time on the River. |
 | 2026-12-02 | Calendar refresh 3× a workday (10:10, 1:10, 4:10 Sun–Fri), calendar only, silent | His pick: meetings booked or moved during the day reached Nest only at night. |
+| 2026-12-09 | Nest is his secretary: a 5 AM brief and a buzz when a meeting is new or moves | His words: it "takes a lot of work in order to operate"; he wants it to tell him his day and spot conflicts. |
+| 2026-12-09 | Supabase decides what's news (new = Google changed it in the last 36 h; moved = new time), not Claude | Same answer every run; each change buzzes once; old meetings never buzz as "new". |
+| 2026-12-09 | Buzzes go Supabase → helper (every 5 min) → phone; the helper's secret is made by the helper and only its hash is stored | Claude's runs can't reach Cloudflare; nothing for him to paste. |
+| 2026-12-09 | The brief replaces that day's morning buzz | One buzz each morning, not two. If the brief doesn't come, the morning buzz still does. |
+| 2026-12-09 | Nest moves only its own routine (gym, study, drives), never his Google Calendar, never a block he changed | His pick: "Tell me + move my routine". |
+| 2026-12-09 | Quiet 9 PM–5 AM | The brief covers the night. |
+| 2026-12-09 | The coach on Today stays as it is | His pick. |

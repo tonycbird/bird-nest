@@ -15,13 +15,15 @@
   },
   // One small Notifier per phone (its push address and the buzzes waiting to go out),
   // one Keys object holding the helper's own push key, made on first use (nothing to paste),
-  // and one Bank object holding the Plaid link and every transaction (the bank key never leaves it).
+  // one Bank object holding the Plaid link and every transaction (the bank key never leaves it),
+  // and one Courier that brings Nest's brief and meeting alerts from Supabase to the phones.
   "durable_objects": {
-    "bindings": [{ "name": "NOTIFIER", "class_name": "Notifier" }, { "name": "KEYS", "class_name": "Keys" }, { "name": "BANK", "class_name": "Bank" }]
+    "bindings": [{ "name": "NOTIFIER", "class_name": "Notifier" }, { "name": "KEYS", "class_name": "Keys" }, { "name": "BANK", "class_name": "Bank" }, { "name": "COURIER", "class_name": "Courier" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Notifier"] }, { "tag": "v2", "new_sqlite_classes": ["Keys"] }, { "tag": "v3", "new_sqlite_classes": ["Bank"] }],
-  // Pull new bank transactions every 3 hours.
-  "triggers": { "crons": ["23 */3 * * *"] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Notifier"] }, { "tag": "v2", "new_sqlite_classes": ["Keys"] }, { "tag": "v3", "new_sqlite_classes": ["Bank"] }, { "tag": "v4", "new_sqlite_classes": ["Courier"] }],
+  // Pull new bank transactions every 3 hours (must match BANK_CRON in worker/index.ts; only classes and the handler can be exported there).
+  // Every 5 minutes: hand Nest's brief and meeting alerts to the phones.
+  "triggers": { "crons": ["23 */3 * * *", "*/5 * * * *"] },
   // Public values only. Plaid's keys are Cloudflare Secrets (PLAID_CLIENT_ID, PLAID_SANDBOX_SECRET, PLAID_SECRET).
   "vars": {
     "VAPID_SUBJECT": "https://bird-nest.tonyc-bird.workers.dev",

@@ -6,20 +6,24 @@
    Durable Object (Keys). Nothing to copy or paste, and the private half never leaves Cloudflare. */
 import { DurableObject } from "cloudflare:workers";
 import { b64uEncode, pushHostOk, sendPush, vapidPairOk, whyNot, type PushSub, type Vapid } from "./webpush";
-import { bankCron, bankFetch, type BankEnv } from "./bank";
+import { bankCron, bankFetch, sessionUser, type BankEnv } from "./bank";
+import { Courier, courierCron, linkInSupabase } from "./courier";
 export { Bank } from "./bank";
+export { Courier } from "./courier";
 
 export interface Env extends BankEnv {
   ASSETS: Fetcher;
   NOTIFIER: DurableObjectNamespace<Notifier>;
   KEYS: DurableObjectNamespace<Keys>;
+  COURIER: DurableObjectNamespace<Courier>;
   VAPID_SUBJECT?: string;
   PUSH_DEV?: string; // "1" only in local tests: allows a localhost push address
 }
 
 export interface Item { id: string; at: number; title: string; body?: string; tag?: string; url?: string; ttl?: number }
 type Reply = Record<string, string | number | boolean | null>;
-interface State { sub: PushSub | null; keyHash: string; items: Item[]; sent: number; lastStatus: number; lastAt: number; lastWhy?: string }
+/** briefed: days that got Nest's 5 AM brief, which takes the place of that day's morning buzz (one buzz, not two). */
+interface State { sub: PushSub | null; keyHash: string; items: Item[]; sent: number; lastStatus: number; lastAt: number; lastWhy?: string; briefed?: string[] }
 
 const MAX_ITEMS = 40;
 interface KeyPair { publicKey: string; privateKey: string }
@@ -59,14 +63,14 @@ async function sha256(s: string): Promise<string> {
 }
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.slice(0, n) : undefined);
 
-function cleanItems(raw: unknown, now: number): Item[] {
+function cleanItems(raw: unknown, now: number, bodyMax = 160): Item[] {
   if (!Array.isArray(raw)) return [];
   const out: Item[] = [];
   for (const r of raw.slice(0, MAX_ITEMS)) {
     const x = r as Record<string, unknown>;
     const id = clip(x.id, 64), at = Number(x.at), title = clip(x.title, 60);
     if (!id || !title || !Number.isFinite(at) || at < now - 60_000 || at > now + 9 * 864e5) continue;
-    out.push({ id, at, title, body: clip(x.body, 160), tag: clip(x.tag, 40), url: clip(x.url, 120), ttl: Math.min(Math.max(Number(x.ttl) || 120, 30), 3600) });
+    out.push({ id, at, title, body: clip(x.body, bodyMax), tag: clip(x.tag, 40), url: clip(x.url, 120), ttl: Math.min(Math.max(Number(x.ttl) || 120, 30), 3600) });
   }
   return out;
 }
@@ -108,6 +112,7 @@ export class Notifier extends DurableObject<Env> {
       const items = cleanItems(body.items, now);
       const ids = new Set(items.map((i) => i.id));
       s.items = s.items.filter((i) => !ids.has(i.id) && !(replace && i.id.startsWith(replace)) && i.at > now - LATE_MS).concat(items).slice(-MAX_ITEMS);
+      s.items = s.items.filter((i) => !briefedMorning(s, i));
       await this.save(s);
       return { status: 200, body: { ok: true, count: s.items.length, next: s.items[0]?.at ?? null } };
     }
@@ -143,6 +148,26 @@ export class Notifier extends DurableObject<Env> {
     return { status: 404, body: { error: "unknown" } };
   }
 
+  /** From the courier (not reachable from the web): Nest's brief and meeting alerts, each sent at its time.
+      A brief for a day takes the place of that day's morning buzz. */
+  async deliver(raw: unknown[]): Promise<boolean> {
+    const s = await this.load();
+    if (!s.sub || !s.keyHash) return false;
+    const now = Date.now();
+    const lifted = (Array.isArray(raw) ? raw : []).map((r) => {
+      const x = (r ?? {}) as Record<string, unknown>;
+      return { ...x, at: Math.max(Number(x.at) || now, now + 1000), ttl: 3600 }; // picked up late is still worth saying
+    });
+    const items = cleanItems(lifted, now, 240);
+    const briefed = new Set(s.briefed ?? []);
+    for (const i of items) if (i.id.startsWith("brief:")) briefed.add(i.id.slice(6));
+    s.briefed = [...briefed].sort().slice(-5);
+    const ids = new Set(items.map((i) => i.id));
+    s.items = s.items.filter((i) => !ids.has(i.id)).concat(items).filter((i) => !briefedMorning(s, i)).slice(-MAX_ITEMS);
+    await this.save(s);
+    return true;
+  }
+
   /** The alarm: send what's due, drop what's too late, set the next alarm. */
   async alarm(): Promise<void> {
     const s = await this.load();
@@ -168,6 +193,10 @@ export class Notifier extends DurableObject<Env> {
   }
 }
 
+/** A morning buzz for a day that already has its brief. */
+const briefedMorning = (s: State, i: Item) => i.id.startsWith("morning:") && (s.briefed ?? []).includes(i.id.slice(8));
+
+const BANK_CRON = "23 */3 * * *";
 const DEVICE = /^[A-Za-z0-9_-]{16,64}$/;
 const KEY = /^[A-Za-z0-9_-]{32,64}$/;
 
@@ -183,7 +212,7 @@ export default {
       const pair = v ? await vapidPairOk(v) : false;
       return json({ key: v?.publicKey ?? null, ready: !!v, pair });
     }
-    const m = url.pathname.match(/^\/api\/push\/(subscribe|schedule|cancel|test|status|off)$/);
+    const m = url.pathname.match(/^\/api\/push\/(subscribe|schedule|cancel|test|status|off|link|unlink)$/);
     if (!m) return json({ error: "not found" }, 404);
     if (req.method !== "POST") return json({ error: "POST only" }, 405);
     const text = await req.text();
@@ -193,15 +222,37 @@ export default {
     const device = String(body.device ?? ""), key = String(body.key ?? "");
     if (!DEVICE.test(device) || !KEY.test(key)) return json({ error: "bad device" }, 400);
     const stub = env.NOTIFIER.get(env.NOTIFIER.idFromName(device));
+    const courier = env.COURIER.get(env.COURIER.idFromName("courier"));
     try {
+      if (m[1] === "link" || m[1] === "unlink") {
+        // Only the phone that set this Notifier up (its key), and for link, signed in to Nest.
+        const mine = await stub.handle("status", key, {});
+        if (mine.status !== 200) return json(mine.body, mine.status);
+        if (m[1] === "unlink") { await courier.unlink(device); return json({ ok: true, linked: false }); }
+        const token = /^Bearer\s+(\S+)$/.exec(req.headers.get("authorization") || "")?.[1];
+        const uid = token ? await sessionUser(req, env) : null;
+        if (!uid || !token) return json({ ok: false, error: "sign in first" }, 401);
+        const secret = await courier.link(uid, device);
+        if (!(await linkInSupabase(env, token, secret))) return json({ ok: false, error: "supabase said no (is 0006 in?)" }, 502);
+        return json({ ok: true, linked: true });
+      }
       const r = await stub.handle(m[1], key, body);
+      if (m[1] === "off") await courier.unlink(device);
+      if (m[1] === "status" && r.status === 200) r.body.linked = await courier.linked(device);
       return json(r.body, r.status);
     } catch (e) {
       return json({ ok: false, why: "error " + String((e as Error)?.message ?? e).slice(0, 120) }, 500);
     }
   },
-  /** Every 3 hours: pull new bank transactions (Plaid checks the bank a few times a day). */
-  async scheduled(_c: ScheduledController, env: Env): Promise<void> {
-    try { await bankCron(env); } catch (e) { console.log("bank cron", String((e as Error)?.message ?? e)); }
+  /** Every 5 minutes: hand Nest's brief and meeting alerts to the phones.
+      Every 3 hours (at :23): pull new bank transactions (Plaid checks the bank a few times a day). */
+  async scheduled(c: ScheduledController, env: Env): Promise<void> {
+    if (c.cron === BANK_CRON) {
+      try { await bankCron(env); } catch (e) { console.log("bank cron", String((e as Error)?.message ?? e)); }
+      return;
+    }
+    try {
+      await courierCron(env, env.COURIER.get(env.COURIER.idFromName("courier")), (d) => env.NOTIFIER.get(env.NOTIFIER.idFromName(d)));
+    } catch (e) { console.log("courier cron", String((e as Error)?.message ?? e)); }
   },
 };

@@ -2,12 +2,17 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { blocksFor, loadWeek } from "../lib/week";
 import { today } from "../lib/time";
-import { helperReady, pushSupport, setPushPrefs, testPush, turnOffPush, turnOnPush, usePushPrefs, type TurnOnResult } from "../lib/push";
+import { helperReady, pushSupport, setBrief, setPushPrefs, testPush, turnOffPush, turnOnPush, usePushPrefs, type LinkResult, type TurnOnResult } from "../lib/push";
 import { useHeadSettings } from "../head/useHead";
 import { shortTime } from "../lib/time";
 import { useToast } from "../lib/toast";
 import { I } from "../ui/Icon";
 
+const LINK_WHY: Partial<Record<LinkResult, string>> = {
+  signin: "Sign in first (Settings → Claude), then try again.",
+  offline: "No connection. Try again with signal.",
+  failed: "Couldn't link it yet. Try again in a minute.",
+};
 const WHY: Partial<Record<TurnOnResult, string>> = {
   denied: "Notifications are off for Nest. Turn them on in iPhone Settings → Notifications → Nest.",
   offline: "No connection. Try again with signal.",
@@ -22,6 +27,7 @@ export function BuzzCard() {
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState("");
   const [ready, setReady] = useState<"ok" | "nokey" | "mismatch" | null>(null);
+  const [linkWhy, setLinkWhy] = useState("");
   const support = pushSupport();
   const wake = useLiveQuery(async () => blocksFor(await loadWeek(), today())[0]?.start ?? null, [], null);
   useEffect(() => { if (p.on) void helperReady().then(setReady); }, [p.on]);
@@ -41,12 +47,15 @@ export function BuzzCard() {
         {support === "install" && <p className="quiet">Open Nest from your Home Screen to turn this on.</p>}
         {support === "browser" && <p className="quiet">This browser can't buzz.</p>}
         {support === "ok" && !p.on && <>
-          <p className="quiet" style={{ marginBottom: 10 }}>Morning, rest timer and shutdown, even when your phone is locked.</p>
+          <p className="quiet" style={{ marginBottom: 10 }}>Your day brief, meeting changes, rest timer and shutdown, even when your phone is locked.</p>
           <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => void on()}><I n="bell" /> {busy ? "Turning on…" : "Turn on buzzing"}</button>
           {why && <p className="quiet" style={{ marginTop: 8, color: "var(--warn-ink)" }}>{why}</p>}
         </>}
         {support === "ok" && p.on && <>
-          <label className="kv"><span><I n="morning" /> Morning{wake ? ` · ${shortTime(wake)}` : ""}</span><input type="checkbox" checked={p.morning !== false} onChange={(e) => setPushPrefs({ morning: e.target.checked })} /></label>
+          <label className="kv"><span><I n="calendar" /> Day brief · 5:00</span><input type="checkbox" checked={p.brief !== false} onChange={async (e) => { setLinkWhy(""); const r = await setBrief(e.target.checked); setLinkWhy(LINK_WHY[r] ?? ""); }} /></label>
+          {p.brief !== false && <p className="quiet" style={{ margin: "2px 0 6px" }}>Your meetings and the day, in place of the morning buzz. Plus a buzz when a meeting is new or moves.</p>}
+          {(linkWhy || (p.brief !== false && !p.linkedAt)) && <p className="quiet" style={{ marginBottom: 6, color: "var(--warn-ink)" }}>{linkWhy || "Not linked yet: sign in under Settings → Claude."}</p>}
+          {p.brief === false && <label className="kv"><span><I n="morning" /> Morning{wake ? ` · ${shortTime(wake)}` : ""}</span><input type="checkbox" checked={p.morning !== false} onChange={(e) => setPushPrefs({ morning: e.target.checked })} /></label>}
           <label className="kv"><span><I n="timer" /> Rest timer done</span><input type="checkbox" checked={p.rest} onChange={(e) => setPushPrefs({ rest: e.target.checked })} /></label>
           <label className="kv"><span><I n="shutdown" /> Shutdown · {shortTime(head.shutdownTime)}</span><input type="checkbox" checked={p.shutdown} onChange={(e) => setPushPrefs({ shutdown: e.target.checked })} /></label>
           {ready === "nokey" && <p className="quiet" style={{ marginTop: 8, color: "var(--warn-ink)" }}>Almost: the push helper isn't ready yet.</p>}

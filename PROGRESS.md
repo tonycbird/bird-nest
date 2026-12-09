@@ -1,5 +1,18 @@
 # Progress
 
+## Secretary · Dec 9 (cloud), waiting for his SQL paste and push
+Dec 9 he said Nest "takes a lot of work in order to operate. My aim is to make this my own personal assistant, and to have it recognize scheduling conflicts / inform me of my day and meetings." His picks: Nest buzz on the lock screen (one SQL paste OK), a 5 AM brief plus a buzz when things change, and "tell me + move my routine". The coach on Today stays as it is.
+
+- [x] The 5 AM brief: a new run, Bird Nest · Day brief (4:07 AM daily, trig_01HHTX1dM1qXM8BS7sBxaegz), copies the calendar a week ahead (with his answer to each invite) and queues one buzz for 5:00: today's meetings, any not answered, a clash with the gym/study/a drive, the day's shape, what's due. It takes the place of that day's morning buzz (one buzz, not two); if it doesn't come, the morning buzz still does
+- [x] Change buzzes: whenever a run copies the calendar, Supabase itself notices a meeting today or tomorrow that's new (Google changed it in the last 36 h) or moved, on his own calendars, and queues a buzz ("New meeting today · 2:00–3:00 PM · Budget review. Not answered yet. It lands on study; Nest will move study if there's room."). Each change buzzes once; quiet 9 PM–5 AM
+- [x] How buzzes get out: Claude's runs can't reach Cloudflare, so the helper looks in Supabase every 5 minutes (new Courier, cron */5) with its own secret, made there and never shown; Supabase keeps only its hash, linked by the signed-in phone (`/api/push/link`). Nothing to paste
+- [x] Move my routine: a meeting on the gym (drive + workout together), study or a drive moves that block to open time the same day: the drive in ends right as the meeting starts, the drive home leaves right after, gym and study go to the closest free stretch (never into work hours or family time; drives may run into family time). If it doesn't fit, it stays. When the meeting goes away, the block goes back. Never one he changed or started; never his Google Calendar. A short note says what moved
+- [x] A meeting canceled or declined comes off the River (only one he hadn't changed); if it comes back, so does its block
+- [x] Settings → Buzz: "Day brief · 5:00" (on by default; replaces the Morning switch while on)
+- [x] Live runs updated with his OK (Dec 9): Calendar refresh, Evening, Weekly now send `rsvp` and `updated`. Morning plan untouched (its calendar copy is harmless)
+- [x] Tests: SQL (secretary.test.sql), unit +11 (fit-around), Worker courier integration (20 checks), fit-around.e2e, all e2e, push/bank helper tests
+- [ ] He pastes supabase/migrations/0006_secretary.sql in Supabase, then pushes (GitHub Desktop). The phone links itself the next time Nest opens
+
 ## Keep up · Dec 2 (cloud), waiting for his push
 Dec 2 he said: "This app is struggling to keep up. Brain dump is not working and is missing all my dumps still, and I'm missing a tremendous amount of meetings." Live data: his phone hadn't synced since Sun Nov 29 9:39 AM (no blocks for Dec 2 in the cloud, a Claude task still waiting), 0 reports. Google: his meetings are on anthony@theheart.online (invites land there); the all-staff ones are on the church calendar too, under the same event id, and the cache keeps one name per event (last write wins), so one of his meetings could be filed under the church calendar and never land.
 

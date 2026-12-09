@@ -57,6 +57,32 @@ export async function followCalendar(day: string, events: CalEvent[]): Promise<n
   return n;
 }
 
+export const GONE = "gone";
+/** A meeting that's gone from his calendar (canceled, declined, moved to another day) comes off the River too,
+    unless he changed or ticked the block (Dec 9: the secretary keeps the day true). Returns how many came off. */
+export async function dropGone(day: string, events: CalEvent[]): Promise<number> {
+  if (!(await db.calendar.count())) return 0; // no calendar copy at all yet: never guess
+  const ids = new Set(events.map((e) => e.id));
+  const t = new Date().toISOString();
+  let n = 0;
+  for (const b of await db.blocks.where("day").equals(day).toArray()) {
+    if (b.deleted_at || b.source_type !== "calendar" || b.status !== "open" || !b.source_id || ids.has(b.source_id)) continue;
+    if (b.cal_sig == null || b.cal_sig !== sigOf(b)) continue; // he changed it: it's his now
+    await db.blocks.update(b.id, { deleted_at: t, updated_at: t, cal_sig: GONE });
+    n++;
+  }
+  return n;
+}
+/** The same meeting back on his calendar: its block comes back (only one Nest took off itself). */
+export async function reviveGone(e: CalEvent): Promise<boolean> {
+  const w = calShape(e);
+  if (!w) return false;
+  const b = (await db.blocks.where("day").equals(e.day).toArray()).find((x) => x.source_type === "calendar" && x.source_id === e.id && x.deleted_at && x.cal_sig === GONE);
+  if (!b) return false;
+  await db.blocks.update(b.id, { deleted_at: null, start: w.start, end: w.end, title: w.title, cal_sig: sigOf(w), updated_at: new Date().toISOString() });
+  return true;
+}
+
 /** Which of a day's calendar items are already accepted (a live block, or a task that came from it). */
 export async function acceptedOn(day: string): Promise<Set<string>> {
   const out = new Set<string>();

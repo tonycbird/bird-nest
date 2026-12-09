@@ -1,9 +1,11 @@
 /* Buzzing a locked phone: the app's side of the push helper (worker/).
    Each phone has its own id and key (kept on the phone, never synced), and its own helper on Cloudflare. */
 import { useSyncExternalStore } from "react";
+import { CLOUD, supabase } from "./supabase";
 
-/** subKey: the helper's public key this phone subscribed with (a new key needs a new subscription). */
-export interface PushPrefs { device: string; key: string; on: boolean; rest: boolean; shutdown: boolean; morning: boolean; subKey?: string }
+/** subKey: the helper's public key this phone subscribed with (a new key needs a new subscription).
+    brief: Nest's 5 AM brief and meeting alerts (Dec 9). linkedAt: when this phone last linked the helper for them. */
+export interface PushPrefs { device: string; key: string; on: boolean; rest: boolean; shutdown: boolean; morning: boolean; subKey?: string; brief?: boolean; linkedAt?: number }
 const LS = "nest:push";
 
 function rand(n: number): string {
@@ -47,10 +49,10 @@ export function pushSupport(): "ok" | "install" | "browser" {
   return "ok";
 }
 
-async function api(op: string, body: Record<string, unknown> = {}): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
+async function api(op: string, body: Record<string, unknown> = {}, token?: string): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
   try {
     const r = await fetch(`/api/push/${op}`, {
-      method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
+      method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, keepalive: true,
       body: JSON.stringify({ device: prefs.device, key: prefs.key, ...body }),
     });
     return { ok: r.ok, status: r.status, data: (await r.json().catch(() => null)) as Record<string, unknown> | null };
@@ -109,11 +111,37 @@ export async function turnOnPush(): Promise<TurnOnResult> {
     return "failed";
   }
   setPushPrefs({ on: true, subKey: k.key });
+  void linkBrief(true);
   return "ok";
 }
 
+export type LinkResult = "ok" | "off" | "signin" | "offline" | "failed";
+const DAY = 864e5;
+/** The brief and meeting alerts come from Supabase through the helper: link this phone to them (needs his sign-in).
+    Done when buzzing turns on, then again once a day on open, so the helper never quietly loses track. */
+export async function linkBrief(force = false): Promise<LinkResult> {
+  if (!prefs.on) return "off";
+  if (prefs.brief === false) {
+    if (prefs.linkedAt) { const r = await api("unlink"); if (r.ok) setPushPrefs({ linkedAt: 0 }); }
+    return "off";
+  }
+  if (!force && prefs.linkedAt && Date.now() - prefs.linkedAt < DAY) return "ok";
+  let token: string | undefined;
+  try { token = CLOUD ? (await supabase.auth.getSession()).data.session?.access_token : undefined; } catch { token = undefined; }
+  if (!token) return "signin";
+  const r = await api("link", {}, token);
+  if (r.ok) { setPushPrefs({ linkedAt: Date.now() }); return "ok"; }
+  if (r.status === 401) { setPushPrefs({ linkedAt: 0 }); return "signin"; }
+  return r.status === 0 ? "offline" : "failed";
+}
+/** Settings → Buzz → "Day brief and meeting changes". */
+export async function setBrief(on: boolean): Promise<LinkResult> {
+  setPushPrefs({ brief: on });
+  return linkBrief(true);
+}
+
 export async function turnOffPush(): Promise<void> {
-  setPushPrefs({ on: false });
+  setPushPrefs({ on: false, linkedAt: 0 });
   try { const reg = await swReady(); const sub = await reg?.pushManager.getSubscription(); await sub?.unsubscribe(); } catch { /* already gone */ }
   await api("off");
 }
@@ -150,4 +178,5 @@ export async function refreshPush(): Promise<void> {
   try { sub = await subscription(key); }
   catch { setPushPrefs({ on: false }); return; } // the iPhone dropped it and won't re-add without a tap: Settings shows "Turn on" again
   if (sub) { const r = await api("subscribe", { sub: sub.toJSON() }); if (r.ok && prefs.subKey !== key) setPushPrefs({ subKey: key }); }
+  await linkBrief();
 }
