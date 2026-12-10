@@ -21,7 +21,7 @@ export interface Block extends Row {
   title: string;
   status: BlockStatus;
   done_at: string | null;
-  source_type?: "task" | "groceries" | "workout" | "calendar" | "bill" | "week" | null;  // made from Head (a task, grocery items), Body (a workout part), a calendar event, a bill, or his usual week
+  source_type?: "task" | "groceries" | "workout" | "calendar" | "bill" | "week" | "drive" | null;  // made from Head (a task, grocery items), Body (a workout part), a calendar event, a bill, his usual week, or the drive to a meeting somewhere else (source_id = the meeting's event id)
   source_id?: string | null;    // task id; grocery task ids joined by ","; "YYYY-MM-DD|warm|main|cool|…" for Body; the calendar event id; "YYYY-MM-DD|<key>" for the week
   slot?: boolean;               // a task Nest gave a time to (morning dump); it slides to the next open time if it runs over
   cal_sig?: string | null;      // a calendar block: "start|end|title" as the calendar last had it. Same as the block → he hasn't changed it, so it follows the calendar
@@ -48,7 +48,8 @@ export interface Proposal {
   day_key?: string | null; note?: string | null;
 }
 /** A Google Calendar event Claude copied in. Read-only; shown on the River as a thin locked block. */
-export interface CalEvent { id: string; day: string; start: string | null; end: string | null; title: string; all_day: boolean; calendar?: string | null }
+/** rsvp: his answer (accepted, tentative, needsAction). location + drive: where it is and Claude's drive estimate in minutes from where he'll be (Dec 10). */
+export interface CalEvent { id: string; day: string; start: string | null; end: string | null; title: string; all_day: boolean; calendar?: string | null; rsvp?: string | null; location?: string | null; drive?: number | null }
 /** Mail Claude flagged: a summary line and a link, never the body. */
 export interface MailItem { id: string; received: string | null; sender: string | null; subject: string | null; ask: string | null; due: string | null; link: string; created_at: string; dismissed_at: string | null }
 

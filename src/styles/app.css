@@ -98,6 +98,19 @@ html.quiet .detail{display:none !important;}
 .dk-row{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px;}
 .dk-c{border:0; border-radius:16px; background:var(--surface); box-shadow:var(--shadow); color:var(--ink-2); padding:12px 4px 10px; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:13px; font-weight:700; min-height:64px;}
 .dk-c.on{background:var(--accent); color:var(--on-accent); box-shadow:none; outline:2px solid var(--ink); outline-offset:2px;}
+/* Answer your calendar (Dec 10): words on every button, never color alone */
+.ans{padding:12px 0; border-bottom:1px solid var(--line);}
+.ans:last-of-type{border-bottom:0;}
+.ans-t{display:block; font-size:16px; font-weight:750;}
+.ans-w{display:block; margin-top:2px; font-size:13.5px; font-weight:600; color:var(--ink-3);}
+.ans-b{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-top:10px;}
+.ans-b .btn{min-height:44px;}
+.ans-q{margin:4px 0 8px; font-weight:650; color:var(--ink-2);}
+.ans-pick{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.ans-c{border:0; border-radius:16px; background:var(--surface); box-shadow:var(--shadow); color:var(--ink); padding:12px; text-align:left; min-height:64px; display:flex; flex-direction:column; gap:3px;}
+.ans-c b{font-size:15px; font-weight:750;}
+.ans-c small{font-size:12.5px; font-weight:600; color:var(--ink-3);}
+.ans-c:active{transform:scale(.98);}
 .t-head .gear{box-shadow:none; background:none; color:var(--ink-3); width:36px; height:36px;}
 
 .now{position:relative; overflow:hidden; background:var(--surface); border-radius:28px; box-shadow:var(--shadow-lift); padding:20px 18px 18px 22px; display:flex; flex-direction:column; gap:14px;}

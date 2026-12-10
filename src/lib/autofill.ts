@@ -16,6 +16,7 @@ import { putPlanOnRiver } from "../body/river-body";
 import { fillWeek, loadWeek } from "./week";
 import { slotToday } from "./slots";
 import { fitAround } from "./fit-around";
+import { placeDrives } from "./drives";
 import { groceryOn } from "./focus";
 
 /** What goes in by itself. Everything else Claude suggests is set aside. */
@@ -117,7 +118,7 @@ export async function fillDays(): Promise<void> {
       again = false;
       const t = today();
       for (const day of [t, addDays(t, 1)]) {
-        await fillWorkout(day).catch(() => 0); await fillCalendar(day).catch(() => 0); await fillUsual(day).catch(() => 0);
+        await fillWorkout(day).catch(() => 0); await fillCalendar(day).catch(() => 0); await placeDrives(day).catch(() => 0); await fillUsual(day).catch(() => 0);
         await fitAround(day).catch(() => 0); // the gym, study and drives step around meetings (and back when they go)
       }
       // Things he dumped for today ahead of time get their times, once, after the day's blocks are in.
@@ -135,7 +136,7 @@ export function startAutofill(): void {
   let wasReady = false;
   fitState.subscribe(() => { const r = fitState.get().ready; if (r && !wasReady) soon(); wasReady = r; });
   // Any change to the calendar (a new meeting, a moved or renamed one), not just a different count.
-  liveQuery(async () => (await db.calendar.toArray()).map((e) => `${e.id}${e.start}${e.end}${e.title}`).join()).subscribe({ next: soon, error: () => undefined });
+  liveQuery(async () => (await db.calendar.toArray()).map((e) => `${e.id}${e.start}${e.end}${e.title}${e.drive ?? ""}`).join()).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.settings.get("day")).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.settings.get("week")).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.proposals.where("status").equals("pending").count()).subscribe({ next: (n) => { if (n) void settleProposals(); }, error: () => undefined });

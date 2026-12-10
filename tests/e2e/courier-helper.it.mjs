@@ -93,6 +93,18 @@ try {
   await sleep(5500);
   ok(pushes.length === 2, "no second buzz that morning");
 
+  // A leave buzz is planned, moved (same id: one buzz), then called off when the meeting is canceled.
+  queue = [{ id: "leave:far1:2026-12-11", at: Date.now() + 60_000, title: "Leave by 11:40 AM", body: "Lunch at 12:00 PM", tag: "leave" }];
+  await cron("*/5 * * * *"); await sleep(600);
+  queue = [{ id: "leave:far1:2026-12-11", at: Date.now() + 120_000, title: "Leave by 12:40 PM", body: "Lunch at 1:00 PM", tag: "leave" }];
+  await cron("*/5 * * * *"); await sleep(600);
+  st = (await post("status")).body;
+  ok(st.count === 2, "a moved meeting's leave buzz replaces the old one (count " + st.count + ")");
+  queue = [{ id: "leave:far1:2026-12-11", at: Date.now(), title: "off", tag: "cancel" }];
+  await cron("*/5 * * * *"); await sleep(600);
+  st = (await post("status")).body;
+  ok(st.count === 1 && pushes.length === 2, "canceled: the leave buzz is called off, nothing sent (count " + st.count + ")");
+
   // The bank cron doesn't call the courier.
   const t1 = takes;
   await cron("23 */3 * * *"); await sleep(600);

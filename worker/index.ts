@@ -154,7 +154,10 @@ export class Notifier extends DurableObject<Env> {
     const s = await this.load();
     if (!s.sub || !s.keyHash) return false;
     const now = Date.now();
-    const lifted = (Array.isArray(raw) ? raw : []).map((r) => {
+    // tag "cancel" calls a planned buzz off (a meeting canceled: no "Leave by" for it). Same id = moved, not doubled.
+    const all = (Array.isArray(raw) ? raw : []) as Record<string, unknown>[];
+    const off = new Set(all.filter((x) => x?.tag === "cancel").map((x) => String(x.id)));
+    const lifted = all.filter((x) => x?.tag !== "cancel").map((r) => {
       const x = (r ?? {}) as Record<string, unknown>;
       return { ...x, at: Math.max(Number(x.at) || now, now + 1000), ttl: 3600 }; // picked up late is still worth saying
     });
@@ -163,7 +166,7 @@ export class Notifier extends DurableObject<Env> {
     for (const i of items) if (i.id.startsWith("brief:")) briefed.add(i.id.slice(6));
     s.briefed = [...briefed].sort().slice(-5);
     const ids = new Set(items.map((i) => i.id));
-    s.items = s.items.filter((i) => !ids.has(i.id)).concat(items).filter((i) => !briefedMorning(s, i)).slice(-MAX_ITEMS);
+    s.items = s.items.filter((i) => !ids.has(i.id) && !off.has(i.id)).concat(items).filter((i) => !briefedMorning(s, i)).slice(-MAX_ITEMS);
     await this.save(s);
     return true;
   }

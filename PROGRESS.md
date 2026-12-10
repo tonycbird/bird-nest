@@ -1,5 +1,16 @@
 # Progress
 
+## The assistant answers · Dec 10 (cloud), waiting for his SQL paste (0007) and push
+He picked: Slack in, answer invites in one tap, leave-by buzzes, double-bookings (steps 2–5). Home for drive times: Coeur d'Alene. A Slack ask for today buzzes; the rest go to the Inbox quietly. Answers go to Google at the next calendar check. Money comes back right after, built around the assistant.
+
+- [x] Answer invites: a line under the coach ("1 invite to answer · 1 double-booked") opens a sheet: Yes / Maybe / No per invite; for two meetings at once, "Which one are you going to?" (picking one declines the other). The phone shows it at once (a No comes off the River), Undo for a few seconds, then it goes to Supabase (calendar_answers); Claude's next calendar check sends it to Google and marks it done
+- [x] Leave-by: Claude's runs send each meeting's place and a drive estimate (from work in Post Falls during his work block, from the meeting before, else from home in Coeur d'Alene). Nest puts "Drive · <meeting>" on the River before it, and Supabase queues "Leave by 11:40 AM" 10 minutes before; a moved meeting moves both, a canceled one (or a No) calls them off
+- [x] Double-bookings: two of his meetings overlapping 15+ minutes today or tomorrow buzz once ("Open Nest to pick one"); the buzz opens the sheet
+- [x] Slack (read only): asks to him (DMs, group DMs, @mentions) land in the Head Inbox with a link; one for today also buzzes; building news (Post Falls events, set-up, security) goes in the 5 AM brief
+- [x] Runs: new "Day brief + Slack" (4:07) and "Calendar + Slack" (10:10/1:10/4:10 Sun–Fri) carry the Slack connector; Evening sends answers + place + drive; Morning is mail only; Weekly just reads the week. The old Day brief and Calendar refresh still need turning off (his OK)
+- [x] Tests: SQL assistant.test.sql, unit +5 (assistant.test.ts), courier test 22/22 (cancel + replace), answers.e2e (new), all e2e
+- [ ] He pastes supabase/migrations/0007_assistant.sql, pushes, and OKs turning off the two old runs
+
 ## Scheduling first · Dec 9 (cloud), with the Secretary, waiting for his push
 He said: "No, I don't want to implement grocery yet. I want to be able to control this. Let's streamline all focus onto scheduling, then when this is at a healthy level we will introduce budget / financials, then grocery." His picks: set Money aside, hide the grocery list, remove Claude's grocery items.
 

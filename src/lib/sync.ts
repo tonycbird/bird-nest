@@ -8,6 +8,7 @@ import { CLOUD, supabase } from "./supabase";
 import { createStore } from "../head/useHead";
 import { today, addDays } from "./time";
 import { cleanDeep } from "./text";
+import { flushAnswers, laySaid } from "./answers";
 
 /** Phone tables copied to the cloud. Photos stay on the phone; proposals/calendar/mail come down, not up. */
 export const SYNC_TABLES = ["days", "blocks", "steps", "settings", "areas", "projects", "tasks", "templates", "trash", "fit", "reports", "budget"] as const;
@@ -259,7 +260,7 @@ export async function pullClaude() {
   const errors: string[] = [];
   const part = async (f: () => Promise<void>) => { try { await f(); } catch (e) { errors.push((e as Error).message || String(e)); } };
   await part(async () => { await flushOutbox(); await refreshProposals(); });
-  await part(pullCalendar);
+  await part(async () => { await flushAnswers(); await pullCalendar(); }); // his answers go up first (Dec 10)
   await part(pullMail);
   await part(pullMoney);
   await part(async () => { const { syncBank } = await import("./bank"); await syncBank().catch(() => undefined); }); // quiet: the Bank card shows its own state
@@ -268,11 +269,20 @@ export async function pullClaude() {
 
 async function pullCalendar() {
   const from = addDays(today(), -1), to = addDays(today(), 7);
-  const cal = await supabase.from("calendar_cache").select("google_id,day,start_time,end_time,title,all_day,calendar").gte("day", from).lte("day", to);
+  const BASE = "google_id,day,start_time,end_time,title,all_day,calendar";
+  type Row = { google_id: string; day: string; start_time: string | null; end_time: string | null; title: string; all_day: boolean; calendar?: string | null; rsvp?: string | null; location?: string | null; drive_min?: number | null };
+  // His answers, places and drive times (0007); before that's in, the plain copy.
+  const get = async (cols: string) => { const r = await supabase.from("calendar_cache").select(cols).gte("day", from).lte("day", to); return { data: (r.data ?? []) as unknown as Row[], error: r.error }; };
+  let cal = await get(BASE + ",rsvp,location,drive_min");
+  if (cal.error) cal = await get(BASE);
   if (cal.error) throw new Error(cal.error.message);
+  const rows = laySaid(cal.data.map((e) => ({
+    id: e.google_id + "|" + e.day, day: e.day, start: e.start_time, end: e.end_time, title: e.title, all_day: e.all_day,
+    calendar: e.calendar ?? null, rsvp: e.rsvp ?? null, location: e.location ?? null, drive: e.drive_min ?? null,
+  })));
   await db.transaction("rw", db.calendar, async () => {
     await db.calendar.clear();
-    await db.calendar.bulkPut((cal.data ?? []).map((e) => ({ id: e.google_id + "|" + e.day, day: e.day, start: e.start_time, end: e.end_time, title: e.title, all_day: e.all_day, calendar: (e as { calendar?: string | null }).calendar ?? null })));
+    await db.calendar.bulkPut(rows);
   });
 }
 

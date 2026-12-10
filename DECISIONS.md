@@ -142,3 +142,8 @@
 | 2026-12-09 | Scheduling first; money and groceries are set aside (hidden, not deleted) until he turns them back on | His words: "streamline all focus onto scheduling, then … budget / financials, then grocery." "I want to be able to control this." |
 | 2026-12-09 | Claude never adds groceries; its 14 items went to Trash | He didn't ask for them; his own items stayed. |
 | 2026-12-09 | Settings takes Money's place in the tab bar while Money waits | Keeps the ＋ centered with nothing empty. |
+| 2026-12-10 | Answers he gives in Nest go to Google at Claude's next calendar check | His pick ("next check is fine"); no extra runs. |
+| 2026-12-10 | Drive estimates come from Claude (from work in Post Falls, the meeting before, or home in Coeur d'Alene); Nest adds 5 minutes and buzzes 10 minutes before leaving | No maps service; local towns are close and Claude knows them. |
+| 2026-12-10 | Double-booked = his own meetings overlapping 15+ minutes; picking one declines the other | Zero-length reminders ("Expense Reports Due") and short overlaps aren't conflicts. |
+| 2026-12-10 | Slack is read only; a Slack ask for today buzzes, the rest go to the Inbox | His pick. Nest never posts as him. |
+| 2026-12-10 | Only the brief, Calendar + Slack and Evening runs copy the calendar | Every copy carries place + drive; a copy without them would call off leave buzzes. |
