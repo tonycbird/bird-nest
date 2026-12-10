@@ -1,5 +1,15 @@
 # Progress
 
+## Scheduling first · Dec 9 (cloud), with the Secretary, waiting for his push
+He said: "No, I don't want to implement grocery yet. I want to be able to control this. Let's streamline all focus onto scheduling, then when this is at a healthy level we will introduce budget / financials, then grocery." His picks: set Money aside, hide the grocery list, remove Claude's grocery items.
+
+- [x] Money waits: no Money tab (Settings takes its place in the tab bar), no money line on Today, no bill reminders on the River (open ones come off), no Bank card. Nothing deleted; the bank keeps syncing quietly
+- [x] Groceries wait: no Groceries in Head's More, no grocery quick add, the Errands & Groceries area shows only errands, a dump's shopping things become "Buy …" tasks, Body doesn't offer "Send to Head", Claude's grocery suggestions are set aside
+- [x] Claude's grocery items (14 live) go to Head's Trash once, matched against Claude's own grocery suggestions so his own items stay; a toast says so, with Undo
+- [x] Settings → Coming later: Money and Groceries switches bring either back (kept on the phone)
+- [x] Live runs with his OK: Evening is calendar only (no groceries); Morning has no money step and sends rsvp + updated
+- [x] Tests: focus.e2e (new), money/money-nest/bank/phase3/testing/audit run with both switched on, phase4 checks the new tab bar; all unit + e2e pass
+
 ## Secretary · Dec 9 (cloud), waiting for his SQL paste and push
 Dec 9 he said Nest "takes a lot of work in order to operate. My aim is to make this my own personal assistant, and to have it recognize scheduling conflicts / inform me of my day and meetings." His picks: Nest buzz on the lock screen (one SQL paste OK), a 5 AM brief plus a buzz when things change, and "tell me + move my routine". The coach on Today stays as it is.
 

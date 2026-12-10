@@ -264,6 +264,7 @@ async function monkey(p, n, log) {
   for (const [w, h] of SIZES) for (const theme of THEMES) {
     const tag = `${w}-${theme}`;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true, acceptDownloads: true });
+    await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
     await ctx.addInitScript((t) => { try { localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, theme);
     const p = await ctx.newPage();
     await p.clock.install({ time: new Date('2026-10-21T12:42:00Z') });

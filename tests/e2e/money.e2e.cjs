@@ -41,6 +41,7 @@ const URL0 = process.env.URL || 'http://localhost:4181/';
   const errs = [];
   for (const theme of ['light', 'dark']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true });
+    await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
     await ctx.addInitScript((t) => { try { localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, theme);
     const p = await ctx.newPage();
     await p.clock.install({ time: new Date('2026-10-21T16:00:00Z') }); // Wed 9:00 AM Pacific

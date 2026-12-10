@@ -16,6 +16,7 @@ import { CLOUD } from "../lib/supabase";
 import { completeTask } from "../head/store";
 import { placeTimedTasks } from "../head/river-bridge";
 import { fmtMoney, isCurrent, placeBillBlocks, useMoney } from "../lib/money";
+import { hideBillBlocks, useFocus } from "../lib/focus";
 import { dur, endOf, fitOf, moment, startMin, tasksThatFit } from "../lib/coach";
 import { slideUnfinished } from "../lib/slots";
 import { WEEKDAY, dowOf, dropEvery, keepEvery, loadWeek, weekKeyOf, blocksFor, kindOf, swapDay, type DayKind } from "../lib/week";
@@ -74,9 +75,12 @@ export default function Today(props: Props) {
   const timedSig = timed.join(",");
   useEffect(() => { if (timedSig) void outside(() => placeTimedTasks(todayKey)); }, [timedSig, todayKey]);
   // Bills due today become small money blocks, once each.
+  // While Money waits (Dec 9: scheduling first), no bill reminders: ones already on the River come off.
+  const focus = useFocus();
   const { summary: money } = useMoney();
-  const billSig = money?.today === todayKey ? money.due_today.map((b) => b.id).join(",") : "";
+  const billSig = focus.money && money?.today === todayKey ? money.due_today.map((b) => b.id).join(",") : "";
   useEffect(() => { if (billSig) void outside(() => placeBillBlocks(todayKey)); }, [billSig, todayKey]);
+  useEffect(() => { if (!focus.money) void outside(() => hideBillBlocks(todayKey)); }, [focus.money, todayKey]);
 
   // A task Nest gave a time that ran over (not done) moves to the next open time in the same stretch.
   useEffect(() => { void outside(() => slideUnfinished(todayKey, nowMin)); }, [todayKey, nowMin]);
@@ -111,7 +115,7 @@ export default function Today(props: Props) {
 
       <DumpLine />
       <SyncLine onSettings={props.onSettings} />
-      <MoneyLine day={todayKey} />
+      {focus.money && <MoneyLine day={todayKey} />}
 
       <div className="whole">
         <button className={"whole-t" + (whole ? " up" : "")} aria-expanded={!!whole} onClick={() => setWhole(whole ? "" : "today")}>

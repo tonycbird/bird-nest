@@ -7,6 +7,7 @@ const SHOTS = process.env.SHOTS;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('nest:theme-mode')) localStorage.setItem('nest:theme-mode', 'light'); } catch (e) {} });
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date('2026-10-21T16:00:00Z') }); // Wed 9:00 AM Pacific

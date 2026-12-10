@@ -12,6 +12,7 @@ import { openSheet } from "./sheets";
 import { TextSheet } from "./pickers";
 import { putGroceriesOnRiver } from "../river-bridge";
 import { I } from "../../ui/Icon";
+import { groceryOn } from "../../lib/focus";
 
 /* Clearhead's projects, areas and grocery list (src/views/projects.js). */
 
@@ -181,6 +182,7 @@ export function AreaView({ data, id }: ViewProps & { id: string }) {
   if (!a) return <Empty icon="▣" title="Area not found"><button className="btn sm" onClick={() => go("today")}>Today</button></Empty>;
   const projects = [...data.projects.values()].filter((p) => p.areaId === id);
   const activeP = projects.filter((p) => p.status === "active").sort((x, y) => (x.order || 0) - (y.order || 0));
+  const groc = a.listMode === "groceries" && groceryOn(); // groceries wait (Dec 9): only the errands show
   const otherP = projects.filter((p) => p.status === "someday" || p.status === "hold");
   const loose = [...data.tasks.values()].filter((t) => t.areaId === id && !t.projectId && C.isOpen(t) && !t.grocery && !t.list).sort((x, y) => (x.order || 0) - (y.order || 0));
   const menu = () => A.openMenu(a.name, [
@@ -201,12 +203,12 @@ export function AreaView({ data, id }: ViewProps & { id: string }) {
         <button className="iconbtn" aria-label="New project" onClick={() => newProjectMenu(id)}><I n="plus" /></button>
         <button className="iconbtn" aria-label="Area options" onClick={menu}><I n="more" /></button>
       </>} />
-      {a.listMode === "groceries" && <GroceryList area={a} data={data} />}
+      {groc && <GroceryList area={a} data={data} />}
       {activeP.length > 0 && <section className="hsec"><div className="sec-head"><span className="grow">Projects</span></div>{activeP.map((p) => <ProjectLine key={p.id} p={p} data={data} />)}</section>}
       <section className="hsec">
-        {(activeP.length > 0 || a.listMode === "groceries") && <div className="sec-head"><span className="grow">{a.listMode === "groceries" ? "Errands" : "Tasks"}</span></div>}
-        <List tasks={loose} data={data} showHome={false} empty={!activeP.length && a.listMode !== "groceries" && <Empty icon={ic(a.icon)} title="Nothing here yet" />} />
-        <button className="linkbtn" onClick={() => openOverlay("quickadd", { defaults: { areaId: id } })}><I n="plus" /> {a.listMode === "groceries" ? "Errand" : "Task"}</button>
+        {(activeP.length > 0 || groc) && <div className="sec-head"><span className="grow">{groc ? "Errands" : "Tasks"}</span></div>}
+        <List tasks={loose} data={data} showHome={false} empty={!activeP.length && !groc && <Empty icon={ic(a.icon)} title="Nothing here yet" />} />
+        <button className="linkbtn" onClick={() => openOverlay("quickadd", { defaults: { areaId: id } })}><I n="plus" /> {groc ? "Errand" : "Task"}</button>
       </section>
       {otherP.length > 0 && <section className="hsec"><div className="sec-head"><span className="grow">Someday · on hold</span></div>{otherP.map((p) => <ProjectLine key={p.id} p={p} data={data} />)}</section>}
     </>

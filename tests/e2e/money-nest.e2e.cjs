@@ -53,6 +53,7 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
   const errs = [];
   for (const theme of ['light', 'dark']) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true });
+    await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
     await ctx.addInitScript((th) => { try { localStorage.setItem('nest:theme-mode', th); } catch (e) {} }, theme);
     const p = await ctx.newPage();
     await p.clock.install({ time: new Date('2026-10-29T16:00:00Z') }); // Thu 9:00 AM Pacific

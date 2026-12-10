@@ -18,6 +18,7 @@ import * as A from "./ui/actions";
 import { BulkBar } from "./ui/bulk";
 import { clearMulti, multi } from "./useHead";
 import { I, Icon, type IconName } from "../ui/Icon";
+import { groceryOn } from "../lib/focus";
 
 /* The Head tab: Clearhead inside Bird Nest. */
 
@@ -30,7 +31,7 @@ function NavChips() {
   const inbox = C.selectInbox(data).length;
   const todayN = C.selectToday(data).main.filter(C.isOpen).length;
   const waitDue = C.selectWaiting(data).filter((x) => x.waiting?.followUp && x.waiting.followUp <= t).length;
-  const groc = C.areaList(data).find((a) => a.listMode === "groceries");
+  const groc = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; // groceries wait (Dec 9)
   type Item = { v: HeadView; icon: IconName; label: string; n?: number; id?: string };
   // The four he lands on; the rest wait behind More (Nov 24 design check: ten tabs scrolled off the screen).
   const main: Item[] = [
@@ -197,7 +198,7 @@ export default function HeadScreen() {
     case "projects": body = <ProjectsView {...props} />; break;
     case "project": body = <ProjectView {...props} id={r.id!} />; break;
     case "area": body = <AreaView {...props} id={r.id!} />; break;
-    case "groceries": { const g = C.areaList(data).find((a) => a.listMode === "groceries"); body = g ? <GroceryList area={g} data={data} /> : null; break; }
+    case "groceries": { const g = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; body = g ? <GroceryList area={g} data={data} /> : null; break; }
     case "search": body = <SearchView {...props} />; break;
     case "trash": body = <TrashView {...props} />; break;
     case "settings": body = <HeadSettingsView />; break;

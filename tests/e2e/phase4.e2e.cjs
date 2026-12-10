@@ -67,8 +67,8 @@ async function fakeSupabase(route) {
   const before = await p.locator('.tr .bc-main b').allInnerTexts();
   assert(before.includes('Morning') && before.includes('Work'), 'his usual Saturday is on the River: ' + before.join(', '));
 
-  // The tab bar is Today · Head · ＋ · Body · Money; Claude is connected from Settings.
-  assert(await p.locator('.tabs >> text=Money').count() === 1 && await p.locator('.tabs >> text=Claude').count() === 0, 'Money has the Claude tab\'s place');
+  // The tab bar is Today · Head · ＋ · Body · Settings while Money waits (Dec 9: scheduling first); Claude is connected from Settings.
+  assert(await p.locator('.tabs >> text=Settings').count() === 1 && await p.locator('.tabs >> text=Money').count() === 0 && await p.locator('.tabs >> text=Claude').count() === 0, 'Settings holds the last tab while Money waits');
   await p.click('[aria-label="Settings"]'); await p.waitForTimeout(300);
   await p.click('text=Connect Claude');
   await p.click('text=First time here');

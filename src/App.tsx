@@ -16,11 +16,13 @@ import { Icon, type IconName } from "./ui/Icon";
 import { TestFlag } from "./screens/Testing";
 import { setTestingOn } from "./lib/testing";
 import { startBuzz } from "./lib/buzz";
+import { clearClaudeGroceries, moneyOn, useFocus } from "./lib/focus";
 
 export default function App() {
   const c = cloud.use();
   const tab = appNav.use().tab;
   const selecting = multi.use().on;
+  const focus = useFocus(); // Money and groceries wait until he brings them back (Dec 9)
   const [online, setOnline] = useState(navigator.onLine);
   const details = useSetting<boolean>("details", false);
   const testing = useSetting<boolean>("testing", false);
@@ -45,7 +47,8 @@ export default function App() {
   useEffect(() => {
     startBuzz();
     void import("./lib/autofill").then((m) => m.startAutofill()).catch(() => undefined); // the day fills itself
-    void import("./lib/budget").then((m) => m.startMoney()).catch(() => undefined); // a new day: this month's numbers
+    if (moneyOn()) void import("./lib/budget").then((m) => m.startMoney()).catch(() => undefined); // a new day: this month's numbers
+    window.setTimeout(() => void clearClaudeGroceries().catch(() => 0), 4000); // once: Claude's grocery items go to Trash (Dec 9)
     void import("./head/store").then((m) => m.tidyTitles()).catch(() => undefined); // no emoji at the start of a title
     const open = (href: string) => {
       const what = new URL(href, location.origin).searchParams.get("open");
@@ -93,7 +96,7 @@ export default function App() {
           {tab === "head" && <HeadScreen />}
           {tab === "body" && <BodyScreen />}
           {tab === "settings" && <Settings email={c.email} online={online} />}
-          {tab === "money" && <Money />}
+          {tab === "money" && (focus.money ? <Money /> : <Today online={online} onSettings={() => goTab("settings")} />)}
         </main>
         </div>
         <nav className="tabs" aria-label="Main">
@@ -103,7 +106,7 @@ export default function App() {
             {!selecting && <button aria-label="Quick add" onClick={() => openOverlay("quickadd", tab === "today" ? { defaults: { when: C.today() } } : tab === "head" ? {} : { defaults: {} })}><Icon n="plus" size={26} tone={false} /></button>}
           </div>
           {T("body", "body", "Body")}
-          {T("money", "coin", "Money")}
+          {focus.money ? T("money", "coin", "Money") : T("settings", "settings", "Settings")}{/* Money waits (Dec 9): Settings keeps the bar even */}
         </nav>
         <BodyFrame />
         <TimerPill />

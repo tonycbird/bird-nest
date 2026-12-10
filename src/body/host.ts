@@ -4,6 +4,7 @@ import { db, nowISO, type FitDoc } from "../lib/db";
 import { saveBlob } from "../lib/backup";
 import * as H from "../head/store";
 import { createStore } from "../head/useHead";
+import { groceryOn } from "../lib/focus";
 
 export const LS_PREFIX = "birdfit:v1:";
 const DOC_KEYS = ["settings", "program", "body", "meals", "notes"];
@@ -159,6 +160,7 @@ export function installFitHost() {
     db: fitDb,
     downloads,
     addGroceries,
+    groceryOn, // groceries wait (Dec 9): Body doesn't offer "Send to Head" until he turns them on
     ready: () => { try { localStorage.removeItem("nest:body-loading"); } catch { /* storage blocked */ } patch({ ready: true, error: "", ver: fitState.get().ver + 1 }); },
     error: (msg: string) => {
       (window as unknown as { __nestNoteError?: (m: string) => void }).__nestNoteError?.("Body: " + msg);

@@ -11,6 +11,7 @@ import { ContextPicker, DatePicker, MovePicker, type MoveResult, type WhenResult
 import { I } from "../../ui/Icon";
 import { pieces } from "../dump-sort";
 import { sendToDump } from "./dump";
+import { groceryOn } from "../../lib/focus";
 
 /* Clearhead's capture (src/ui/capture.js): Quick Add with live parsing, Brain dump, Groceries. */
 
@@ -103,7 +104,7 @@ export function QuickAdd(props: { mode?: string; defaults?: Partial<Task> }) {
     if (mirror.current) mirror.current.scrollTop = el.scrollTop;
   }, [text]);
   const file = useRef<HTMLInputElement>(null);
-  const groceryArea = C.areaList(data).find((a) => a.listMode === "groceries");
+  const groceryArea = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; // groceries wait (Dec 9)
   const parsed = useMemo(() => parseQuick(text, parseCtx(data, s, ignore)), [text, ignore, data, s]);
   useEffect(() => { ta.current?.focus(); }, [mode]);
   const speech = useSpeech((said) => setText((t) => (t ? t + " " : "") + said));

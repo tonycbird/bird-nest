@@ -11,6 +11,7 @@ import { FlowShell } from "./flows";
 import { openSheet } from "./sheets";
 import { DatePicker, type WhenResult } from "./pickers";
 import { I } from "../../ui/Icon";
+import { groceryOn } from "../../lib/focus";
 
 /* Clearhead's Ramble (src/flows/ramble.js): talk about ONE thing, get to-dos, materials and notes.
    Sorting runs on the phone (splitRamble). Claude's smarter sort returns in Phase 4 via the scheduled tasks. */
@@ -176,7 +177,7 @@ export function Ramble(props: { focus?: Focus }) {
   const dict = useDictation((said) => setText((x) => (x && !/\s$/.test(x) ? x + " " : x) + said));
   useEffect(() => { if (focus && text) saveDraft({ focus, text }); }, [text, focus]);
   const words = text.trim().split(/\s+/).filter(Boolean).length;
-  const groceryArea = C.areaList(data).find((a) => a.listMode === "groceries");
+  const groceryArea = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; // groceries wait (Dec 9)
   const firstPlainArea = () => C.areaList(data).find((a) => !a.listMode)?.id || null;
 
   const pick = (f: Focus) => { setFocus(f); if (f.kind === "new") setAreaId(firstPlainArea()); setStep("ramble"); };

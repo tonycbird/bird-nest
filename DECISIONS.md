@@ -139,3 +139,6 @@
 | 2026-12-09 | Nest moves only its own routine (gym, study, drives), never his Google Calendar, never a block he changed | His pick: "Tell me + move my routine". |
 | 2026-12-09 | Quiet 9 PM–5 AM | The brief covers the night. |
 | 2026-12-09 | The coach on Today stays as it is | His pick. |
+| 2026-12-09 | Scheduling first; money and groceries are set aside (hidden, not deleted) until he turns them back on | His words: "streamline all focus onto scheduling, then … budget / financials, then grocery." "I want to be able to control this." |
+| 2026-12-09 | Claude never adds groceries; its 14 items went to Trash | He didn't ask for them; his own items stayed. |
+| 2026-12-09 | Settings takes Money's place in the tab bar while Money waits | Keeps the ＋ centered with nothing empty. |

@@ -45,7 +45,7 @@
   var _groc = groceryContent;
   groceryContent = function () {
     var html = _groc();
-    if (!host) return html;
+    if (!host || (host.groceryOn && !host.groceryOn())) return html;
     return '<div class="card nest-groc"><div class="row between"><span><b>🛒 One list</b><small class="fine" style="display:block">Send what’s left to your Head groceries.</small></span>' +
       '<button class="btn-sm" data-a="nestGroc">🧠 Send</button></div></div>' + html;
   };

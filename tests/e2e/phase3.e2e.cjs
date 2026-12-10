@@ -44,6 +44,7 @@ const PROBE = `(() => {
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
+  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date('2026-10-15T15:00:00Z') }); // Thursday 8:00 AM Pacific, a gym day
   const errs = []; p.on('pageerror', (e) => errs.push('PAGE ' + e.message));

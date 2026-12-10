@@ -13,6 +13,7 @@ import SignIn from "./SignIn";
 import { TestingSettings } from "./Testing";
 import { BuzzCard } from "./BuzzCard";
 import { BankCard } from "./BankCard";
+import { setFocus, useFocus } from "../lib/focus";
 import { calendarNames, DAY_DEFAULTS, pickedCalendars, type DayPrefs } from "../lib/autofill";
 import { useToast } from "../lib/toast";
 import { go, goTab } from "../head/useHead";
@@ -28,6 +29,7 @@ function ago(iso: string | undefined): string {
 }
 
 export default function Settings(props: { email: string; online: boolean }) {
+  const focus = useFocus();
   const toast = useToast();
   const file = useRef<HTMLInputElement>(null);
   const last = useLiveQuery(async () => (await db.settings.get("last_backup"))?.value as string | undefined, []);
@@ -86,7 +88,8 @@ export default function Settings(props: { email: string; online: boolean }) {
       <Look />
       <DayCard />
       <BuzzCard />
-      <BankCard />
+      <LaterCard />
+      {focus.money && <BankCard />}
       <TestingSettings />
 
       <div className="lbl">Your data</div>
@@ -280,6 +283,21 @@ function Look() {
           {mode === "auto" ? `Light from ${sun.rise} to ${sun.set}, dark the rest. Now: ${resolve() === "light" ? "light" : "dark"}.` : mode === "light" ? "Always light." : "Always dark."}
         </p>
         <label className="kv" style={{ marginTop: 6 }}><span>Show details</span><input type="checkbox" checked={details} onChange={(e) => void setSetting("details", e.target.checked)} /></label>
+      </div>
+    </>
+  );
+}
+
+/** Scheduling first (Dec 9). Money and groceries wait here, nothing deleted, until he turns them back on. */
+function LaterCard() {
+  const f = useFocus();
+  return (
+    <>
+      <div className="lbl">Coming later</div>
+      <div className="card">
+        <p className="quiet" style={{ marginBottom: 6 }}>Scheduling first. Turn these back on when you're ready; nothing was deleted.</p>
+        <label className="kv"><span><I n="coin" /> Money</span><input type="checkbox" checked={f.money} onChange={(e) => setFocus({ money: e.target.checked })} /></label>
+        <label className="kv"><span><I n="groceries" /> Groceries</span><input type="checkbox" checked={f.grocery} onChange={(e) => setFocus({ grocery: e.target.checked })} /></label>
       </div>
     </>
   );

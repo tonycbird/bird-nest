@@ -16,6 +16,7 @@ import { putPlanOnRiver } from "../body/river-body";
 import { fillWeek, loadWeek } from "./week";
 import { slotToday } from "./slots";
 import { fitAround } from "./fit-around";
+import { groceryOn } from "./focus";
 
 /** What goes in by itself. Everything else Claude suggests is set aside. */
 export const AUTO_APPLY = new Set(["task", "grocery", "ramble_split"]);
@@ -43,7 +44,7 @@ export async function settleProposals(): Promise<number> {
     const pending: Proposal[] = await db.proposals.where("status").equals("pending").toArray();
     for (const p of pending) {
       try {
-        if (!p.needs_google && AUTO_APPLY.has(p.kind)) { await approve(p); n++; }
+        if (!p.needs_google && AUTO_APPLY.has(p.kind) && (p.kind !== "grocery" || groceryOn())) { await approve(p); n++; } // groceries wait (Dec 9)
         else await decline(p);
       } catch { await decline(p).catch(() => undefined); } // can't be done here (no grocery list yet…): set aside, never stuck
     }

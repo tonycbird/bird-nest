@@ -19,6 +19,7 @@ import { loadDay, type RiverBlock } from "../../lib/river";
 import { minutes, nowHHMM, shortTime } from "../../lib/time";
 import { moveSlot, slotTasks, WAITS, type Slotted } from "../../lib/slots";
 import { endOf } from "../../lib/coach";
+import { groceryOn } from "../../lib/focus";
 
 /* Brain dump: get everything out of your head in one place, then let Nest separate it.
    1) Write or talk, run-on is fine.  2) Nest splits it into things and sorts each one:
@@ -79,7 +80,7 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     const ids: string[] = [];
     const made: string[] = [];
     const river: (() => Promise<void>)[] = [];
-    const groc = C.areaList(data).find((a) => a.listMode === "groceries");
+    const groc = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; // groceries wait (Dec 9): "Buy milk" tasks
     const today = C.today();
     // New projects first, so their steps can go in, in the order they were said.
     const projectIds = new Map<string, string>();

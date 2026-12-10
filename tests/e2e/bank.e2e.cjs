@@ -70,6 +70,7 @@ const FAKE_PLAID = `window.Plaid = { create(o) { return { open() { window.__plai
   for (const theme of ['light', 'dark']) {
     const helper = fakeHelper();
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
+    await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
     await ctx.addInitScript(([s, t]) => { try { localStorage.setItem('sb-fake-auth-token', JSON.stringify(s)); localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, [session, theme]);
     await ctx.route(/fake\.supabase\.co/, (route) => {
       const u = new URL(route.request().url());
