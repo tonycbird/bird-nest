@@ -8,6 +8,8 @@ import { db, type Block, type Kind } from "./db";
 import { addBlock, softDelete, restoreBlock, type StepInput, type Undo } from "./river";
 import { setSetting } from "./settings";
 import { addDays } from "./time";
+import { focusNow } from "./focus";
+const QUIET_KEYS = new Set(["morning", "study", "shutdown", "wind"]);
 
 export interface WeekBlock {
   key: string;            // unique within its day ("work", "drive-in"…)
@@ -82,7 +84,9 @@ export async function fillWeek(day: string, gym: string | null | undefined, w?: 
     if (placed.has(weekSourceId(day, wb.key))) continue;
     // The drive to the gym ends when the workout starts, whatever time Body has it.
     const [start, end] = wb.gym && gym ? [addMinutes(gym, -lenOf(wb)), gym] : [wb.start, wb.end];
-    await addBlock({ day, start, end, kind: wb.kind, icon: wb.icon, title: wb.title, steps: wb.steps ?? [], source_type: "week", source_id: weekSourceId(day, wb.key) });
+    // Lighter days (Dec 10): Morning, Study, Shutdown and Wind down come as quiet lines, without step lists.
+    const steps = focusNow().lighter && QUIET_KEYS.has(wb.key) ? [] : wb.steps ?? [];
+    await addBlock({ day, start, end, kind: wb.kind, icon: wb.icon, title: wb.title, steps, source_type: "week", source_id: weekSourceId(day, wb.key) });
     n++;
   }
   return n;

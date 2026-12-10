@@ -5,10 +5,11 @@ import { loadDay, softDelete, updateBlock } from "../src/lib/river";
 import { blocksFor, dayShape, defaultWeek, dowOf, dropEvery, fillWeek, keepEvery, loadWeek, resetWeek } from "../src/lib/week";
 import { moment, fitOf, tasksThatFit } from "../src/lib/coach";
 import type { Task } from "../src/head/types";
+import { setFocus } from "../src/lib/focus";
 
 const WED = "2026-11-18", THU = "2026-11-19", SAT = "2026-11-21", SUN = "2026-11-22", MON = "2026-11-23", TUE = "2026-11-24";
 const titles = async (d: string) => (await loadDay(d)).map((b) => `${b.start} ${b.title}`);
-beforeEach(async () => { await db.delete(); await db.open(); });
+beforeEach(async () => { await db.delete(); await db.open(); setFocus({ lighter: false }); }); // steps on: these tests check them (lighter days: below)
 
 describe("his usual week", () => {
   it("matches what he said: up at 4:30, work Wed/Thu 8–4:30, Fri 11–5, Sat 2–8, Sun 6:30–5, Tuesday handyman, Monday off, study evenings", () => {
@@ -167,5 +168,16 @@ describe("a day that isn't like the rest", () => {
     expect(await titles(THU)).toEqual(["04:30 Morning", "08:00 Day off", "19:30 Study", "20:30 Wind down"]);
     await undo();
     expect((await titles(THU)).includes("08:00 Work")).toBe(true);
+  });
+});
+
+describe("lighter days (Dec 10: only what's real)", () => {
+  it("Morning, Study, Shutdown and Wind down come as quiet lines; work and the drives are as before", async () => {
+    setFocus({ lighter: true });
+    await fillWeek(WED, "06:00");
+    const day = await loadDay(WED);
+    const steps = (t: string) => day.find((b) => b.title === t)?.steps.length;
+    expect([steps("Morning"), steps("Study"), steps("Wind down"), steps("Shutdown")]).toEqual([0, 0, 0, 0]);
+    expect(day.map((b) => b.title)).toContain("Drive to work");
   });
 });

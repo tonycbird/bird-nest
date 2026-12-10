@@ -1,5 +1,16 @@
 # Progress
 
+## Talk to Nest, bills that can't slip, lighter days · Dec 10 (cloud), waiting for his SQL paste (0008) and push
+He said: "Lets build talk to nest, Bills tat cant slip, and maybe lighter days. I really want to focus on making it designed in a way that i will enjoy using it. It converstating with me in an apporpreate way." His picks: Instant + Claude for the rest; the ＋ becomes Talk; lighter day = only what's real (workouts off); turn both old runs off (done).
+
+- [x] Talk: the ＋ opens a conversation (typed or spoken). Hello for the time of day with where the day is ("Evening, Anthony. Home · Abby + baby is now, until 7:00…") and a few things to tap. While he types, a line says what will happen ("Moves study · today", "Adds a task · Tomorrow", "Goes to Claude"). Done right away, with Undo: tasks (same reading as Quick add), move a block ("push study to 8:30", "push study back an hour"; AM/PM picked near the block's own time; says what it now overlaps), skip ("skip the gym today"), a day off / handyman / work / usual day, "no study on Fridays", workouts on/off, steps on/off, "paid chase", "T-Mobile is $92". Answers right here: what's next, today, tomorrow, when to leave, bills, free time, meetings. Several things in one line → offers to sort them (the dump). "Empty your head" stays one tap away at the top
+- [x] Everything else goes to Claude (nest_talk, migration 0008): "You'll have an answer at the 1:10 check, and I'll buzz you." The Day brief, Calendar + Slack and Evening runs answer; each answer buzzes ("Nest", opens Talk; 9 PM–5 AM it waits for 5 AM). A change Claude offers only happens when he taps "Do it" (only changes the phone already knows; anything else is dropped twice: in Supabase and on the phone). A dot on the ＋ when Claude has answered
+- [x] A task said first thing still works like Quick add: it goes in, Talk steps aside, a toast says where (with Undo)
+- [x] Bills that can't slip: a line under the coach when a bill is due in the next two days or is late ("2 bills · $205 · 1 late"), a sheet (Late / Coming up / Paid lately, in words), "Mark paid" with Undo, buzzes at noon two days before and 8 AM the day (Settings → Buzz switch). Paid = the bank shows it in the bill's envelope, or his own "paid". Works while Money waits (it only reads)
+- [x] Lighter days: Morning, Study, Shutdown and Wind down come as quiet lines without steps (Settings → Your day switch, or "show steps" in Talk). Once on his phone: workouts off, today's and tomorrow's untouched workouts and gym drive come off, untouched quiet blocks lose their steps (a new install keeps the defaults)
+- [x] Tests: SQL talk.test.sql (RLS: he can't write an answer; only seen_at can change), unit +20 (talk-words, talk, lighter, week), talk.e2e + bills.e2e (new), phase4 covers the Claude path end to end, all e2e
+- [ ] He pastes supabase/migrations/0008_talk.sql, pushes, opens Nest twice
+
 ## The assistant answers · Dec 10 (cloud), waiting for his SQL paste (0007) and push
 He picked: Slack in, answer invites in one tap, leave-by buzzes, double-bookings (steps 2–5). Home for drive times: Coeur d'Alene. A Slack ask for today buzzes; the rest go to the Inbox quietly. Answers go to Google at the next calendar check. Money comes back right after, built around the assistant.
 
@@ -9,7 +20,7 @@ He picked: Slack in, answer invites in one tap, leave-by buzzes, double-bookings
 - [x] Slack (read only): asks to him (DMs, group DMs, @mentions) land in the Head Inbox with a link; one for today also buzzes; building news (Post Falls events, set-up, security) goes in the 5 AM brief
 - [x] Runs: new "Day brief + Slack" (4:07) and "Calendar + Slack" (10:10/1:10/4:10 Sun–Fri) carry the Slack connector; Evening sends answers + place + drive; Morning is mail only; Weekly just reads the week. The old Day brief and Calendar refresh still need turning off (his OK)
 - [x] Tests: SQL assistant.test.sql, unit +5 (assistant.test.ts), courier test 22/22 (cancel + replace), answers.e2e (new), all e2e
-- [ ] He pastes supabase/migrations/0007_assistant.sql, pushes, and OKs turning off the two old runs
+- [x] He pasted 0007 and pushed (eff691b); both old runs are off (his OK, Dec 10)
 
 ## Scheduling first · Dec 9 (cloud), with the Secretary, waiting for his push
 He said: "No, I don't want to implement grocery yet. I want to be able to control this. Let's streamline all focus onto scheduling, then when this is at a healthy level we will introduce budget / financials, then grocery." His picks: set Money aside, hide the grocery list, remove Claude's grocery items.

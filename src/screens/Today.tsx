@@ -18,6 +18,7 @@ import { placeTimedTasks } from "../head/river-bridge";
 import { fmtMoney, isCurrent, placeBillBlocks, useMoney } from "../lib/money";
 import { hideBillBlocks, useFocus } from "../lib/focus";
 import { AnswersLine } from "./Answers";
+import { BillsLine } from "./Bills";
 import { dur, endOf, fitOf, moment, startMin, tasksThatFit } from "../lib/coach";
 import { slideUnfinished } from "../lib/slots";
 import { WEEKDAY, dowOf, dropEvery, keepEvery, loadWeek, weekKeyOf, blocksFor, kindOf, swapDay, type DayKind } from "../lib/week";
@@ -115,6 +116,7 @@ export default function Today(props: Props) {
       )}
 
       <AnswersLine today={todayKey} nowMin={nowMin} />
+      <BillsLine today={todayKey} />
       <DumpLine />
       <SyncLine onSettings={props.onSettings} />
       {focus.money && <MoneyLine day={todayKey} />}

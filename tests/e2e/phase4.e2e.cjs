@@ -13,7 +13,7 @@ const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tru
 
 const T = '2026-10-17';
 const server = {
-  rows: new Map(), claimed: 0, otp: 0,
+  rows: new Map(), claimed: 0, otp: 0, talk: new Map(),
   proposals: [
     { id: 'p-plan', kind: 'day_plan', status: 'pending', needs_google: false, day_key: T, created_at: '2026-10-17T11:45:00Z', updated_at: '2026-10-17T11:45:00Z', reason: 'Legs day, quote due Friday',
       payload: { sentence: 'Legs, then the Smith quote.', blocks: [
@@ -45,6 +45,9 @@ async function fakeSupabase(route) {
   }
   if (p === '/rest/v1/proposals') return json(server.proposals);
   if (p === '/rest/v1/calendar_cache') return json(server.calendar);
+  if (p === '/rest/v1/nest_talk' && m === 'POST') { for (const r of [].concat(JSON.parse(req.postData() || '[]'))) server.talk.set(r.id, { ...r, reply: null, act: null, replied_at: null, seen_at: null }); return json([], 201); }
+  if (p === '/rest/v1/nest_talk' && m === 'PATCH') { const r = server.talk.get((u.searchParams.get('id') || '').replace('eq.', '')); if (r) Object.assign(r, JSON.parse(req.postData() || '{}')); return json([], 204); }
+  if (p === '/rest/v1/nest_talk') return json([...server.talk.values()].filter((r) => r.replied_at && !r.seen_at));
   if (p === '/rest/v1/mail_items' && m === 'PATCH') return json([], 204);
   if (p === '/rest/v1/mail_items') return json(server.mail);
   return json({ message: 'not faked: ' + m + ' ' + p }, 404);
@@ -53,6 +56,7 @@ async function fakeSupabase(route) {
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
+  await ctx.addInitScript(() => { if (!localStorage.getItem('nest:focus')) localStorage.setItem('nest:focus', JSON.stringify({ lighter: false })); }); // steps on: this test checks they sync
   await ctx.route(/fake\.supabase\.co/, fakeSupabase);
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date('2026-10-17T12:00:00Z') });
@@ -115,6 +119,32 @@ async function fakeSupabase(route) {
   await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1500);
   const stepsAfter = [...server.rows.values()].filter((r) => r.tbl === 'steps' && r.data.done_at).length;
   assert(stepsAfter > stepsBefore, 'a step ticked offline went up when back online');
+
+  // Talk (Dec 10): what Nest can't do itself goes to Claude; the answer comes back with a change he can tap.
+  const lastNest = () => p.locator('.tb.nest .tb-x').last().innerText();
+  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(500);
+  await p.fill('textarea.talk-in', 'Can you find time to call my dad this week?'); await p.waitForTimeout(300);
+  assert(await p.locator('.talk-hint').innerText() === 'Goes to Claude', 'it says this one goes to Claude');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
+  assert(await lastNest() === "I'll ask Claude. You'll have an answer at the 8:40 check tonight, and I'll buzz you.", 'when Claude will answer: ' + await lastNest());
+  assert(await p.locator('.tb-wait').count() === 1, 'his question shows it is waiting');
+  const asked = [...server.talk.values()][0];
+  assert(server.talk.size === 1 && asked.said === 'Can you find time to call my dad this week?', 'his words went up for Claude');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  Object.assign(asked, { reply: 'Sunday after 5 is open. I can add a call to Dad for tomorrow.', act: [{ type: 'task', title: 'Call Dad', when: '2026-10-18' }, { type: 'wipe_everything' }], replied_at: '2026-10-17T12:10:00Z' });
+  await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1800);
+  assert(await p.locator('[aria-label="Talk to Nest, Claude answered"]').count() === 1, 'the ＋ shows Claude answered');
+  assert(!!asked.seen_at, 'the answer is marked seen');
+  await p.click('[aria-label="Talk to Nest, Claude answered"]'); await p.waitForTimeout(600);
+  assert(await p.locator('.tb.nest', { hasText: 'Sunday after 5 is open' }).locator('.tb-from >> text=Claude').count() === 1, "Claude's answer, labeled");
+  assert(await p.locator('.tb-wait').count() === 0, 'no longer waiting');
+  assert(await p.locator('[aria-label="Talk to Nest, Claude answered"]').count() === 0, 'read: the dot is gone');
+  await shot(p, '43-talk-claude');
+  await p.click('.talk-chips .chip >> text=Do it'); await p.waitForTimeout(800);
+  assert(/^Added: Call Dad · /.test(await lastNest()), 'Do it adds the task: ' + await lastNest());
+  assert(await p.locator('.talk-chips .chip >> text=Do it').count() === 0, 'only once');
+  const callDad = await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); return await new Promise((res) => { const q = db.transaction('tasks').objectStore('tasks').getAll(); q.onsuccess = () => res(q.result.find((t) => t.title === 'Call Dad')); }); });
+  assert(callDad && callDad.when === '2026-10-18', 'Call Dad is in for Sunday');
 
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

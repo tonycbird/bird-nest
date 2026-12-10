@@ -147,3 +147,10 @@
 | 2026-12-10 | Double-booked = his own meetings overlapping 15+ minutes; picking one declines the other | Zero-length reminders ("Expense Reports Due") and short overlaps aren't conflicts. |
 | 2026-12-10 | Slack is read only; a Slack ask for today buzzes, the rest go to the Inbox | His pick. Nest never posts as him. |
 | 2026-12-10 | Only the brief, Calendar + Slack and Evening runs copy the calendar | Every copy carries place + drive; a copy without them would call off leave buzzes. |
+| 2026-12-10 | The ＋ is Talk: one place to add, change or ask | His pick. A task said first thing still behaves like Quick add (in, close, toast), so capture stays one step. |
+| 2026-12-10 | Everyday asks are understood on the phone, the rest go to Claude at the next run | His pick ("Instant + Claude for the rest"): free, instant for the common things, no new service. |
+| 2026-12-10 | Claude's changes wait for "Do it" | "I want to be able to control this." Only changes the phone already knows; checked in Supabase and again on the phone. |
+| 2026-12-10 | Talk says what it will do while he types | Nothing happens by surprise; a misread shows before he sends. |
+| 2026-12-10 | Talk answers buzz, but 9 PM–5 AM wait for 5 AM | Same quiet hours as the rest of Nest. |
+| 2026-12-10 | Bill reminders stay on while Money waits | Missing a bill costs money; they only read the budget, nothing to manage. |
+| 2026-12-10 | Lighter days: only what's real on Today | His pick. Workouts off; Morning, Study, Shutdown, Wind down as quiet lines. Both come back from Settings or Talk. |

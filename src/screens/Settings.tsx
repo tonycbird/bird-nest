@@ -221,6 +221,7 @@ function DayCard() {
   const p: DayPrefs = { ...DAY_DEFAULTS, ...saved };
   const picked = pickedCalendars(p, names);
   const set = (patch: Partial<DayPrefs>) => void setSetting("day", { ...p, ...patch });
+  const f = useFocus();
   const flip = (n: string, on: boolean) => { const s = new Set(picked); if (on) s.add(n); else s.delete(n); set({ calendars: [...s] }); };
   return (
     <>
@@ -228,6 +229,7 @@ function DayCard() {
       <div className="card">
         <label className="kv"><span><I n="river" /> Your usual week</span><input type="checkbox" checked={p.week} onChange={(e) => set({ week: e.target.checked })} /></label>
         <label className="kv"><span><I n="lift" /> Workout on gym days</span><input type="checkbox" checked={p.workout} onChange={(e) => set({ workout: e.target.checked })} /></label>
+        <label className="kv"><span><I n="quiet" /> Steps on Morning, Study, Wind down</span><input type="checkbox" checked={!f.lighter} onChange={(e) => setFocus({ lighter: !e.target.checked })} /></label>
         {names.map((n) => (
           <label key={n} className="kv"><span className="kv-name"><I n="calendar" /> {n}</span><input type="checkbox" checked={picked.has(n)} onChange={(e) => flip(n, e.target.checked)} /></label>
         ))}

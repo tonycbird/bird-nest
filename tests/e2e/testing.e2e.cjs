@@ -20,8 +20,8 @@ const SHOTS = process.env.SHOTS;
   await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(400);
 
   // ---- Brain dump ----
-  await p.click('[aria-label="Quick add"]'); await p.waitForTimeout(200);
-  await p.click('.seg >> text=Dump'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(400);
+  await p.click('.talk-dump'); await p.waitForTimeout(300);
   assert(await p.locator('.flow >> text=Empty your head').count() === 1, 'Dump opens full screen');
   await p.fill('textarea.dump', "call dave about the smith quote tomorrow, I need to pay avista today and also we're out of milk, eggs and diapers. Maybe someday build a garden box. Greek reading due friday. I'm stressed about money");
   await p.waitForTimeout(400);
@@ -97,11 +97,13 @@ const SHOTS = process.env.SHOTS;
 
   // ---- Debug round fixes ----
   // A long dictated quick add offers the dump, and the dump sorts it the way it was said.
-  await p.click('[aria-label="Quick add"]'); await p.waitForTimeout(200);
-  await p.fill('textarea.qa-input', 'I\u2019m going to need to pick up the leaves from Sam\u2019s house this upcoming Tuesday. I\u2019m going to need a tarp and ratchet straps and then take it to the dump after give around one hour of loading and dump trip.');
-  await p.waitForTimeout(200);
-  assert(await p.locator('.qa-many').count() === 1, 'quick add notices several things and offers to sort them');
-  await p.click('.qa-many'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(200);
+  await p.fill('textarea.talk-in', 'I\u2019m going to need to pick up the leaves from Sam\u2019s house this upcoming Tuesday. I\u2019m going to need a tarp and ratchet straps and then take it to the dump after give around one hour of loading and dump trip.');
+  await p.waitForTimeout(300);
+  assert(await p.locator('.talk-hint', { hasText: 'A few things' }).count() === 1, 'Talk sees several things while he types');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+  assert(await p.locator('.talk-chips .chip >> text=Sort them').count() === 1, 'and offers to sort them');
+  await p.click('.talk-chips .chip >> text=Sort them'); await p.waitForTimeout(300);
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(300);
   const dumped = await p.locator('input.d-in').evaluateAll((els) => els.map((e) => e.value));
   assert(dumped.includes("Pick up the leaves from Sam's house") && dumped.includes('Get a tarp and ratchet straps') && dumped.includes('Take the leaves to the dump'), 'dictation sorted into 3 things: ' + dumped.join(' | '));
@@ -116,7 +118,7 @@ const SHOTS = process.env.SHOTS;
     db.close();
   });
   await p.reload(); await p.waitForTimeout(900);
-  await p.click('[aria-label="Quick add"]'); await p.click('.seg >> text=Dump'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
   await p.fill('textarea.dump', "new job for the Hendersons replace the front door and the storm door they want it done before thanksgiving need to measure first and get them a quote. tomorrow I gotta go to home depot for the jon wolfe job then start framing the closet. greek quiz today at 7 pm");
   await p.waitForTimeout(400);
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(400);
@@ -163,9 +165,9 @@ const SHOTS = process.env.SHOTS;
 
   // Select mode ends when you leave Head (the ＋ comes back).
   await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Select tasks'); await p.waitForTimeout(200);
-  assert(await p.locator('[aria-label="Quick add"]').count() === 0, 'select mode hides ＋ in Head');
+  assert(await p.locator('[aria-label="Talk to Nest"]').count() === 0, 'select mode hides ＋ in Head');
   await p.click('.tabs >> text=Today'); await p.waitForTimeout(300);
-  assert(await p.locator('[aria-label="Quick add"]').count() === 1, 'leaving Head ends select mode');
+  assert(await p.locator('[aria-label="Talk to Nest"]').count() === 1, 'leaving Head ends select mode');
 
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

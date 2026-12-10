@@ -15,8 +15,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   // These checks start from an empty River: keep the workout from landing on it by itself (that's tested in phase3).
   await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null, week: false }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); const all = await new Promise((res) => { const q = db.transaction('blocks').objectStore('blocks').getAll(); q.onsuccess = () => res(q.result); }); await new Promise((res) => { const tx = db.transaction('blocks', 'readwrite'); for (const x of all) if (x.source_type === 'week') tx.objectStore('blocks').delete(x.id); tx.oncomplete = res; }); });
   await p.reload(); await p.waitForTimeout(700);
-  // Quick add from Today tab → lands today, appears in tray
-  await p.click('[aria-label="Quick add"]'); await p.keyboard.type('Call Smith ~15m'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+  // Talk (the ＋) from Today: a task said first thing lands today and the sheet steps aside
+  await p.click('[aria-label="Talk to Nest"]'); await p.keyboard.type('Call Smith ~15m'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   assert(await p.locator('.now-fits >> text=Call Smith').count() === 1, 'quick add from Today shows up in the Now card (free time)');
   await p.click('.now-fits >> text=Call Smith'); await p.click('[aria-label="More actions"]'); await p.click(".menu >> text=Put on today's River"); await p.waitForTimeout(500); await p.mouse.click(195, 30); await p.waitForTimeout(300);
   assert(await p.locator('.now h2 >> text=Call Smith').count() === 1, "the task goes on the River and is what's now");

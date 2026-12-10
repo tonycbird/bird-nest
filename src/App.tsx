@@ -16,13 +16,16 @@ import { Icon, type IconName } from "./ui/Icon";
 import { TestFlag } from "./screens/Testing";
 import { setTestingOn } from "./lib/testing";
 import { startBuzz } from "./lib/buzz";
-import { clearClaudeGroceries, moneyOn, useFocus } from "./lib/focus";
+import { moneyOn, useFocus } from "./lib/focus";
+import { TalkHost, openTalk } from "./screens/Talk";
+import { useUnread } from "./lib/talk";
 
 export default function App() {
   const c = cloud.use();
   const tab = appNav.use().tab;
   const selecting = multi.use().on;
   const focus = useFocus(); // Money and groceries wait until he brings them back (Dec 9)
+  const unread = useUnread(); // Claude answered in Talk (Dec 10)
   const [online, setOnline] = useState(navigator.onLine);
   const details = useSetting<boolean>("details", false);
   const testing = useSetting<boolean>("testing", false);
@@ -46,14 +49,20 @@ export default function App() {
   // Buzzes: plan them (rest timer, shutdown), and open the right place when one is tapped.
   useEffect(() => {
     startBuzz();
+    void import("./lib/bill-buzz").then((m) => m.startBills()).catch(() => undefined); // bills that can't slip
     void import("./lib/autofill").then((m) => m.startAutofill()).catch(() => undefined); // the day fills itself
     if (moneyOn()) void import("./lib/budget").then((m) => m.startMoney()).catch(() => undefined); // a new day: this month's numbers
-    window.setTimeout(() => void clearClaudeGroceries().catch(() => 0), 4000); // once: Claude's grocery items go to Trash (Dec 9)
+    window.setTimeout(() => void import("./lib/cleanup").then(async (m) => {
+      await m.lightenOnce().catch(() => 0);        // once: only what's real on Today (Dec 10)
+      await m.clearClaudeGroceries().catch(() => 0); // once: Claude's grocery items go to Trash (Dec 9)
+    }), 4000);
     void import("./head/store").then((m) => m.tidyTitles()).catch(() => undefined); // no emoji at the start of a title
     const open = (href: string) => {
       const what = new URL(href, location.origin).searchParams.get("open");
       if (what === "body") goTab("body");
       else if (what === "today") goTab("today");
+      else if (what === "bills") { goTab("today"); void import("./screens/Bills").then((m) => m.openBills()); } // a bill buzz
+      else if (what === "talk") { goTab("today"); openTalk(); } // Claude answered (Dec 10)
       else if (what === "answers") { goTab("today"); void import("./screens/Answers").then((m) => m.openAnswers()); } // a double-booking buzz
       else if (what === "shutdown") { goTab("head"); openOverlay("shutdown"); }
     };
@@ -104,7 +113,11 @@ export default function App() {
           {T("today", "today", "Today")}
           {T("head", "head", "Head", inbox)}
           <div className="tab-add">
-            {!selecting && <button aria-label="Quick add" onClick={() => openOverlay("quickadd", tab === "today" ? { defaults: { when: C.today() } } : tab === "head" ? {} : { defaults: {} })}><Icon n="plus" size={26} tone={false} /></button>}
+            {!selecting && (
+              <button aria-label={unread ? "Talk to Nest, Claude answered" : "Talk to Nest"} onClick={() => openTalk(tab === "today" ? { defaults: { when: C.today() } } : tab === "head" ? { route: true } : {})}>
+                <Icon n="plus" size={26} tone={false} />{unread > 0 && <span className="add-dot" aria-hidden="true" />}
+              </button>
+            )}
           </div>
           {T("body", "body", "Body")}
           {focus.money ? T("money", "coin", "Money") : T("settings", "settings", "Settings")}{/* Money waits (Dec 9): Settings keeps the bar even */}
@@ -112,6 +125,7 @@ export default function App() {
         <BodyFrame />
         <TimerPill />
         <HeadOverlays />
+        <TalkHost />
         <UpdateToast />
         {testing && <TestFlag />}
       </div>

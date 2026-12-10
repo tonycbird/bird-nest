@@ -261,6 +261,7 @@ export async function pullClaude() {
   const part = async (f: () => Promise<void>) => { try { await f(); } catch (e) { errors.push((e as Error).message || String(e)); } };
   await part(async () => { await flushOutbox(); await refreshProposals(); });
   await part(async () => { await flushAnswers(); await pullCalendar(); }); // his answers go up first (Dec 10)
+  await part(async () => { const { pullTalk } = await import("./talk"); await pullTalk(); }); // Claude's answers in Talk (Dec 10)
   await part(pullMail);
   await part(pullMoney);
   await part(async () => { const { syncBank } = await import("./bank"); await syncBank().catch(() => undefined); }); // quiet: the Bank card shows its own state

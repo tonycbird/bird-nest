@@ -334,3 +334,39 @@ export async function toggleBudgetAccount(accountId: string): Promise<void> {
 export function useBudgetAccounts(): Set<string> | undefined {
   return useLiveQuery(async () => (await load()).budgetIds, []);
 }
+
+/* ---------- bills that can't slip (Dec 10) ---------- */
+
+export interface DueBill { id: string; name: string; amount: number; date: string; paid: boolean }
+const addDaysISO = (day: string, n: number) => { const [y, m, d] = day.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n, 12)).toISOString().slice(0, 10); };
+/** His bills from `back` days ago to `ahead` days on, each with paid or not: a payment in the bank sorted to the
+    bill's envelope this month, or his own "paid". Works with Money set aside (it only reads). */
+export async function dueBills(day: string = today(), ahead = 9, back = 10): Promise<DueBill[]> {
+  const d = await load();
+  if (!d.bills.length) return [];
+  const { sorted } = sortAll(d, await db.txns.toArray());
+  const statusOf = paidCheck(d.bills, sorted, d.marks, day);
+  const from = addDaysISO(day, -back), to = addDaysISO(day, ahead);
+  const months = [...new Set([from.slice(0, 7), day.slice(0, 7), to.slice(0, 7)])];
+  return months.flatMap((m) => monthBills(d.bills, m, statusOf))
+    .filter((l) => l.kind === "bill" && l.date >= from && l.date <= to)
+    .map((l) => ({ id: l.id, name: l.name, amount: l.amount, date: l.date, paid: l.paid }))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name)));
+}
+/** "Paid" by his word (the bank may not show it for a day or two). Returns Undo. */
+export async function markBillPaid(b: Pick<DueBill, "id" | "amount" | "date">, paidOn: string = today()): Promise<() => Promise<void>> {
+  const id = `mark:${b.id}_${b.date.slice(0, 7)}`;
+  const had = await db.budget.get(id);
+  await db.budget.put({ id, kind: "mark", billId: b.id, month: b.date.slice(0, 7), amount: b.amount, date: paidOn, updated_at: nowISO() });
+  return async () => { if (had) await db.budget.put({ ...had, updated_at: nowISO() }); else await db.budget.update(id, { deleted_at: nowISO(), updated_at: nowISO() }); };
+}
+/** His bills by name, for "Chase is $120" and "paid Chase". */
+export async function billList(): Promise<{ id: string; name: string; amount: number; dueDay: number }[]> {
+  return (await load()).bills.filter((b) => b.type === "expense").map((b) => ({ id: b.id, name: b.name, amount: b.amount, dueDay: b.dueDay }));
+}
+export async function setBillAmount(id: string, amount: number): Promise<() => Promise<void>> {
+  const row = await db.budget.get("bill:" + id);
+  if (!row) return async () => {};
+  await db.budget.update("bill:" + id, { amount, updated_at: nowISO() });
+  return async () => { await db.budget.update("bill:" + id, { amount: row.amount, updated_at: nowISO() }); };
+}

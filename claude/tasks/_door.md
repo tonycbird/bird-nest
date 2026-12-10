@@ -20,6 +20,8 @@ Actions:
 - `answered` (args `{"items":[{"id","ok","note"}]}`): mark each one sent (`ok: true`) or failed (`ok: false`, with a short note).
 - `add_mail` (args `{"items":[{"received","from","subject","ask","due","link"}]}`): a summary line and a link only. Never a body.
 
+Talk (migration 0008) has its own narrow door, `nest_talk(token, action, args)`: `list` (what he said in Nest's Talk sheet that's waiting, plus recent answers) and `reply` (`{"items":[{"id","reply","do"}]}`; each answer buzzes his phone). The full TALK step is in brief.md, calendar.md and evening.md.
+
 Proposal payloads the app understands (Nest applies these two by itself; anything else is set aside):
 - `task`: `{"title","notes","when","due","est","area","link"}`. It lands in his Head Inbox.
 - `grocery`: `{"items":[{"name","amt"}]}`. It goes on his grocery list. Off since Dec 9 (groceries are set aside until he turns them on in Settings → Coming later): never send one.

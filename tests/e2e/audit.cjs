@@ -172,9 +172,11 @@ async function seed(p) {
   await p.fill('.sheet input[aria-label="Start"]', '22:30'); await p.fill('.sheet input[aria-label="End"]', '00:30');
   await p.click('.sheet >> text=Save'); await p.waitForTimeout(300);
   // A long dictated line saved as one task (what really happened on the phone).
-  await p.click('[aria-label="Quick add"]'); await p.waitForTimeout(200);
-  await p.fill('textarea.qa-input', LONG);
+  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(200);
+  await p.fill('textarea.talk-in', LONG);
   await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  await p.click('.talk-chips .chip >> text=Keep as one task'); await p.waitForTimeout(300);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 }
 const LONG = 'I\u2019m going to need to pick up the leaves from Sam\u2019s house this upcoming Tuesday. I\u2019m going to need a tarp and ratchet straps and then take it to the dump after give around one hour of loading and dump trip.';
 
@@ -202,14 +204,15 @@ const STEPS = [
   ['block-sheet-free', async (p) => { await go(p); await p.click('.now-acts >> text=Block'); }],
   ['step-player', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .ring.play').first().click(); }],
   ['step-player-done', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .ring.play').first().click(); for (let i = 0; i < 6; i++) { const b = p.locator('.pbig'); if (await b.count()) { await b.click(); await p.waitForTimeout(150); } } }],
-  ['quick-add', async (p) => { await go(p); await p.click('[aria-label="Quick add"]'); await p.keyboard.type('Call Smith tomorrow 3pm @Phone ~15m'); }],
-  ['quick-add-grocery', async (p) => { await go(p); await p.click('[aria-label="Quick add"]'); await p.click('.seg >> nth=-1'); }],
-  ['quick-add-many', async (p) => { await go(p); await p.click('[aria-label="Quick add"]'); await p.fill('textarea.qa-input', LONG); await p.waitForTimeout(200); }],
-  ['dump-real', async (p) => { await go(p); await p.click('[aria-label="Quick add"]'); await p.fill('textarea.qa-input', LONG); await p.click('.qa-many'); await p.waitForTimeout(300); await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(200); }],
+  ['talk', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(400); }],
+  ['talk-typing', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.keyboard.type('Call Smith tomorrow 3pm @Phone ~15m'); await p.waitForTimeout(400); }],
+  ['talk-thread', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); for (const t of ["what's next?", 'push study to 8:30', 'Can you find time to call my dad this week?']) { await p.fill('textarea.talk-in', t); await p.keyboard.press('Enter'); await p.waitForTimeout(500); } }],
+  ['talk-many', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); }],
+  ['dump-real', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.click('.talk-chips .chip >> text=Sort them'); await p.waitForTimeout(300); await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(200); }],
   ['today-night', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr', { hasText: 'Night shift' }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(150); }],
-  ['dump-write', async (p) => { await go(p); await p.click('[aria-label="Quick add"]'); await p.click('.seg >> text=Dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); }],
-  ['dump-sorted', async (p) => { await go(p); await p.click('[aria-label="Quick add"]'); await p.click('.seg >> text=Dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); }],
-  ['dump-sorted-bottom', async (p) => { await go(p); await p.click('[aria-label="Quick add"]'); await p.click('.seg >> text=Dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); await p.locator('.flow-body').evaluate((e) => { e.scrollTop = 99999; }); await p.waitForTimeout(150); }],
+  ['dump-write', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); }],
+  ['dump-sorted', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); }],
+  ['dump-sorted-bottom', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); await p.locator('.flow-body').evaluate((e) => { e.scrollTop = 99999; }); await p.waitForTimeout(150); }],
   ['money', async (p) => { await go(p, 'Money'); }],
   ['money-bottom', async (p) => { await go(p, 'Money'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
   ['settings', async (p) => { await go(p); await p.click('[aria-label="Settings"]'); }],
