@@ -402,20 +402,31 @@ async function parseTask(text: string) {
     projects: [...data.projects.values()].filter((p) => p.status !== "done" && p.status !== "archived").map((p) => ({ id: p.id, name: p.name })),
     areas: C.areaList(data).map((a) => ({ id: a.id, name: a.name })),
     contexts: s.contexts || [],
+    today: todayKey(), // Nest's day (Pacific), not whatever zone the device thinks it's in
   };
   return parseQuick(text, pctx);
 }
 
+/** "today", "Tomorrow", "Sat", "Dec 12": a task's day from Nest's own today. */
+export function whenLabel(day: string, today: string): string {
+  if (day === today) return "today";
+  if (day === addDays(today, 1)) return "Tomorrow";
+  const n = (Date.parse(day) - Date.parse(today)) / 864e5;
+  if (n > 1 && n < 7) return WEEKDAY[dowOf(day)].slice(0, 3);
+  const [y, m, d] = day.split("-").map(Number);
+  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
+  return y === +today.slice(0, 4) ? `${mon} ${d}` : `${mon} ${d}, ${y}`;
+}
+
 async function addTask(text: string, opts: SayOpts): Promise<Reply> {
   const H = await import("../head/store");
-  const C = await import("../head/core/clearhead.js");
   const p = await parseTask(text);
   const title = (p.title || text).trim();
   const f: Partial<Task> = { ...(opts.defaults ?? {}), ...p.fields, title: title.charAt(0).toUpperCase() + title.slice(1) };
   if (p.fields.projectId) delete f.areaId;
   if (p.fields.when) delete f.someday;
   const t = await H.createTask(f);
-  const when = f.when ? (f.when === C.today() ? "today" : C.relLabel(f.when)) : null;
+  const when = f.when ? whenLabel(f.when, todayKey()) : null;
   return { text: `Added: ${f.title}${when ? ` · ${when}` : ""}.`, undo: async () => { await H.deleteTask(t.id); }, chips: [{ label: "Undo", act: "undo" }], task: true };
 }
 

@@ -6,7 +6,7 @@ import { fillWeek, weekKeyOf } from "../src/lib/week";
 import { addBlock } from "../src/lib/river";
 import { dayPrefs } from "../src/lib/autofill";
 import { focusNow, setFocus } from "../src/lib/focus";
-import { checkWords, clearThread, fromAct, nextCheck, receive, say, tapChip, threadNow, undoFor } from "../src/lib/talk";
+import { checkWords, clearThread, fromAct, nextCheck, receive, say, tapChip, threadNow, undoFor, whenLabel } from "../src/lib/talk";
 
 const TODAY = "2026-12-10", TOM = "2026-12-11"; // Thursday, Friday
 beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-11T01:00:00Z")); }); // Thu 5:00 PM Pacific
@@ -123,6 +123,10 @@ describe("Claude's side", () => {
     expect(checkWords(TODAY, 11 * 60)).toBe("at the 1:10 check");
     expect(checkWords(TODAY, 21 * 60)).toBe("first thing in the morning");
     expect(checkWords("2026-12-12", 17 * 60)).toBe("at the 8:40 check tonight"); // Saturday: no daytime checks
+  });
+  it("says a task's day from Nest's own today, whatever zone the device is in", () => {
+    expect([whenLabel(TODAY, TODAY), whenLabel(TOM, TODAY), whenLabel("2026-12-14", TODAY), whenLabel("2026-12-24", TODAY), whenLabel("2027-01-02", TODAY)])
+      .toEqual(["today", "Tomorrow", "Mon", "Dec 24", "Jan 2, 2027"]);
   });
   it("takes only changes the phone knows", () => {
     expect(fromAct({ type: "move", day: TOM, block: "Study", start: "19:00" })).toEqual({ k: "move", day: TOM, what: "study", to: { h: 19, m: 0, ap: "pm" } });
