@@ -260,7 +260,13 @@ export async function pullClaude() {
   const errors: string[] = [];
   const part = async (f: () => Promise<void>) => { try { await f(); } catch (e) { errors.push((e as Error).message || String(e)); } };
   await part(async () => { await flushOutbox(); await refreshProposals(); });
-  await part(async () => { await flushAnswers(); await pullCalendar(); }); // his answers go up first (Dec 10)
+  await part(async () => {
+    await flushAnswers(); // his answers go up first (Dec 10)
+    const A = await import("./adds"); // his plans for Google Calendar too (Dec 11), and what Claude did with them
+    await A.flushAdds().catch(() => 0);
+    await A.pullAdds().catch(() => undefined);
+    await pullCalendar();
+  });
   await part(async () => { const { pullTalk } = await import("./talk"); await pullTalk(); }); // Claude's answers in Talk (Dec 10)
   await part(pullMail);
   await part(pullMoney);
@@ -277,10 +283,12 @@ async function pullCalendar() {
   let cal = await get(BASE + ",rsvp,location,drive_min");
   if (cal.error) cal = await get(BASE);
   if (cal.error) throw new Error(cal.error.message);
-  const rows = laySaid(cal.data.map((e) => ({
+  const { layAdds, mainCalendar } = await import("./adds");
+  const main = await mainCalendar();
+  const rows = layAdds(laySaid(cal.data.map((e) => ({
     id: e.google_id + "|" + e.day, day: e.day, start: e.start_time, end: e.end_time, title: e.title, all_day: e.all_day,
     calendar: e.calendar ?? null, rsvp: e.rsvp ?? null, location: e.location ?? null, drive: e.drive_min ?? null,
-  })));
+  }))), main);
   await db.transaction("rw", db.calendar, async () => {
     await db.calendar.clear();
     await db.calendar.bulkPut(rows);

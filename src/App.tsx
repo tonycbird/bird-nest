@@ -65,6 +65,7 @@ export default function App() {
       else if (what === "talk") { goTab("today"); openTalk(); } // Claude answered (Dec 10)
       else if (what === "answers") { goTab("today"); void import("./screens/Answers").then((m) => m.openAnswers()); } // a double-booking buzz
       else if (what === "shutdown") { goTab("head"); openOverlay("shutdown"); }
+      else if (what === "week") { goTab("today"); openOverlay("week"); } // Sunday: Plan your week (Dec 11)
     };
     if (location.search.includes("open=")) { open(location.href); history.replaceState(null, "", location.pathname); }
     const msg = (e: MessageEvent) => { const d = e.data as { type?: string; url?: string } | null; if (d?.type === "nest-open" && d.url) open(d.url); };

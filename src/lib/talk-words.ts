@@ -4,6 +4,7 @@ import { addDays } from "./time";
 import { dowOf } from "./week";
 import type { DayKind } from "./week";
 import { affordQ, type AffordQ } from "./afford";
+import { planOf, type Plan } from "./plan-words";
 
 export type AskWhat = "next" | "today" | "tomorrow" | "leave" | "bills" | "free" | "meetings";
 /** A clock time he said: "8:30", "8pm", "noon". `ap` when he said it (or "tonight" did). */
@@ -23,6 +24,8 @@ export type Intent =
   | { k: "task"; text: string; sure: boolean }
   | { k: "dump"; text: string }
   | { k: "afford"; q: AffordQ }
+  | { k: "plan"; plan: Plan }
+  | { k: "planweek" }
   | { k: "claude"; text: string };
 
 export interface Ctx { today: string; bills?: string[] }
@@ -159,6 +162,9 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   const aq = affordQ(said);
   if (aq) return { k: "afford", q: aq };
 
+  // "Plan my week" (Dec 11): the Sunday plan, any time.
+  if (/^(?:(?:let'?s|help me|time to|i want to|can we|can you help me|i need to|go)\s+)?plan (?:out )?(?:my|the|this|next) week\b|^(?:weekly plan|plan week|week plan|plan the week|plan your week)$/.test(plain.replace(/\?$/, ""))) return { k: "planweek" };
+
   // Steps on the quiet blocks, and workouts on gym days (both also in Settings).
   if (/\bsteps\b/.test(s) && !/\bstep (by|one)\b/.test(s)) {
     if (/\b(hide|no|drop|turn off|stop showing|don'?t (show|want|need)|without|remove|get rid of|lose|less)\b/.test(s)) return { k: "steps", on: false };
@@ -182,6 +188,9 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
     m = /^(?:the |my )?(.+?)(?: bill)? (?:is|was|will be|came to|comes to|costs?|is going to be) \$?(\d+(?:\.\d{1,2})?)(?: dollars| bucks)?(?: this month| now)?$/.exec(plain);
     if (m && billMatch(m[1], bills)) return { k: "bill_amount", bill: billMatch(m[1], bills)!, amount: +m[2] };
   }
+
+  // A plan with a day: "coffee with Marty Friday 3:30 at Java", "dentist Thursday at 3" → his calendar (Dec 11).
+  if (!q) { const p = planOf(said, today); if (p) return { k: "plan", plan: p }; }
 
   if (!q) {
     // "I'm off tomorrow", "Friday is a handyman day", "back to normal today".
@@ -265,6 +274,8 @@ export function billMatch(said: string, names: string[]): string | null {
 /* ---------- a few words back ---------- */
 const DAYW = (day: string, today: string) => (day === today ? "today" : day === addDays(today, 1) ? "tomorrow" : WD[dowOf(day)][0].toUpperCase() + WD[dowOf(day)].slice(1));
 export const dayWord = DAYW;
+/** "15:30" → "3:30 PM" */
+export const clock = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; };
 export const KIND_WORDS: Record<DayKind, string> = { off: "a day off", handyman: "a handyman day", work: "a work day", usual: "your usual day" };
 
 /** What Perch will do with it, shown under the box while he types (so nothing happens by surprise). */
@@ -284,6 +295,8 @@ export function preview(i: Intent, today: string, labels: string[] = []): string
     case "task": return ["Adds a task", ...labels].join(" · ");
     case "dump": return "A few things · Perch offers to sort them";
     case "afford": return i.q.amount != null ? `Checks the budget · $${i.q.amount}` : "Checks the budget";
+    case "plan": return i.plan.start ? `Adds to your calendar · ${DAYW(i.plan.day, today)} ${clock(i.plan.start)}` : `Adds to your calendar · ${DAYW(i.plan.day, today)} · asks the time`;
+    case "planweek": return "Opens Plan your week";
     case "claude": return "Goes to Claude";
   }
 }

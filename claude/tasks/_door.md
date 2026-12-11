@@ -38,3 +38,8 @@ The note shows on Anthony's phone under the report.
 The money summary has its own narrow door, `nest_money(token, action, args)` (migration 0005): `put` (args `{"summary": {...}}` from claude/tools/money.mjs) and `get`.
 The full steps are in `claude/tasks/money.md` (built from money.template.md; the morning prompt's `<MONEY>` is that file with the door filled in).
 
+
+The Plans door (migration 0009, Dec 11) is the same shape, POST to `/rest/v1/rpc/nest_adds`:
+- `list` (args `{}`): `items` of `{"id","title","day","start","end","all_day","location"}`: plans he made in Perch, waiting to go on his Google Calendar (anthony@theheart.online).
+- `done` (args `{"items":[{"id","ok","google_id","note"}]}`): mark each one added (`ok: true` with the new event's id) or not (`ok: false`, with a short note).
+Only the brief, Calendar + Slack and Evening runs add them (ADD HIS PLANS), with no guests and nothing sent to anyone.

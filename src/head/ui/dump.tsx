@@ -21,6 +21,8 @@ import { moveSlot, slotTasks, WAITS, type Slotted } from "../../lib/slots";
 import { endOf } from "../../lib/coach";
 import { groceryOn } from "../../lib/focus";
 import { smartPlan, type SortedBy } from "../../lib/ai-sort";
+import { addPlan } from "../../lib/adds";
+import { isPlanTitle, whoOf } from "../../lib/plan-words";
 
 /* Brain dump: get everything out of your head in one place, then let Perch separate it.
    1) Write or talk, run-on is fine.  2) Perch splits it into things and sorts each one:
@@ -41,6 +43,7 @@ export function sendToDump(t: string) {
 const saveDraft = (t: string) => { try { if (t) localStorage.setItem(DRAFT, t); else localStorage.removeItem(DRAFT); } catch { /* private mode */ } };
 
 const SECTIONS: { d: DumpDest; label: string; icon: IconName; color: string }[] = [
+  { d: "event", label: "Your calendar", icon: "calendar", color: "var(--accent)" },
   { d: "today", label: "Today", icon: "today", color: "var(--accent)" },
   { d: "date", label: "Coming up", icon: "calendar", color: "var(--c-stretch)" },
   { d: "later", label: "No date yet", icon: "inbox", color: "var(--c-head)" },
@@ -75,7 +78,9 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     const { plan, by: who } = await smartPlan(text, data, s).catch(() => ({ plan: planDump(text, data, s), by: "phone" as const }));
     setBusy(false);
     const morning = planToday && new Date().getHours() < 12;
-    setItems(morning ? plan.items.map((i) => (i.dest === "later" && !i.when && !i.projectId && !i.newProject ? moveItem(i, "today") : i)) : plan.items);
+    // A plan with a day and a time ("coffee with Marty Friday 3:30") goes on his calendar (Dec 11).
+    const sorted = plan.items.map((i) => ((i.dest === "today" || i.dest === "date") && i.when && i.time && !i.projectId && !i.newProject && isPlanTitle(i.title) ? { ...i, dest: "event" as const } : i));
+    setItems(morning ? sorted.map((i) => (i.dest === "later" && !i.when && !i.projectId && !i.newProject ? moveItem(i, "today") : i)) : sorted);
     setProjects(plan.projects);
     setBy(who);
   };
@@ -88,6 +93,7 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     const ids: string[] = [];
     const made: string[] = [];
     const river: (() => Promise<void>)[] = [];
+    const plans: (() => Promise<void>)[] = []; // onto his Google Calendar
     const groc = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; // groceries wait (Dec 9): "Buy milk" tasks
     const today = C.today();
     // New projects first, so their steps can go in, in the order they were said.
@@ -103,6 +109,12 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     let order = Date.now();
     for (const it of kept) {
       if (it.dest === "thought") continue;
+      if (it.dest === "event" && it.when && it.time) {
+        const end = Math.min(minutes(it.time) + (it.est ?? 60), 23 * 60 + 59);
+        const { undo } = await addPlan({ title: it.title, day: it.when, start: it.time, end: `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`, place: null, who: whoOf(it.title) });
+        plans.push(undo);
+        continue;
+      }
       if (it.dest === "shop") {
         const t = groc ? await H.addGrocery(it.title, groc.id) : await H.createTask({ title: "Buy " + it.title.toLowerCase() });
         if (t) ids.push(t.id);
@@ -127,8 +139,9 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     }
     const where = Object.entries(into).sort((x, y) => y[1] - x[1]).map(([n, c]) => `${c} to ${n}`);
     const todayN = kept.filter((i) => i.dest === "today").length;
-    const parts = [...where, ...(todayN ? [`${todayN} today`] : [])].slice(0, 2);
+    const parts = [...(plans.length ? [`${plans.length} on your calendar`] : []), ...where, ...(todayN ? [`${todayN} today`] : [])].slice(0, 2);
     const undoAll = async () => {
+      for (const u of plans) await u();
       for (const u of river) await u();
       for (const id of ids) await H.deleteTask(id);
       for (const id of made) await H.deleteProject(id);
@@ -197,6 +210,7 @@ function SortStep({ d }: { d: Dump }) {
     const go = (dest: DumpDest, date?: string | null) => d.update(it.id, (x) => moveItem(x, dest, date));
     const inProject = !!(it.projectId || it.newProject);
     await openMenu(it.title, [
+      ...(it.time && it.when ? [{ text: "Your calendar", icon: "calendar", run: () => go("event") }] : []),
       { text: "Today", icon: "today", run: () => go("today") },
       { text: "Tomorrow", icon: "morning", run: () => go("date", C.addDays(C.today(), 1)) },
       { text: "Pick a day", icon: "calendar", run: async () => { const r = await openSheet<WhenResult>(DatePicker, { value: it.when, mode: "when" }); if (r?.when) go(r.when === C.today() ? "today" : "date", r.when); else if (r?.someday) go("someday"); } },
@@ -269,7 +283,7 @@ function Row({ it, data, grouped, onChange, onMove }: { it: DumpItem; data: Retu
   const area = it.areaId ? data.areas.get(it.areaId) : null;
   const icon: IconName = it.dest === "shop" ? "groceries" : it.dest === "thought" ? "talk" : taskIcon(it.title, area?.icon);
   const meta: ReactNode[] = [];
-  if (it.when && (it.dest === "date" || (grouped && it.dest !== "today"))) meta.push(<span key="w"><I n="calendar" /> {C.relLabel(it.when)}</span>);
+  if (it.when && (it.dest === "date" || it.dest === "event" || (grouped && it.dest !== "today"))) meta.push(<span key="w"><I n="calendar" /> {C.relLabel(it.when)}</span>);
   if (grouped && it.dest === "today") meta.push(<span key="w"><I n="today" /> Today</span>);
   if (it.time) meta.push(<span key="t"><I n="later" /> {C.fmtTime(it.time)}</span>);
   else if (it.tod) meta.push(<span key="t">{it.tod}</span>);

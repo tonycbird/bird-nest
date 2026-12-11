@@ -13,6 +13,7 @@ import { QuickAdd } from "./ui/capture";
 import { Focus, PlanDay, PlanMyDay, ProcessInbox, QuietScreen, Shutdown, Templates, WeeklyReview, WhatNow } from "./ui/flows";
 import { Ramble } from "./ui/ramble";
 import { DumpFlow } from "./ui/dump";
+import { PlanWeekFlow } from "../screens/PlanWeek";
 import { Empty, ic, PageHead } from "./ui/bits";
 import * as A from "./ui/actions";
 import { BulkBar } from "./ui/bulk";
@@ -242,6 +243,7 @@ export function HeadOverlays() {
       case "templates": flow = <Templates {...p} />; break;
       case "ramble": flow = <Ramble {...p} />; break;
       case "dump": flow = <DumpFlow />; break;
+      case "week": flow = <PlanWeekFlow />; break; // Plan your week (Dec 11)
     }
   }
   return (

@@ -1,6 +1,7 @@
 import { normTitle, sameTask } from "./same";
 import * as C from "./core/clearhead.js";
 import { parseQuick } from "./ranges";
+import { APPT } from "../lib/plan-words";
 import type { Area, HeadData, HeadSettings, Project, RepeatRule } from "./types";
 
 /* Brain dump sorter. One messy block of text in (typed or dictated, run-on is fine). Out comes a plan:
@@ -17,7 +18,7 @@ import type { Area, HeadData, HeadSettings, Project, RepeatRule } from "./types"
    4. Titles: leads ("I'm going to need to") and fillers go; reasons ("because…") and conditions ("once…")
       move to notes; "it" becomes the thing named just before; long ones are cut at a natural break. */
 
-export type DumpDest = "today" | "date" | "later" | "someday" | "shop" | "thought";
+export type DumpDest = "today" | "date" | "later" | "someday" | "shop" | "thought" | "event"; // event: his Google Calendar (Dec 11)
 export interface DumpItem {
   id: string; title: string; dest: DumpDest; keep: boolean;
   when: string | null; due: string | null; time: string | null; tod: string | null; est: number | null; contexts: string[];
@@ -119,6 +120,8 @@ function splitAndVerb(clause: string): string[] {
       // "go around and make sure…", "go through and check…": the going is how, not a thing of its own.
       if (lw.length <= 2 && /^(?:go|come|run|walk|head|swing|stop)$/i.test(lw[0] ?? "") && (lw.length === 1 || /^(?:around|through|over|back|in|out|ahead|on|by|up|down)$/i.test(lw[1]))) continue;
       if (lw.length >= 2 && isVerb(lw[0]) && words(right) >= 2) { cut = m.index; len = m[0].length; break; }
+      // "haircut Thursday at 4 and clean the garage": a plan, then a thing to do (Dec 11).
+      if (APPT.test(left) && /\d|noon|tomorrow|today|tonight|day\b/i.test(left) && words(right) >= 2) { cut = m.index; len = m[0].length; break; }
     }
     if (cut < 0) { out.push(rest); break; }
     out.push(rest.slice(0, cut)); rest = rest.slice(cut + len);
@@ -1107,6 +1110,7 @@ export function sortDump(text: string, data: HeadData, s: HeadSettings): DumpIte
 /** Move an item somewhere else; dates follow the destination. */
 export function moveItem(it: DumpItem, dest: DumpDest, date?: string | null): DumpItem {
   const today = C.today();
+  if (dest === "event") return { ...it, dest, when: it.when ?? today };
   if (dest === "today") return { ...it, dest, when: today };
   if (dest === "date") return { ...it, dest, when: date ?? C.addDays(today, 1) };
   return { ...it, dest, when: null, ...(dest === "someday" || dest === "shop" || dest === "thought" ? { due: null, time: null } : {}) };

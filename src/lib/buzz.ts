@@ -9,7 +9,7 @@ import { db } from "./db";
 import { HEAD_DEFAULTS } from "../head/store";
 import { fitApi, fitState } from "../body/host";
 import { cancelBuzz, onPushPrefs, pushPrefs, refreshPush, scheduleBuzz, type Buzz } from "./push";
-import { blocksFor, dayShape, loadWeek, type Week } from "./week";
+import { blocksFor, dayShape, dowOf, loadWeek, type Week } from "./week";
 
 interface ShutdownSettings { shutdownTime?: string; offDays?: number[]; lastShutdown?: string | null }
 
@@ -25,7 +25,10 @@ export function shutdownBuzzes(s: ShutdownSettings, today: string, now: number, 
     if (!time) continue;
     const at = new Date(`${d}T${time}:00`).getTime();
     if (!(at > now + 60_000)) continue;
-    out.push({ id: `shutdown:${d}`, at, title: "Shutdown", body: "Close out today, then rest.", tag: "shutdown", url: "/?open=shutdown", ttl: 1800 });
+    // Sunday's is Plan your week (Dec 11): 10 minutes, and Perch sets up the week.
+    out.push(dowOf(d) === 0
+      ? { id: `shutdown:${d}`, at, title: "Plan your week", body: "10 minutes. Perch sets up your week.", tag: "shutdown", url: "/?open=week", ttl: 3600 }
+      : { id: `shutdown:${d}`, at, title: "Shutdown", body: "Close out today, then rest.", tag: "shutdown", url: "/?open=shutdown", ttl: 1800 });
   }
   return out;
 }

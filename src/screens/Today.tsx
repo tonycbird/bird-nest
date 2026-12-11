@@ -19,6 +19,9 @@ import { fmtMoney, isCurrent, placeBillBlocks, useMoney } from "../lib/money";
 import { hideBillBlocks, useFocus } from "../lib/focus";
 import { AnswersLine } from "./Answers";
 import { BillsLine } from "./Bills";
+import { planWeekDue } from "./PlanWeek";
+import { clock } from "../lib/talk-words";
+import { markConfirmed, toConfirm, useAdds, useConfirmKeys, type Confirm } from "../lib/adds";
 import { dur, endOf, fitOf, moment, startMin, tasksThatFit } from "../lib/coach";
 import { slideUnfinished } from "../lib/slots";
 import { WEEKDAY, dowOf, dropEvery, keepEvery, loadWeek, weekKeyOf, blocksFor, kindOf, swapDay, type DayKind } from "../lib/week";
@@ -115,6 +118,8 @@ export default function Today(props: Props) {
         </div>
       )}
 
+      <PlanWeekLine today={todayKey} nowMin={nowMin} />
+      <ConfirmLine today={todayKey} nowMin={nowMin} />
       <AnswersLine today={todayKey} nowMin={nowMin} />
       <BillsLine today={todayKey} />
       <DumpLine />
@@ -203,6 +208,8 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
   const n = b.steps.length;
   const shown = n > 4 && cur ? b.steps.slice(Math.max(0, Math.min(b.steps.indexOf(cur), n - 4)), Math.max(0, Math.min(b.steps.indexOf(cur), n - 4)) + 4) : b.steps.slice(0, 4);
   const isShutdown = b.icon === "shutdown";
+  const planWeek = isShutdown && dowOf(b.day) === 0; // Sunday's shutdown is Plan your week (Dec 11)
+  const title = planWeek ? "Plan your week" : b.title;
   const isMorning = b.icon === "morning";
   const isTask = b.source_type === "task" && n === 0;
   async function tick(id: string) { markJustDone(b!.id); const r = await toggleStep(id); if (r.blockDone) toast("✓ Block done", r.undo); }
@@ -212,7 +219,7 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
       <div className="now-kick"><span className="now-k">Now</span>{shortTime(b.start)}{b.end ? `–${shortTime(b.end)}` : ""} · {dur(left)} left</div>
       <div className="now-top">
         <span className="now-ic"><Icon n={look.icon} size={22} /></span>
-        <h2 className={titleSize(b.title)}>{b.title}</h2>
+        <h2 className={titleSize(title)}>{title}</h2>
         <button className="now-more" aria-label={`More for ${b.title}`} onClick={() => props.onMenu(b)}><Icon n="more" size={20} tone={false} /></button>
       </div>
       {b.end && <div className="now-bar" aria-hidden="true"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, (nowMin - startMin(b)) / Math.max(1, endOf(b) - startMin(b)))) * 100)}%` }} /></div>}
@@ -235,7 +242,9 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
       {(isShutdown || n > 1) && (
         <div className="now-acts">
           {isShutdown
-            ? <button className="go" onClick={() => openOverlay("shutdown")}><Icon n="shutdown" size={16} tone={false} />Start shutdown</button>
+            ? planWeek
+              ? <button className="go" onClick={() => openOverlay("week")}><Icon n="calendar" size={16} tone={false} />Plan your week</button>
+              : <button className="go" onClick={() => openOverlay("shutdown")}><Icon n="shutdown" size={16} tone={false} />Start shutdown</button>
             : <button className="go" onClick={() => props.onPlay(b.id)}><Icon n="play" size={14} />{b.doneCount ? "Keep going" : "Start"}</button>}
           {!isShutdown && b.doneCount < n && <button className="sec" onClick={() => void finish()}><Icon n="tick" size={15} tone={false} />All done</button>}
         </div>
@@ -258,6 +267,44 @@ function NextLine({ label, b, nowMin, onTap }: { label: string; b: RiverBlock; n
       <b>{b.title}</b>
       {label === "Next" && inMin > 0 && inMin <= 180 && <small>in {dur(inMin)}</small>}
     </button>
+  );
+}
+
+/** Sunday afternoon and Monday morning, until it's done: 10 minutes to set up the week (Dec 11). */
+function PlanWeekLine({ today: day, nowMin }: { today: string; nowMin: number }) {
+  const o = nav.use().overlay; // redraw when the flow closes
+  if (o?.name === "week" || !planWeekDue(day, nowMin)) return null;
+  return (
+    <button className="nx nx-strip" style={k("var(--accent)")} onClick={() => openOverlay("week")} aria-label="Plan your week. About 10 minutes. Open">
+      <span className="nx-l">Week</span><span className="nx-t" />
+      <span className="nx-ic"><Icon n="calendar" size={16} /></span>
+      <b>Plan your week</b><small>10 min</small><Icon n="chevR" size={16} tone={false} />
+    </button>
+  );
+}
+
+/** A plan with someone tomorrow (from noon) or later today: confirm it with one tap (Dec 11, "scheduling with people"). */
+function ConfirmLine({ today: day, nowMin }: { today: string; nowMin: number }) {
+  useAdds(); useConfirmKeys();
+  const events = useLiveQuery(() => db.calendar.where("day").between(day, addDays(day, 1), true, true).toArray(), [day], []);
+  const c = toConfirm(events ?? [], day, nowMin)[0];
+  if (!c) return null;
+  const when = `${c.day === day ? "today" : "tomorrow"}${c.start ? ` at ${clock(c.start)}` : ""}`;
+  const what = c.who ? c.title.replace(new RegExp(`\\s*(?:with|&|and)\\s+(?:the\\s+)?${c.who}\\b`, "i"), "").trim() : c.title;
+  const body = c.phone
+    ? `Hi${c.who ? " " + c.who.split(" ")[0] : ""}, this is Anthony. Just confirming ${when}. Still good?`
+    : `Hi ${c.who}, still good for ${what.toLowerCase() || "our plan"} ${when}${c.place ? ` at ${c.place}` : ""}?`;
+  const href = `sms:${c.phone ?? ""}${/iPhone|iPad|Mac/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(body)}`;
+  return <ConfirmStrip c={c} label={`Confirm with ${c.who ?? "them"}`} sub={`${c.who ? what : c.title} · ${when}`} href={href} />;
+}
+function ConfirmStrip({ c, label, sub, href }: { c: Confirm; label: string; sub: string; href: string }) {
+  return (
+    <div className="cf" role="group" aria-label={`${label}: ${sub}`}>
+      <span className="nx-ic" style={k("var(--c-people)")}><Icon n="talk" size={16} /></span>
+      <b>{label}<small>{sub}</small></b>
+      <a href={href} onClick={() => markConfirmed(c.key)}><Icon n="talk" size={15} tone={false} />Text</a>
+      <button aria-label="Done, already confirmed" onClick={() => markConfirmed(c.key)}><Icon n="tick" size={16} tone={false} /></button>
+    </div>
   );
 }
 

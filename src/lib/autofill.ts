@@ -22,8 +22,9 @@ import { groceryOn } from "./focus";
 /** What goes in by itself. Everything else Claude suggests is set aside. */
 export const AUTO_APPLY = new Set(["task", "grocery", "ramble_split"]);
 
-export interface DayPrefs { workout: boolean; calendars: string[] | null; week: boolean }
-export const DAY_DEFAULTS: DayPrefs = { workout: true, calendars: null, week: true };
+/** meetBuzz (Dec 11): a buzz 10 minutes before each of his meetings (Supabase reads it: 0009). */
+export interface DayPrefs { workout: boolean; calendars: string[] | null; week: boolean; meetBuzz: boolean }
+export const DAY_DEFAULTS: DayPrefs = { workout: true, calendars: null, week: true, meetBuzz: true };
 export async function dayPrefs(): Promise<DayPrefs> {
   return { ...DAY_DEFAULTS, ...(((await db.settings.get("day"))?.value as Partial<DayPrefs> | undefined) ?? {}) };
 }

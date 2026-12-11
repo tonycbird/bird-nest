@@ -1,5 +1,16 @@
 # Progress
 
+## A calendar person · Dec 11 (cloud), waiting for his SQL paste (0009), push, and his OK for the runs
+His words: "lets truly hone in on productivity, and calendar management… I would love to be a calendar person but I am not." His calendar (Nov 27–Dec 25): 2–4 meetings a week, mostly repeats; the Polston Maintenance Calendar empty; one handyman job; two invites unanswered; one double-booking. His picks: what breaks = things never get on it, he doesn't look at it, scheduling with people; plans go onto Google Calendar; Sunday 10 min + morning 2 min, Perch does the placing; church work, home and family, study.
+
+- [x] Plans go on his calendar: say it in Talk ("coffee with Marty Friday 3:30 at Java", "dentist Thursday at 3", "lunch with Abby tomorrow at noon", "put Greek exam on my calendar Monday 7pm"). It shows on Perch at once (Today, the River), with Undo; no time said → "What time…?" and a bare time answers. In a dump, a plan with a day and time lands under "Your calendar". Claude's next calendar check adds it to Google (anthony@theheart.online, no guests) through nest_adds (0009); the phone's copy steps aside when Google's comes back. "Call Dave tomorrow at 3" stays a task
+- [x] He doesn't look at it, so it comes to him: a buzz 10 minutes before each of his meetings ("Staff Chapel in 10 min"; meetings with a drive keep "Leave by…"). Settings → Buzz → Before each meeting
+- [x] Scheduling with people: "When am I free Thursday?" answers from his usual week and meetings (not just the River), with "Copy for a text" ("I'm free Thursday 6–8 AM or 5–7:30 PM. What works for you?"). A plan with someone (or a calendar event with a phone number) puts "Confirm with Marty" on Today the day before from noon: Text opens Messages with the words ready; ✓ when done
+- [x] Plan your week, Sunday: Sunday's shutdown becomes it (buzz "Plan your week · 10 minutes", the Now card button), also on Today Sunday from 4 PM and Monday morning until done, and in Talk ("plan my week"). 1. Your week: each day's shape and meetings, invites to answer. 2. What's coming up (a dump; plans go to the calendar). 3. Give your tasks a day: Perch picks (work on work days, home on days off, study on study nights, by due date, 3 a day max); a tap changes it. 4. Set
+- [x] Tests: SQL calendar.test.sql (RLS, the door, meeting buzzes on/off/moved/canceled), unit +9 (plan words, Talk, week placing, Sunday buzz), calendar.e2e (26 checks), all unit (347), all 22 e2e files, audit 390 light (old items only)
+- [ ] He pastes supabase/migrations/0009_calendar.sql, pushes, opens Perch twice
+- [ ] His OK to add ADD HIS PLANS to the live Day brief + Slack, Calendar + Slack and Evening runs (templates in claude/tasks/ are ready). Until then plans show on Perch but don't reach Google
+
 ## Night look and whole titles · Dec 11 (cloud), waiting for his push
 He said the dark mode was "just too dark. No one likes a black app", and asked for tasks to wrap instead of ending in "…". He picked Midnight blue from four looks on his real screens, then asked for research on productivity colors first.
 

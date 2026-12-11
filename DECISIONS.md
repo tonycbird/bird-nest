@@ -166,3 +166,8 @@
 | 2026-12-11 | Night is midnight blue (#161D2E), not black | His words: "No one likes a black app"; his pick of four looks. Research: pure black with white text blurs (halation) and tires eyes; blue is calm and the hue his red-green color blindness changes least. |
 | 2026-12-11 | Night text is off-white; warnings are amber, not red | Softer contrast at night; blue and amber are the pair he tells apart best; red reads as failure. |
 | 2026-12-11 | Task titles wrap; nothing ends in "…" | His ask: see the whole task. The dump review's titles grow with their words. |
+| 2026-12-11 | Plans go on his Google Calendar; Perch adds them (no guests, his own calendar) | His pick. Google stays the one calendar he and others see. Claude's calendar runs add them; the phone shows them at once. |
+| 2026-12-11 | A plan = a day + an appointment word or a person, or "on my calendar" | "Coffee with Marty Friday 3:30" is a plan; "call Dave tomorrow at 3" is a task. |
+| 2026-12-11 | A buzz 10 minutes before each meeting (not when "Leave by" covers it) | "I don't look at it." Supabase plans it like the leave buzzes; one switch turns it off. |
+| 2026-12-11 | Confirming with people is one tap to a ready text, never sent for him | "Scheduling with people." Perch never messages anyone; Messages opens with the words. |
+| 2026-12-11 | Sunday's shutdown is Plan your week; Perch places loose tasks, three a day max | His pick: 10 minutes Sunday, Perch does the placing. |

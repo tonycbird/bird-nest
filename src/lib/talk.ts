@@ -15,14 +15,15 @@ import { focusNow, setFocus } from "./focus";
 import { billList, dueBills, markBillPaid, moneyNow, setBillAmount } from "./budget";
 import { affordAnswer, bareAmount, envelopeFor, typicalOf, type AffordQ, type Kind, type MoneyView } from "./afford";
 import { CLOUD, supabase } from "./supabase";
-import { KIND_WORDS, aliasOf, dayWord, preview, resolveTime, understand, type Intent } from "./talk-words";
+import { KIND_WORDS, aliasOf, clock, dayWord, preview, resolveTime, understand, type Intent } from "./talk-words";
+import { withTime, type Plan } from "./plan-words";
 import type { Task } from "../head/types";
 
 export { understand, preview };
 export type { Intent };
 
 /* ---------- the thread (kept on this phone) ---------- */
-export type ChipAct = "undo" | "claude" | "task" | "dump" | "say" | "doit" | "nothanks";
+export type ChipAct = "undo" | "claude" | "task" | "dump" | "say" | "doit" | "nothanks" | "copy" | "open";
 export interface Chip { label: string; act: ChipAct; arg?: string }
 export interface Act { type: string; [k: string]: unknown }
 export interface Msg {
@@ -65,6 +66,11 @@ function patchMsg(id: string, p: Partial<Msg>) { save(thread.map((m) => (m.id ==
 
 /** A budget check waiting for "how much?" (15 minutes). */
 let pending: { q: AffordQ; at: number } | null = null;
+/** A plan waiting for "what time?" (15 minutes). */
+let pendingPlan: { plan: Plan; at: number } | null = null;
+
+/** Perch says something by itself (a plan that couldn't go to Google, …). Shows as new in Talk. */
+export function tell(text: string) { push({ who: "nest", text, unread: true }); }
 
 /** Undo lives with the bubble while the app is open (a change from yesterday is changed back by saying so). */
 const undos = new Map<string, Undo>();
@@ -91,8 +97,11 @@ export async function say(text: string, opts: SayOpts = {}): Promise<{ me: Msg; 
   const me = push({ who: "me", text: text.trim() });
   // Just asked "how much?" for a budget check: a bare amount answers it.
   const n = pending && Date.now() - pending.at < 15 * 60e3 ? bareAmount(text) : null;
-  const intent: Intent = n != null ? { k: "afford", q: { ...pending!.q, amount: n } } : understand(text, await ctx(), await piecesFn());
+  // Just asked "what time?" for a plan: a bare time answers it.
+  const timed = pendingPlan && Date.now() - pendingPlan.at < 15 * 60e3 ? withTime(pendingPlan.plan, text) : null;
+  const intent: Intent = n != null ? { k: "afford", q: { ...pending!.q, amount: n } } : timed ? { k: "plan", plan: timed } : understand(text, await ctx(), await piecesFn());
   pending = null;
+  pendingPlan = null;
   let r: Reply;
   try { r = await act(intent, opts, me.id); }
   catch (e) { r = { text: `That didn't work: ${(e as Error).message || "something went wrong"}. Want me to ask Claude?`, chips: [{ label: "Ask Claude", act: "claude", arg: text }] }; }
@@ -142,6 +151,12 @@ export async function tapChip(msgId: string, chip: Chip, opts: SayOpts = {}): Pr
     }
     const reply = push({ who: "nest", text: done.length ? done.join(" ") : "Nothing to change after all.", chips: backs.length ? [{ label: "Undo", act: "undo" }] : undefined });
     if (backs.length) undos.set(reply.id, async () => { for (const u of backs.reverse()) await u(); });
+  } else if (chip.act === "copy") {
+    try { await navigator.clipboard.writeText(chip.arg ?? ""); patchMsg(msgId, { chips: (m?.chips ?? []).map((c) => (c === chip || c.label === chip.label ? { ...c, label: "Copied" } : c)) }); }
+    catch { push({ who: "nest", text: chip.arg ?? "" }); } // no clipboard here: the words, to copy by hand
+  } else if (chip.act === "open") {
+    const { openOverlay } = await import("../head/useHead");
+    openOverlay(chip.arg ?? "week");
   } else if (chip.act === "nothanks") {
     patchMsg(msgId, { chips: [], acts: [] });
     push({ who: "nest", text: "Okay, left it as is." });
@@ -196,7 +211,20 @@ export async function act(i: Intent, opts: SayOpts = {}, _msgId = ""): Promise<R
       const undo = await dropEvery(real ?? pseudo, today);
       return { text: `No more ${wb.title} on ${WEEKDAY[i.dow]}s. Your usual week is updated.`, undo, chips: [{ label: "Undo", act: "undo" }] };
     }
-    case "ask": return { text: await answer(i.q, i.day, today) };
+    case "ask": {
+      const text = await answer(i.q, i.day, today);
+      // "When am I free Thursday?": the open times, ready to text to whoever asked (Dec 11).
+      const copy = i.q === "free" ? await freeText(i.day, today) : null;
+      return { text, chips: copy ? [{ label: "Copy for a text", act: "copy", arg: copy }] : undefined };
+    }
+    case "plan": {
+      if (!i.plan.start) {
+        pendingPlan = { plan: i.plan, at: Date.now() };
+        return { text: `What time is ${i.plan.title.charAt(0).toLowerCase() + i.plan.title.slice(1)} ${dayWord(i.plan.day, today) === "today" || dayWord(i.plan.day, today) === "tomorrow" ? dayWord(i.plan.day, today) : "on " + dayWord(i.plan.day, today)}?` };
+      }
+      return planReply(i.plan, today);
+    }
+    case "planweek": return { text: "Let's set up your week. About 10 minutes.", chips: [{ label: "Plan your week", act: "open", arg: "week" }] };
     case "paid": {
       const b = (await dueBills(today, 20, 40)).filter((x) => x.name === i.bill).sort((a, c) => Number(a.paid) - Number(c.paid) || a.date.localeCompare(c.date))[0];
       if (!b) return { text: `I don't see ${i.bill} due right now.` };
@@ -230,9 +258,70 @@ export async function act(i: Intent, opts: SayOpts = {}, _msgId = ""): Promise<R
 }
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
+
+/* ---------- plans → his Google Calendar (Dec 11) ---------- */
+async function planReply(p: Plan, today: string): Promise<Reply> {
+  const { addPlan, clashWith } = await import("./adds");
+  const clash = await clashWith(p);
+  const { undo } = await addPlan(p);
+  const when = `${whenLabel(p.day, today)} ${spanWords(p.start!, p.end)}`;
+  const parts = [`On your calendar: ${p.title} · ${when}${p.place ? ` at ${p.place}` : ""}.`];
+  parts.push(CLOUD ? `Google Calendar gets it ${checkWords(today, nowMin())}.` : "It's on Perch. Sign in (Settings → Sync) and it goes to Google too.");
+  if (clash) parts.push(`Heads up: that's during ${clash.title}.`);
+  if (p.who) parts.push(`I'll remind you to confirm with ${p.who} the day before.`);
+  return { text: parts.join(" "), undo, chips: [{ label: "Undo", act: "undo" }] };
+}
+/** "15:30", "16:30" → "3:30–4:30 PM"; across noon → "11 AM–12:30 PM". */
+export function spanWords(a: string, b: string | null): string {
+  if (!b) return clock(a);
+  const ca = clock(a), cb = clock(b);
+  return ca.slice(-2) === cb.slice(-2) ? `${ca.slice(0, -3)}–${cb}` : `${ca}–${cb}`;
+}
+
+/** What's taken on a day: the River once it's there (today, tomorrow); further out, his usual week and his meetings. */
+async function busyOf(day: string): Promise<{ s: number; e: number }[]> {
+  const river = (await loadDay(day)).filter((b) => !b.deleted_at && b.status === "open");
+  const spans = river.map((b) => ({ s: startMin(b), e: endOf(b) }));
+  if (!river.some((b) => b.source_type === "week")) {
+    const gym = (await dayPrefs()).workout;
+    for (const x of blocksFor(await loadWeek(), day)) if (!x.gym || gym) spans.push({ s: minutes(x.start), e: minutes(x.end) });
+    const evs = (await db.calendar.where("day").equals(day).toArray()).filter((e) => !e.all_day && e.start && e.rsvp !== "declined");
+    for (const e of evs) spans.push({ s: minutes(e.start!), e: e.end && e.end !== e.start ? minutes(e.end) : minutes(e.start!) + 30 });
+  }
+  return spans.sort((a, b) => a.s - b.s);
+}
+/** The open half hours (or more) between 6 AM and 9 PM. */
+async function gapsFor(day: string, today: string): Promise<[number, number][]> {
+  let from = day === today ? Math.max(nowMin(), 6 * 60) : 6 * 60;
+  const until = 21 * 60;
+  const out: [number, number][] = [];
+  for (const b of await busyOf(day)) {
+    if (b.s - from >= 30 && from < until) out.push([from, Math.min(b.s, until)]);
+    from = Math.max(from, b.e);
+  }
+  if (until - from >= 30) out.push([from, until]);
+  return out;
+}
+/** 360, 480 → "6–8 AM"; 690, 780 → "11:30 AM–1 PM". */
+function rangeWord(a: number, b: number): string {
+  const ap = (x: number) => (x < 12 * 60 ? "AM" : "PM");
+  const t = (x: number) => t12(hhmm(x)).replace(/:00$/, "");
+  return ap(a) === ap(b) ? `${t(a)}–${t(b)} ${ap(b)}` : `${t(a)} ${ap(a)}–${t(b)} ${ap(b)}`;
+}
+/** The open times of a day as a line to text someone: "I'm free Thursday 6–8 AM or 4:30–7 PM. What works for you?" */
+async function freeText(day: string, today: string): Promise<string | null> {
+  const gaps = await gapsFor(day, today);
+  if (!gaps.length) return null;
+  const d = day === today ? "today" : day === addDays(today, 1) ? "tomorrow" : WEEKDAY[dowOf(day)];
+  const list = gaps.slice(0, 3).map(([a, b]) => rangeWord(a, b));
+  return `I'm free ${d} ${list.length > 1 ? list.slice(0, -1).join(", ") + " or " + list[list.length - 1] : list[0]}. What works for you?`;
+}
 const HELP = [
   "Talk to me like you'd text a friend. A few things I can do right away:",
   "· “Call Dave tomorrow” adds a task",
+  "· “Coffee with Marty Friday 3:30” goes on your calendar",
+  "· “When am I free Thursday?”",
+  "· “Plan my week”",
   "· “Push study to 8:30” moves a block",
   "· “Skip the gym today”",
   "· “I'm off Friday”",
@@ -396,18 +485,9 @@ export async function answer(q: string, day: string, today: string): Promise<str
     return parts.join(" ") + " Say “paid” and the name when one's done.";
   }
   if (q === "free") {
-    const blocks = (await loadDay(day)).filter((b) => !b.deleted_at && b.status === "open").sort((a, b) => a.start.localeCompare(b.start));
-    let from = day === today ? Math.max(nowMin(), 6 * 60) : 6 * 60;
-    const until = 21 * 60;
-    const gaps: string[] = [];
-    for (const b of blocks) {
-      const s = startMin(b);
-      if (s - from >= 30 && from < until) gaps.push(`${t12(hhmm(from))}–${t12(hhmm(Math.min(s, until)))}`);
-      from = Math.max(from, endOf(b));
-    }
-    if (until - from >= 30) gaps.push(`${t12(hhmm(from))}–${t12(hhmm(until))}`);
+    const gaps = await gapsFor(day, today);
     if (!gaps.length) return `No open half hours ${day === today ? "left today" : dayWord(day, today)}.`;
-    return `Open ${day === today ? "today" : dayWord(day, today)}: ${listWords(gaps.slice(0, 4))}.`;
+    return `Open ${day === today ? "today" : dayWord(day, today)}: ${listWords(gaps.slice(0, 4).map(([a, b]) => rangeWord(a, b)))}.`;
   }
   if (q === "meetings") {
     const evs = (await db.calendar.where("day").equals(day).toArray()).filter((e) => e.rsvp !== "declined" && !e.all_day && e.start)
