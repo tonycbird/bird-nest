@@ -45,7 +45,7 @@ const MADE_UP = { ok: true, when: '', where: '', items: ['Paint the fence', 'Cal
   await p.fill('textarea.dump', DEC11); await p.waitForTimeout(400);
   assert(await p.locator('.pill >> text=5 found').count() === 1, 'the phone already finds five while he types: ' + await p.locator('.pill').allInnerTexts());
 
-  const titles = () => p.locator('.dsec input.d-in').evaluateAll((xs) => xs.map((x) => x.value));
+  const titles = () => p.locator('.dsec textarea.d-in').evaluateAll((xs) => xs.map((x) => x.value));
   const lede = () => p.locator('.flow .lede').first().innerText();
 
   // 1. AI answers

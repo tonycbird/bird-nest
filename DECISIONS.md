@@ -163,3 +163,6 @@
 | 2026-12-11 | The AI's answer must be in his words | A thing he didn't say is dropped; an answer that's mostly made up or leaves most of it out isn't used. A dump that invents tasks is worse than a rough one. |
 | 2026-12-11 | The AI only splits; the phone still reads days, times, places and projects | One way of reading "Thursday at 3" or "for work", the same review screen either way, and "already on your list" still works. |
 | 2026-12-11 | AI sorting is capped (60 a day for him, 140 for everyone) | Stays inside the free 10,000 neurons a day; over the cap, the phone sorts it. |
+| 2026-12-11 | Night is midnight blue (#161D2E), not black | His words: "No one likes a black app"; his pick of four looks. Research: pure black with white text blurs (halation) and tires eyes; blue is calm and the hue his red-green color blindness changes least. |
+| 2026-12-11 | Night text is off-white; warnings are amber, not red | Softer contrast at night; blue and amber are the pair he tells apart best; red reads as failure. |
+| 2026-12-11 | Task titles wrap; nothing ends in "…" | His ask: see the whole task. The dump review's titles grow with their words. |

@@ -5,7 +5,7 @@ export type ThemeMode = "auto" | "light" | "dark";
 const MODE_KEY = "nest:theme-mode";
 const NOW_KEY = "nest:theme-now";
 const LAT = 47.6777, LON = -116.7805;
-const BG = { light: "#FFFFFF", dark: "#0B0C0F" };
+const BG = { light: "#FFFFFF", dark: "#161D2E" };
 
 const rad = Math.PI / 180;
 /** Sunrise and sunset (ms since epoch) for the calendar day that contains `d` (sunrise equation). */

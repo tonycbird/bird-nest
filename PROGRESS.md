@@ -1,5 +1,15 @@
 # Progress
 
+## Night look and whole titles · Dec 11 (cloud), waiting for his push
+He said the dark mode was "just too dark. No one likes a black app", and asked for tasks to wrap instead of ending in "…". He picked Midnight blue from four looks on his real screens, then asked for research on productivity colors first.
+
+- [x] Research (summary in DECISIONS): no pure black at night (white on black blurs and tires eyes; Material uses dark gray, many add a little blue); blue is linked with calm and focus and is the hue red-green color blindness changes least; blue + amber/orange is the pair he tells apart best; red reads as failure and stop (avoid for tasks); green has weak evidence and he can't tell it from red. Color effects on performance are small and disputed: comfort and clarity matter more than "productive colors"
+- [x] Night = midnight blue: background #161D2E, cards #1F2840, off-white text #EAEEF6, light blue #7C9BFF, warnings amber #F4B860. Body, the status bar color and the start screen match. Day look unchanged
+- [x] Titles wrap everywhere tasks show (Today's Next/Later and fits, the whole day, Head lists, project cards, the dump review and "Your day"); the dump review's titles are text boxes that grow with their words (Enter finishes)
+- [x] Bill blocks in the whole day: the whole row is the tap area
+- [x] Checks: 338 unit, all 21 e2e, audit 390 dark and 375 light (only the old known items)
+- [ ] He pushes, opens Perch twice
+
 ## Brain dump that splits right: AI first, the phone underneath · Dec 11 (cloud), waiting for his push
 He sent his real dictated work dump and what came out (9 things: "Go through", "Go around", "Clean make sure that all t…", "Believe that is all"…) and asked: "Please create a bulletproof system receive my dialog and separate it into tasks." His pick: AI first, the phone's own sorter as backup.
 

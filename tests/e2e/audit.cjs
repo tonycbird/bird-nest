@@ -108,7 +108,7 @@ function checks() {
   if (em.length) out.push({ kind: 'emoji', msg: `${em.length} raw emoji on screen`, detail: [...new Set(em)].slice(0, 5).join(' | ') });
   // 7) Words (Phase 5): no paragraphs, no nagging. Only Nest's own words: what you typed doesn't count.
   const isBlock = (e) => /^(block|flex|grid|table|list-item)$/.test(getComputedStyle(e).display);
-  const mine = (e) => e.closest('input, textarea, [contenteditable], .notes, .t-notes, .note-body, .d-in, .report-text, .trow, .lightbox, .qa-mirror, .tb.me');
+  const mine = (e) => e.closest('input, textarea, [contenteditable], .notes, .t-notes, .note-body, .d-in, .report-text, .trow, .lightbox, .qa-mirror, .tb.me, .t-title, .pc-next, .pl-name, .nx b, .bc-main b, .now-fits .w'); // task titles are his words, shown whole (Dec 11)
   const paras = [], nags = [];
   for (const el of [...scope.querySelectorAll('p, div, span, small, li, label, h2, h3')].filter(vis)) {
     if (!isBlock(el) || mine(el) || [...el.children].some(isBlock) || getComputedStyle(el).webkitLineClamp !== 'none') continue;

@@ -73,7 +73,7 @@ const FAKE_SR = () => {
 
   // Sort, then close with ✕ instead of Put away: it's saved, not lost.
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(400);
-  const n = await p.locator('.dsec input.d-in').count();
+  const n = await p.locator('.dsec textarea.d-in').count();
   assert(n >= 4, `sorted into ${n} things`);
   await p.click('.flow [aria-label="Close"]'); await p.waitForTimeout(800);
   assert(await p.locator('.flow').count() === 0, 'the dump closes');

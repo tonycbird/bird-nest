@@ -21,7 +21,7 @@ const REAL = "Hello, these are gonna be the tasks that are needed to be done on 
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(400);
   const heads = await p.locator('.dsec .sec-head').allInnerTexts();
   assert(heads.length === 1 && /^Coming up · 6$/i.test(heads[0].trim()), 'all six are Coming up (Tuesday), nothing in No date yet: ' + heads.join(' | '));
-  const titles = await p.locator('.dsec input.d-in').evaluateAll((xs) => xs.map((x) => x.value));
+  const titles = await p.locator('.dsec textarea.d-in').evaluateAll((xs) => xs.map((x) => x.value));
   assert(JSON.stringify(titles) === JSON.stringify(['Call Chris Trongale about the leak', 'Empty the baptismal', 'Clean the cafeteria upstairs', 'Clean all of River Tech', 'Clean the bathrooms', 'Make sure the building is good to go until Saturday']), 'each one said as a thing to do: ' + titles.join(' | '));
   assert(await p.locator('.dsec .t-meta', { hasText: 'Tue' }).count() === 6, 'each on Tuesday');
   await shot('sorted');

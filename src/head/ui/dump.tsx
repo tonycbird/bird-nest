@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { once } from "../../lib/once";
 import * as C from "../core/clearhead.js";
 import * as H from "../store";
@@ -286,11 +286,24 @@ function Row({ it, data, grouped, onChange, onMove }: { it: DumpItem; data: Retu
       <Check on={it.keep} onToggle={(v) => onChange({ keep: v })} label={it.keep ? "Leave out" : "Keep"} />
       <span className="d-ic" style={{ ["--k" as string]: colorFor(icon, "head") } as CSSProperties}><Icon n={icon} size={15} /></span>
       <div className="t-body">
-        <input className="d-in" value={it.title} aria-label="Name" onChange={(e) => onChange({ title: e.target.value })} />
+        <WrapField value={it.title} label="Name" onChange={(title) => onChange({ title })} />
         {meta.length > 0 && <div className="t-meta">{meta}</div>}
       </div>
       <button className="iconbtn sm" aria-label={"Move " + it.title} onClick={onMove}><Icon n="arrow" size={16} tone={false} /></button>
     </div>
+  );
+}
+
+/** A title you can fix that shows all of it (Dec 11: "can we have them wrap?"): it grows with its words; Enter finishes. */
+function WrapField({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const fit = () => { const el = ref.current; if (el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; } };
+  useLayoutEffect(fit, [value]);
+  useEffect(() => { window.addEventListener("resize", fit); return () => window.removeEventListener("resize", fit); }, []);
+  return (
+    <textarea ref={ref} className="d-in" rows={1} value={value} aria-label={label} enterKeyHint="done"
+      onChange={(e) => onChange(e.target.value.replace(/\s*\n+\s*/g, " "))}
+      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} />
   );
 }
 

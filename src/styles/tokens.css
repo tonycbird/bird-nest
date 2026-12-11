@@ -22,29 +22,32 @@
   color-scheme:light;
 }
 
-/* Crisp dark (night) */
+/* Crisp dark (night): midnight blue, not black (Dec 11, his pick: "No one likes a black app").
+   From the research he asked for: no pure black (white on black blurs and tires the eyes), off-white text,
+   a light desaturated blue (blue is the hue red-green color blindness changes least), amber for "look at this"
+   instead of red (blue and amber are the pair he tells apart best; red also reads as failure). */
 :root[data-theme="dark"]{
-  --bg:#0B0C0F; --surface:#16181D; --surface-2:#1F2228; --tint:#24272E; --line:rgba(255,255,255,.09); --rail:#33373F;
-  --ink:#F5F6F8; --ink-2:#AEB2BB; --ink-3:#8C919C; --ink-4:#5A5E68;
-  --accent:#7C9BFF; --on-accent:#0B0C0F; --accent-ink:#8FAAFF;
+  --bg:#161D2E; --surface:#1F2840; --surface-2:#28324B; --tint:#2C3650; --line:rgba(255,255,255,.08); --rail:#46516E;
+  --ink:#EAEEF6; --ink-2:#B3BBCE; --ink-3:#8F98AE; --ink-4:#616B84;
+  --accent:#7C9BFF; --on-accent:#161D2E; --accent-ink:#8FAAFF;
   --c-body:#6FD6C1; --c-stretch:#7FB2F5; --c-warm:#F5A38C; --c-head:#A99BF5; --c-money:#F3CB6B;
   --c-people:#86CF8E; --c-home:#F290B2; --c-rest:#8C95F7; --c-cal:#8A92A6;
-  --glyph:#0B0C0F;
-  --warn:#F2A07B; --warn-ink:#F2A07B;
+  --glyph:#161D2E;
+  --warn:#F4B860; --warn-ink:#F4B860;
   --shadow:0 0 0 1px rgba(255,255,255,.08);
-  --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(0,0,0,.5);
-  --scrim:rgba(0,0,0,.6);
-  --strip:#F5F6F8; --on-strip:#0B0C0F; --on-strip-2:#4E535E;
+  --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(6,9,18,.45);
+  --scrim:rgba(6,9,18,.6);
+  --strip:#EAEEF6; --on-strip:#161D2E; --on-strip-2:#4E5670;
   color-scheme:dark;
 }
 /* Before the script runs (or if it can't), follow the phone. */
 @media (prefers-color-scheme: dark){ :root:not([data-theme]){
-  --bg:#0B0C0F; --surface:#16181D; --surface-2:#1F2228; --tint:#24272E; --line:rgba(255,255,255,.09); --rail:#33373F;
-  --ink:#F5F6F8; --ink-2:#AEB2BB; --ink-3:#8C919C; --ink-4:#5A5E68;
-  --accent:#7C9BFF; --on-accent:#0B0C0F; --accent-ink:#8FAAFF;
+  --bg:#161D2E; --surface:#1F2840; --surface-2:#28324B; --tint:#2C3650; --line:rgba(255,255,255,.08); --rail:#46516E;
+  --ink:#EAEEF6; --ink-2:#B3BBCE; --ink-3:#8F98AE; --ink-4:#616B84;
+  --accent:#7C9BFF; --on-accent:#161D2E; --accent-ink:#8FAAFF;
   --c-body:#6FD6C1; --c-stretch:#7FB2F5; --c-warm:#F5A38C; --c-head:#A99BF5; --c-money:#F3CB6B;
   --c-people:#86CF8E; --c-home:#F290B2; --c-rest:#8C95F7; --c-cal:#8A92A6;
-  --glyph:#0B0C0F; --warn:#F2A07B; --warn-ink:#F2A07B;
-  --shadow:0 0 0 1px rgba(255,255,255,.08); --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(0,0,0,.5); --scrim:rgba(0,0,0,.6);
-  --strip:#F5F6F8; --on-strip:#0B0C0F; --on-strip-2:#4E535E;
+  --glyph:#161D2E; --warn:#F4B860; --warn-ink:#F4B860;
+  --shadow:0 0 0 1px rgba(255,255,255,.08); --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(6,9,18,.45); --scrim:rgba(6,9,18,.6);
+  --strip:#EAEEF6; --on-strip:#161D2E; --on-strip-2:#4E5670;
   color-scheme:dark; } }

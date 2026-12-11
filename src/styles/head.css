@@ -47,7 +47,7 @@ html.quiet .detail-inline{display:none;}
 .t-body{flex:1; min-width:0;}
 .t-title{font-size:16px; font-weight:550; line-height:1.3; overflow-wrap:anywhere;}
 /* Phase 5: a long title shows two lines in a list; the whole thing is one tap away. */
-.task .t-title{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden;}
+.task .t-title{overflow-wrap:anywhere;} /* Dec 11: tasks wrap to show all of it, never "…" */
 .imp-flag{color:var(--c-money); font-weight:700;}
 .t-meta{display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:3px; font-size:12.5px; font-weight:550; color:var(--ink-3);}
 .t-meta .ii{margin:0 .1em 0 0;}
@@ -75,7 +75,7 @@ html.quiet .task .t-meta span:nth-child(n+4){display:none;}
 .pgrid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin:6px 0 4px;}
 .pcard{display:flex; flex-direction:column; gap:6px; text-align:left; border:0; background:var(--surface); border-radius:18px; padding:12px; cursor:pointer; min-width:0; box-shadow:var(--shadow);}
 .pcard b{font-size:15px; line-height:1.25; overflow-wrap:anywhere;}
-.pc-next{font-size:13px; color:var(--ink-2); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;}
+.pc-next{font-size:13px; color:var(--ink-2); overflow-wrap:anywhere;}
 .stalled{color:var(--warn-ink); font-weight:600; font-size:13px;}
 .proj-row{display:flex; gap:10px; align-items:center; width:100%; border:0; border-bottom:1px solid var(--line); background:none; padding:11px 2px; text-align:left; font-size:15.5px; cursor:pointer;}
 .proj-row:last-child{border-bottom:0;}
@@ -218,7 +218,8 @@ html.quiet .task .t-meta span:nth-child(n+4){display:none;}
 .dsec .sec-head{color:inherit;}
 .drow{align-items:center;}
 .drow .d-ic{width:28px; height:28px; border-radius:50%; background:var(--k); color:var(--glyph); display:flex; align-items:center; justify-content:center; flex:none;}
-.drow .d-in{width:100%; border:0; background:none; padding:0; font:inherit; font-size:16px; font-weight:550; color:var(--ink); outline:none; text-overflow:ellipsis;}
+.drow .d-in{width:100%; border:0; background:none; padding:0; font:inherit; font-size:16px; font-weight:550; line-height:1.3; color:var(--ink); outline:none;}
+.drow textarea.d-in{display:block; resize:none; overflow:hidden; min-height:1.3em; white-space:pre-wrap; overflow-wrap:anywhere;}
 .drow.off .t-body, .drow.off .d-ic{opacity:.4;} .drow.off .d-in{text-decoration:line-through;}
 .hback{display:inline-flex; align-items:center; gap:2px; border:0; background:none; padding:10px 10px 10px 0; margin:-10px 0 0; color:var(--accent-ink); font-weight:700; font-size:15px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 /* swipe a task left to delete */
@@ -252,10 +253,10 @@ html.quiet .task .t-meta span:nth-child(n+4){display:none;}
 .pl-row.new{background:var(--surface); box-shadow:var(--shadow);}
 .pl-t{width:42px; flex:none; font-size:13.5px; font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums;}
 .pl-ic{width:26px; height:26px; border-radius:50%; flex:none; background:var(--k); color:var(--glyph); display:flex; align-items:center; justify-content:center;}
-.pl-name{flex:1; min-width:0; font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.pl-name{flex:1; min-width:0; font-size:15px; font-weight:600; line-height:1.3; overflow-wrap:anywhere;}
 .pl-row:not(.new) .pl-name{color:var(--ink-2); font-weight:550;}
 .pl-row.new{padding-top:6px; padding-bottom:6px;}
-.pl-row.new .pl-name{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.25;}
+.pl-row.new .pl-name{line-height:1.25;}
 .pl-acts{display:flex; gap:4px; flex:none;}
 .pl-acts .iconbtn.sm{width:36px; height:36px;}
 .pl-where{font-size:12.5px; font-weight:650; color:var(--ink-3); white-space:nowrap;}
