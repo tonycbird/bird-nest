@@ -1,4 +1,4 @@
-/* Talk to Nest (Dec 10). His words: "I really want to focus on making it designed in a way that i will enjoy using it.
+/* Talk to Perch (Dec 10). His words: "I really want to focus on making it designed in a way that i will enjoy using it.
    It converstating with me in an apporpreate way." The ＋ opens Talk: one place to add a task, change the day, or ask.
    Everyday things are done right here on the phone, with Undo (the words: src/lib/talk-words.ts). Anything else goes
    to Claude, who answers at the next check (nest_talk, migration 0008) and buzzes. Claude can offer a change; it only
@@ -12,7 +12,8 @@ import { blocksFor, dowOf, dropEvery, loadWeek, swapDay, weekKeyOf, weekSourceId
 import { dayPrefs, fillDays } from "./autofill";
 import { setSetting } from "./settings";
 import { focusNow, setFocus } from "./focus";
-import { billList, dueBills, markBillPaid, setBillAmount } from "./budget";
+import { billList, dueBills, markBillPaid, moneyNow, setBillAmount } from "./budget";
+import { affordAnswer, bareAmount, envelopeFor, typicalOf, type AffordQ, type Kind, type MoneyView } from "./afford";
 import { CLOUD, supabase } from "./supabase";
 import { KIND_WORDS, aliasOf, dayWord, preview, resolveTime, understand, type Intent } from "./talk-words";
 import type { Task } from "../head/types";
@@ -62,6 +63,9 @@ function push(m: Omit<Msg, "id" | "at"> & { id?: string }): Msg {
 }
 function patchMsg(id: string, p: Partial<Msg>) { save(thread.map((m) => (m.id === id ? { ...m, ...p } : m))); }
 
+/** A budget check waiting for "how much?" (15 minutes). */
+let pending: { q: AffordQ; at: number } | null = null;
+
 /** Undo lives with the bubble while the app is open (a change from yesterday is changed back by saying so). */
 const undos = new Map<string, Undo>();
 export const undoFor = (msgId: string): Undo | undefined => undos.get(msgId);
@@ -73,7 +77,7 @@ export interface SayOpts { defaults?: Partial<Task> }
 async function ctx() { return { today: todayKey(), bills: (await billList().catch(() => [])).map((b) => b.name) }; }
 async function piecesFn() { const { pieces } = await import("../head/dump-sort"); return pieces; }
 
-/** What Nest makes of it, for the line under the box while he types. */
+/** What Perch makes of it, for the line under the box while he types. */
 export async function previewOf(text: string): Promise<string> {
   const c = await ctx();
   const i = understand(text, c, await piecesFn());
@@ -82,10 +86,13 @@ export async function previewOf(text: string): Promise<string> {
   return preview(i, c.today, labels);
 }
 
-/** He said something: his bubble, then Nest's answer. */
+/** He said something: his bubble, then Perch's answer. */
 export async function say(text: string, opts: SayOpts = {}): Promise<{ me: Msg; reply: Msg; intent: Intent }> {
   const me = push({ who: "me", text: text.trim() });
-  const intent = understand(text, await ctx(), await piecesFn());
+  // Just asked "how much?" for a budget check: a bare amount answers it.
+  const n = pending && Date.now() - pending.at < 15 * 60e3 ? bareAmount(text) : null;
+  const intent: Intent = n != null ? { k: "afford", q: { ...pending!.q, amount: n } } : understand(text, await ctx(), await piecesFn());
+  pending = null;
   let r: Reply;
   try { r = await act(intent, opts, me.id); }
   catch (e) { r = { text: `That didn't work: ${(e as Error).message || "something went wrong"}. Want me to ask Claude?`, chips: [{ label: "Ask Claude", act: "claude", arg: text }] }; }
@@ -209,6 +216,12 @@ export async function act(i: Intent, opts: SayOpts = {}, _msgId = ""): Promise<R
       return r;
     }
     case "dump": return { text: "That sounds like a few things. Want me to sort them out?", chips: [{ label: "Sort them", act: "dump", arg: i.text }, { label: "Ask Claude", act: "claude", arg: i.text }, { label: "Keep as one task", act: "task", arg: i.text }] };
+    case "afford": {
+      const v = await moneyView(today, i.q.kind);
+      const a = affordAnswer(i.q, v);
+      if (a.askFor) pending = { q: a.askFor, at: Date.now() };
+      return { text: a.text, chips: a.verdict === "none" ? [{ label: "Ask Claude", act: "claude", arg: `Can we afford ${i.q.what}?` }] : undefined };
+    }
     case "claude": {
       const r = await toClaude(i.text);
       return { ...r, chips: [{ label: "Make it a task instead", act: "task", arg: i.text }] };
@@ -319,6 +332,20 @@ async function steps(on: boolean, today: string): Promise<Reply> {
   return { text: on ? "Steps are back on Morning, Study and Wind down." : "Done. Morning, Study and Wind down are quiet lines now.", undo, chips: [{ label: "Undo", act: "undo" }] };
 }
 
+/* ---------- the budget, for "can we afford…?" ---------- */
+async function moneyView(today: string, kind: Kind): Promise<MoneyView | null> {
+  const m = await moneyNow(today).catch(() => null);
+  if (!m) return null;
+  const rows = m.rows.map((r) => ({ key: r.key, name: r.name, group: r.group, left: r.left, avail: r.avail, spent: r.spent }));
+  const env = envelopeFor(kind, rows);
+  const late = (await dueBills(today, 0, 14).catch(() => [])).filter((b) => !b.paid && b.date < today).map((b) => ({ name: b.name, amount: b.amount }));
+  return {
+    day: today, rows, late, newest: m.newest,
+    pp: m.pp ? { left: m.pp.left, end: m.pp.end, next: { start: m.pp.next.start, left: m.pp.next.left } } : null,
+    typical: env ? typicalOf(env.key, m.sorted, today) : null,
+  };
+}
+
 /* ---------- answers he can get right here ---------- */
 /** A day in a few words: drives left out, the workout as one thing, long blocks as a range ("Work 8:00–4:30"). */
 function dayItems(blocks: RiverBlock[]): string[] {
@@ -402,12 +429,12 @@ async function parseTask(text: string) {
     projects: [...data.projects.values()].filter((p) => p.status !== "done" && p.status !== "archived").map((p) => ({ id: p.id, name: p.name })),
     areas: C.areaList(data).map((a) => ({ id: a.id, name: a.name })),
     contexts: s.contexts || [],
-    today: todayKey(), // Nest's day (Pacific), not whatever zone the device thinks it's in
+    today: todayKey(), // Perch's day (Pacific), not whatever zone the device thinks it's in
   };
   return parseQuick(text, pctx);
 }
 
-/** "today", "Tomorrow", "Sat", "Dec 12": a task's day from Nest's own today. */
+/** "today", "Tomorrow", "Sat", "Dec 12": a task's day from Perch's own today. */
 export function whenLabel(day: string, today: string): string {
   if (day === today) return "today";
   if (day === addDays(today, 1)) return "Tomorrow";
@@ -427,7 +454,8 @@ async function addTask(text: string, opts: SayOpts): Promise<Reply> {
   if (p.fields.when) delete f.someday;
   const t = await H.createTask(f);
   const when = f.when ? whenLabel(f.when, todayKey()) : null;
-  return { text: `Added: ${f.title}${when ? ` · ${when}` : ""}.`, undo: async () => { await H.deleteTask(t.id); }, chips: [{ label: "Undo", act: "undo" }], task: true };
+  const shown = f.title!.length > 48 ? f.title!.slice(0, 46).replace(/\s+\S*$/, "") + "…" : f.title; // a long line: the start is enough to know it
+  return { text: `Added: ${shown}${when ? ` · ${when}` : ""}.`, undo: async () => { await H.deleteTask(t.id); }, chips: [{ label: "Undo", act: "undo" }], task: true };
 }
 
 /* ---------- Claude ---------- */
@@ -456,7 +484,7 @@ export function checkWords(today: string, now: number): string {
 
 async function toClaude(text: string): Promise<Reply> {
   if (!text.trim()) return { text: "What should I ask Claude?" };
-  if (!CLOUD) return { text: "Claude can answer this once Nest is signed in (Settings → Sync). Want it as a task for now?" };
+  if (!CLOUD) return { text: "Claude can answer this once Perch is signed in (Settings → Sync). Want it as a task for now?" };
   const id = uid();
   saveOut([...loadOut(), { id, said: text.trim().slice(0, 1000), at: Date.now() }]);
   void flushTalk().catch(() => undefined);
@@ -508,7 +536,7 @@ export function receive(row: { id: string; said: string; reply: string | null; a
   return true;
 }
 
-/** A change Claude offers, as one of the things Nest already knows how to do (anything else is ignored). */
+/** A change Claude offers, as one of the things Perch already knows how to do (anything else is ignored). */
 export function fromAct(a: Act): Intent | null {
   const str = (k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(str("day")) ? str("day") : todayKey();

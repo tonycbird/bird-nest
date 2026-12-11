@@ -73,7 +73,7 @@ export async function dropGone(day: string, events: CalEvent[]): Promise<number>
   }
   return n;
 }
-/** The same meeting back on his calendar: its block comes back (only one Nest took off itself). */
+/** The same meeting back on his calendar: its block comes back (only one Perch took off itself). */
 export async function reviveGone(e: CalEvent): Promise<boolean> {
   const w = calShape(e);
   if (!w) return false;

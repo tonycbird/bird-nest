@@ -1,6 +1,6 @@
 /* Phase 7 · the day fills itself. No more approving Claude's ideas one by one:
    - Claude's useful finds go straight in: a task from mail lands in the Head Inbox, groceries on the list.
-     The rest (a whole-day plan, recaps, gym bookings…) is set aside quietly; Nest builds the day itself.
+     The rest (a whole-day plan, recaps, gym bookings…) is set aside quietly; Perch builds the day itself.
    - On a gym day the workout goes on the River by itself (warm-up, lifts, cool-down), today and tomorrow.
    - Events from the calendars he picks become River blocks by themselves.
    - His usual week (src/lib/week.ts) fills the rest: Morning, the drive, Work, Home, Study, Wind down.

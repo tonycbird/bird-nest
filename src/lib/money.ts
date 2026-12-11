@@ -24,7 +24,7 @@ export interface MoneySummary {
   due_today: { id: string; name: string; amount: number }[];
   paid_this_month: { count: number; total: number };
   to_sort: number;
-  /** Phase 7: "nest" when Nest worked it out from the bank itself (Bird Budgeting's has none). */
+  /** Phase 7: "nest" when Perch worked it out from the bank itself (Bird Budgeting's has none). */
   source?: "nest";
   sorted?: { you: number; rule: number; hint: number };
   plan_own?: boolean;
@@ -49,8 +49,8 @@ export function useMoney(): { summary: MoneySummary | null; updated: string | nu
   return { summary: row?.data ?? null, updated: row?.updated_at ?? null, ready: row !== undefined };
 }
 
-/** What the cloud hands down: Bird Budgeting's summary, and once, the setup that moves it into Nest.
-    After that Nest works the numbers out itself, and Bird Budgeting's summary no longer replaces them. */
+/** What the cloud hands down: Bird Budgeting's summary, and once, the setup that moves it into Perch.
+    After that Perch works the numbers out itself, and Bird Budgeting's summary no longer replaces them. */
 export async function saveMoney(data: MoneySummary & { setup?: unknown; setup_gz?: unknown }, updated_at: string): Promise<void> {
   if (!data || typeof data !== "object" || !data.month) return;
   if (data.setup || data.setup_gz) {
@@ -88,7 +88,7 @@ export async function placeBillBlocks(day: string = riverToday()): Promise<numbe
     while (taken.includes(hhmm(at))) at += 15;
     await addBlock({
       day, start: hhmm(at), end: hhmm(at + 15), kind: "money", icon: "bill", title: `Pay ${bill.name}`.slice(0, 48),
-      // Nest sees the payment in the bank by itself; Bird Budgeting needed it marked by hand.
+      // Perch sees the payment in the bank by itself; Bird Budgeting needed it marked by hand.
       steps: s.source === "nest" ? [{ label: "Open ICCU" }, { label: "Pay", value: fmtMoney(bill.amount) }] : [{ label: "Open ICCU" }, { label: "Pay", value: fmtMoney(bill.amount) }, { label: "Mark paid in Budget" }],
       source_type: "bill", source_id: sid,
     });

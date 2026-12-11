@@ -1,5 +1,15 @@
 # Progress
 
+## Perch · Crisp, a deep check, and "can we afford it?" · Dec 11 (cloud), waiting for his SQL paste (0008) and push
+He picked the name Perch and the Crisp look from the design canvas (https://claude.ai/artifact/CFENeLq7tSwDDd1YFLZKhi), asked for a dark Crisp, then: "Build this, then run a deep bug test. Then … build out a budget check for questions like 'can we eat out tonight?' 'Can we afford these hockey tickets + adventure?'" He was offline: every choice went with the recommended one.
+
+- [x] Perch: the name everywhere he reads it (app, Talk, buzzes, Settings, sign-in, Plaid's screen), a new icon (a round bird on a line, white on blue), same web address and same data (nothing to reinstall; the home-screen icon and name change only if he adds it again)
+- [x] Crisp: Inter + Space Grotesk (bundled), ink and white with one blue, outlined cards, 12–16px corners. Today: the date small, what's now big (a time bar under it), a long title steps down; bills, invites, a waiting dump and sync as solid strips (words, never color alone). Tab bar: words with a dot, a "Talk" button in the middle. Talk, sheets, Body and Head in the same look
+- [x] Crisp dark at night (follows the sun, as before; Settings → Look still picks)
+- [x] Deep check: all unit (316), SQL, every e2e (20 files incl. new talk fuzz and a simulated day and night), worker typecheck, push helper 28/28, courier 22/22, the whole-app audit in light and dark at three phone sizes with random taps. Fixed: the date's tap area, the Head badge sitting on its word, long Now titles, long task echoes in Talk
+- [x] Budget check in Talk: "Can we eat out tonight?" (his usual price from his last few, against Dining Out and this paycheck after its bills), "Can we afford hockey tickets + adventure?" (asks how much; a bare "$140" answers it), "Is $85 in the budget for boots?" Yes / fits the paycheck but not the envelope / not this paycheck (and whether the next one fits). Mentions a late bill and an old bank copy. Read only
+- [ ] He pastes supabase/migrations/0008_talk.sql (if not yet; safe to run again: it now also says Perch in meeting buzzes), pushes, opens Perch twice
+
 ## Talk to Nest, bills that can't slip, lighter days · Dec 10 (cloud), waiting for his SQL paste (0008) and push
 He said: "Lets build talk to nest, Bills tat cant slip, and maybe lighter days. I really want to focus on making it designed in a way that i will enjoy using it. It converstating with me in an apporpreate way." His picks: Instant + Claude for the rest; the ＋ becomes Talk; lighter day = only what's real (workouts off); turn both old runs off (done).
 

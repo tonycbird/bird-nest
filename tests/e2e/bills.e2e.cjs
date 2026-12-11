@@ -75,7 +75,7 @@ const STUB = () => {
   await p.click('.sheet [aria-label="Close"]'); await p.waitForTimeout(300);
 
   // Talk: "paid t-mobile".
-  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(400);
   await p.fill('textarea.talk-in', 'paid tmobile'); await p.waitForTimeout(300);
   assert(await p.locator('.talk-hint').innerText() === 'Marks T-Mobile paid', 'Talk knows the bill by name');
   await p.keyboard.press('Enter'); await p.waitForTimeout(600);

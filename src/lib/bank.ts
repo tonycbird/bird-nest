@@ -1,7 +1,7 @@
 /* Phase 7: the bank, through Plaid. The helper (worker/bank.ts) holds the bank link and pulls new
    transactions every 3 hours; the phone asks it for what changed and keeps a copy in `txns`.
-   Plaid Link (Plaid's own sign-in screen) opens on top of Nest: Anthony signs in to his bank there,
-   so Nest never sees the login. Every call carries his Supabase session; the helper checks it. */
+   Plaid Link (Plaid's own sign-in screen) opens on top of Perch: Anthony signs in to his bank there,
+   so Perch never sees the login. Every call carries his Supabase session; the helper checks it. */
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, nowISO, type Txn } from "./db";
 import { CLOUD, supabase } from "./supabase";
@@ -54,7 +54,7 @@ export async function refreshStatus(): Promise<BankStatus> {
   return s;
 }
 
-/** Bring down what changed since last time. Nest's own sorting (category, note) stays put, and a purchase
+/** Bring down what changed since last time. Perch's own sorting (category, note) stays put, and a purchase
     that goes from pending to posted keeps the category it was given while pending. */
 export async function pullBank(): Promise<number> {
   let since = Number((await db.bank.get("seq"))?.data ?? 0);
@@ -174,7 +174,7 @@ export function bankWhy(e: unknown): string {
   if (why === "SIGN_IN") return "Connect Claude first (Settings → Claude).";
   if (why === "OFFLINE") return "No connection. Try again with signal.";
   if (why === "NO_KEYS") return "The Plaid keys aren't in Cloudflare yet.";
-  if (why === "NOT_YOURS") return "This bank belongs to another Nest account.";
+  if (why === "NOT_YOURS") return "This bank belongs to another Perch account.";
   if (why === "LINK_LIMIT") return "All 10 free bank links are used.";
   if (why === "INVALID_API_KEYS") return "Plaid didn't take the keys. Check them in Cloudflare.";
   return "Plaid said no. Try again in a minute.";

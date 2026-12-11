@@ -15,7 +15,7 @@ const REAL = "Hello, these are gonna be the tasks that are needed to be done on 
   await p.clock.install({ time: new Date('2026-11-22T22:18:00Z') }); // Sunday 2:18 PM Pacific
   await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);
   await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
-  await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
   await p.fill('textarea.dump', REAL); await p.waitForTimeout(400);
   assert(await p.locator('.pill >> text=6 found').count() === 1, 'six things found while typing');
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(400);

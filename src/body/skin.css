@@ -1,38 +1,38 @@
-/* Bird Nest skin for the Fitness screens: Mist by day, Dusk at night (the app sets data-theme on this frame),
-   Nest's font, and Nest's one accent (teal) for actions and picks alike (Nov 24: the old blue made Body look like another app). Only tokens and a few shapes change; the old app's rules stay. */
+/* Perch skin for the Fitness screens: Crisp by day, Crisp dark at night (the app sets data-theme on this frame),
+   Perch's fonts, and Perch's one accent (blue) for actions and picks alike. Only tokens and a few shapes change; the old app's rules stay. */
 :root:root{
-  --bg:#F4F5F8; --card:#FFFFFF; --ink:#171A23; --ink2:#5C6375; --ink3:#767D8F; --line:#E8EBF1; --pill:#ECEEF3; --pill-ink:#5C6375;
-  --coral:#16A394; --coral-press:#11897C; --coral-soft:#DFF4F1; --coral-2:#8FD5CC;
-  --blue:#0F8577; --blue-soft:#E3F4F1; --blue-2:#9ED8CF;
+  --bg:#FFFFFF; --card:#FFFFFF; --ink:#0B0C0F; --ink2:#4E535E; --ink3:#6C717D; --line:#ECEEF2; --pill:#F0F1F4; --pill-ink:#4E535E;
+  --coral:#2F5BFF; --coral-press:#1F45D6; --coral-soft:#E6ECFF; --coral-2:#9DB2FF;
+  --blue:#2F5BFF; --blue-soft:#E6ECFF; --blue-2:#9DB2FF;
   --green:#1F8A55; --green-soft:#E1F4EA; --amber:#E19A1B; --amber-soft:#FCF1DC; --danger:#E0683D; --danger-soft:#FCE8E0;
-  --c1:#16A394; --c2:#4C8DF6;
-  --mus:#D3D8E2; --mus-2:#E1E5EC; --hi-1:#22B8A5; --hi-2:#16A394;
-  --shadow:0 1px 2px rgba(22,27,45,.04),0 6px 18px rgba(22,27,45,.05);
-  --shadow-2:0 14px 32px rgba(22,27,45,.12);
-  --tab-bg:rgba(255,255,255,.9); --overlay:rgba(18,22,34,.30);
-  --num:"Plus Jakarta Sans Variable",-apple-system,system-ui,sans-serif;
-  --ui:"Plus Jakarta Sans Variable",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --c1:#2F5BFF; --c2:#00A896;
+  --mus:#D9DCE2; --mus-2:#E6E8EC; --hi-1:#5B7DFF; --hi-2:#2F5BFF;
+  --shadow:0 0 0 1.5px #ECEEF2;
+  --shadow-2:0 0 0 1.5px #E4E6EB,0 14px 30px rgba(11,12,15,.10);
+  --tab-bg:rgba(255,255,255,.94); --overlay:rgba(11,12,15,.38);
+  --num:"Space Grotesk Variable","Inter Variable",-apple-system,system-ui,sans-serif;
+  --ui:"Inter Variable",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --on-fill:#FFFFFF;
   color-scheme:light;
 }
 :root:root[data-theme="dark"]{
-  --bg:#1B1E26; --card:#242833; --ink:#F3F5F9; --ink2:#A9B0C0; --ink3:#8A92A5; --line:#323846; --pill:#2C313D; --pill-ink:#A3AABB;
-  --coral:#6FD6C1; --coral-press:#86E0CE; --coral-soft:#21403C; --coral-2:#3E7D72;
-  --blue:#6FD6C1; --blue-soft:#21403C; --blue-2:#3E7D72;
+  --bg:#0B0C0F; --card:#16181D; --ink:#F5F6F8; --ink2:#AEB2BB; --ink3:#8C919C; --line:#2A2D34; --pill:#24272E; --pill-ink:#AEB2BB;
+  --coral:#7C9BFF; --coral-press:#9AB2FF; --coral-soft:#1D2540; --coral-2:#3B4F99;
+  --blue:#7C9BFF; --blue-soft:#1D2540; --blue-2:#3B4F99;
   --green:#86CF8E; --green-soft:#22382A; --amber:#F3CB6B; --amber-soft:#3A3220; --danger:#F2A07B; --danger-soft:#3D2A24;
-  --c1:#6FD6C1; --c2:#7FB2F5;
-  --mus:#3A4152; --mus-2:#333947; --hi-1:#6FD6C1; --hi-2:#56C2AC;
-  --shadow:0 0 0 1px rgba(255,255,255,.02); --shadow-2:0 10px 30px rgba(0,0,0,.4);
-  --tab-bg:rgba(36,40,51,.92); --overlay:rgba(6,8,12,.55);
-  --on-fill:#0F2420;
+  --c1:#7C9BFF; --c2:#6FD6C1;
+  --mus:#33373F; --mus-2:#2A2D34; --hi-1:#9AB2FF; --hi-2:#7C9BFF;
+  --shadow:0 0 0 1px rgba(255,255,255,.08); --shadow-2:0 0 0 1px rgba(255,255,255,.1),0 14px 30px rgba(0,0,0,.5);
+  --tab-bg:rgba(22,24,29,.94); --overlay:rgba(0,0,0,.6);
+  --on-fill:#0B0C0F;
   color-scheme:dark;
 }
 body{font-feature-settings:"tnum" 1; transition:background-color .4s ease, color .4s ease}
-/* Filled buttons: rounder, and dark text on the light teal at night. */
-.btn,.btn2{border-radius:100px}
-.btn-sm{border-radius:100px}
+/* Filled buttons: Crisp corners, and dark text on the light blue at night. */
+.btn,.btn2{border-radius:14px}
+.btn-sm{border-radius:12px}
 .btn,.btn-sm:not(.ghost):not(.alt),.chip.on,.wday.on,.optbtn.on,.daychip.on{color:var(--on-fill)}
-.card{border-radius:18px}
+.card{border-radius:16px}
 
 /* Nest shows the four sections as chips above this frame, so the old tab bar hides
    and everything that sat above it drops to the bottom. */
@@ -53,7 +53,7 @@ body:has(.actionbar) .timer{bottom:84px}
 .nest-groc small{margin-top:2px}
 .wday.on .wd-d,.wday.on .wd-n,.wday.on .wd-w{color:var(--on-fill)}
 :root .daychip.on{color:var(--on-fill);}
-/* With picks and actions both teal, "where you are" in the player is the dark ink, "done" is teal: told apart by lightness, not hue. */
+/* With picks and actions both blue, "where you are" in the player is the dark ink, "done" is teal: told apart by lightness, not hue. */
 .pl-bar i.cur,.pl-rounds i.cur{background:var(--ink)}
 /* Tips sit quietly, like Nest's cards. */
 .tipcard{background:var(--card);box-shadow:var(--shadow)}

@@ -1,47 +1,50 @@
-/* Bird Nest tokens. Two looks that follow the sun: Mist (light, airy) by day, Dusk (soft slate) at night.
-   One color per life area, used everywhere: pills, circles, week bars, checks. */
+/* Perch tokens (Dec 11): Crisp. Ink and white, one strong blue, bold type. Crisp by day, Crisp dark at night
+   (follows the sun, src/lib/theme.ts). Cards are outlined, not shadowed. One color per life area stays for the
+   River pills and checks (never the only signal: every block has its icon and words). */
 :root{
-  --sans:"Plus Jakarta Sans Variable", -apple-system, "Segoe UI", system-ui, sans-serif;
-  --display:var(--sans);
-  --r:18px;
+  --sans:"Inter Variable", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --display:"Space Grotesk Variable", "Inter Variable", -apple-system, system-ui, sans-serif;
+  --r:16px;
 
-  /* Mist */
-  --bg:#F4F5F8; --surface:#FFFFFF; --surface-2:#F1F3F7; --tint:#ECEEF3; --line:rgba(22,27,45,.08); --rail:#D3D8E2;
-  --ink:#171A23; --ink-2:#5C6375; --ink-3:#767D8F; --ink-4:#B4B9C4;
-  --accent:#16A394; --on-accent:#FFFFFF; --accent-ink:#0F8577;
-  /* body and money a shade deeper (Oct 30) so their white icons read clearly */
+  /* Crisp (day) */
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F4F5F7; --tint:#F0F1F4; --line:rgba(11,12,15,.09); --rail:#D9DCE2;
+  --ink:#0B0C0F; --ink-2:#4E535E; --ink-3:#6C717D; --ink-4:#AEB2BB;
+  --accent:#2F5BFF; --on-accent:#FFFFFF; --accent-ink:#2F5BFF;
   --c-body:#00A896; --c-stretch:#4C8DF6; --c-warm:#F2795F; --c-head:#8366F2; --c-money:#CA8F00;
   --c-people:#3FB572; --c-home:#EC5F93; --c-rest:#5B67E8; --c-cal:#A3A9B6;
   --glyph:#FFFFFF;
   --good:var(--accent); --warn:#E0683D; --warn-ink:#C05128;
   --body:var(--c-body); --head:var(--c-head); --money:var(--c-money);
-  --shadow:0 1px 2px rgba(22,27,45,.04), 0 6px 18px rgba(22,27,45,.05);
-  --shadow-lift:0 2px 4px rgba(22,27,45,.04), 0 14px 32px rgba(22,27,45,.09);
-  --scrim:rgba(18,22,34,.30);
+  --shadow:0 0 0 1.5px #ECEEF2;
+  --shadow-lift:0 0 0 1.5px #E4E6EB, 0 14px 30px rgba(11,12,15,.08);
+  --scrim:rgba(11,12,15,.38);
+  --strip:#0B0C0F; --on-strip:#FFFFFF; --on-strip-2:#B9BDC7;
   color-scheme:light;
 }
 
-/* Dusk */
+/* Crisp dark (night) */
 :root[data-theme="dark"]{
-  --bg:#1B1E26; --surface:#242833; --surface-2:#2F3441; --tint:#2C313D; --line:rgba(255,255,255,.07); --rail:#3A4152;
-  --ink:#F3F5F9; --ink-2:#A9B0C0; --ink-3:#8A92A5; --ink-4:#626A7C;
-  --accent:#6FD6C1; --on-accent:#0F2420; --accent-ink:#6FD6C1;
+  --bg:#0B0C0F; --surface:#16181D; --surface-2:#1F2228; --tint:#24272E; --line:rgba(255,255,255,.09); --rail:#33373F;
+  --ink:#F5F6F8; --ink-2:#AEB2BB; --ink-3:#8C919C; --ink-4:#5A5E68;
+  --accent:#7C9BFF; --on-accent:#0B0C0F; --accent-ink:#8FAAFF;
   --c-body:#6FD6C1; --c-stretch:#7FB2F5; --c-warm:#F5A38C; --c-head:#A99BF5; --c-money:#F3CB6B;
   --c-people:#86CF8E; --c-home:#F290B2; --c-rest:#8C95F7; --c-cal:#8A92A6;
-  --glyph:#1B1E26;
+  --glyph:#0B0C0F;
   --warn:#F2A07B; --warn-ink:#F2A07B;
-  --shadow:0 0 0 1px rgba(255,255,255,.02);
-  --shadow-lift:0 10px 30px rgba(0,0,0,.28);
-  --scrim:rgba(6,8,12,.55);
+  --shadow:0 0 0 1px rgba(255,255,255,.08);
+  --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(0,0,0,.5);
+  --scrim:rgba(0,0,0,.6);
+  --strip:#F5F6F8; --on-strip:#0B0C0F; --on-strip-2:#4E535E;
   color-scheme:dark;
 }
 /* Before the script runs (or if it can't), follow the phone. */
 @media (prefers-color-scheme: dark){ :root:not([data-theme]){
-  --bg:#1B1E26; --surface:#242833; --surface-2:#2F3441; --tint:#2C313D; --line:rgba(255,255,255,.07); --rail:#3A4152;
-  --ink:#F3F5F9; --ink-2:#A9B0C0; --ink-3:#8A92A5; --ink-4:#626A7C;
-  --accent:#6FD6C1; --on-accent:#0F2420; --accent-ink:#6FD6C1;
+  --bg:#0B0C0F; --surface:#16181D; --surface-2:#1F2228; --tint:#24272E; --line:rgba(255,255,255,.09); --rail:#33373F;
+  --ink:#F5F6F8; --ink-2:#AEB2BB; --ink-3:#8C919C; --ink-4:#5A5E68;
+  --accent:#7C9BFF; --on-accent:#0B0C0F; --accent-ink:#8FAAFF;
   --c-body:#6FD6C1; --c-stretch:#7FB2F5; --c-warm:#F5A38C; --c-head:#A99BF5; --c-money:#F3CB6B;
   --c-people:#86CF8E; --c-home:#F290B2; --c-rest:#8C95F7; --c-cal:#8A92A6;
-  --glyph:#1B1E26; --warn:#F2A07B; --warn-ink:#F2A07B;
-  --shadow:0 0 0 1px rgba(255,255,255,.02); --shadow-lift:0 10px 30px rgba(0,0,0,.28); --scrim:rgba(6,8,12,.55);
+  --glyph:#0B0C0F; --warn:#F2A07B; --warn-ink:#F2A07B;
+  --shadow:0 0 0 1px rgba(255,255,255,.08); --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(0,0,0,.5); --scrim:rgba(0,0,0,.6);
+  --strip:#F5F6F8; --on-strip:#0B0C0F; --on-strip-2:#4E535E;
   color-scheme:dark; } }

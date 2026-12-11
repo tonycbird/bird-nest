@@ -108,7 +108,7 @@ function checks() {
   if (em.length) out.push({ kind: 'emoji', msg: `${em.length} raw emoji on screen`, detail: [...new Set(em)].slice(0, 5).join(' | ') });
   // 7) Words (Phase 5): no paragraphs, no nagging. Only Nest's own words: what you typed doesn't count.
   const isBlock = (e) => /^(block|flex|grid|table|list-item)$/.test(getComputedStyle(e).display);
-  const mine = (e) => e.closest('input, textarea, [contenteditable], .notes, .t-notes, .note-body, .d-in, .report-text, .trow, .lightbox, .qa-mirror');
+  const mine = (e) => e.closest('input, textarea, [contenteditable], .notes, .t-notes, .note-body, .d-in, .report-text, .trow, .lightbox, .qa-mirror, .tb.me');
   const paras = [], nags = [];
   for (const el of [...scope.querySelectorAll('p, div, span, small, li, label, h2, h3')].filter(vis)) {
     if (!isBlock(el) || mine(el) || [...el.children].some(isBlock) || getComputedStyle(el).webkitLineClamp !== 'none') continue;
@@ -172,7 +172,7 @@ async function seed(p) {
   await p.fill('.sheet input[aria-label="Start"]', '22:30'); await p.fill('.sheet input[aria-label="End"]', '00:30');
   await p.click('.sheet >> text=Save'); await p.waitForTimeout(300);
   // A long dictated line saved as one task (what really happened on the phone).
-  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(200);
+  await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(200);
   await p.fill('textarea.talk-in', LONG);
   await p.keyboard.press('Enter'); await p.waitForTimeout(400);
   await p.click('.talk-chips .chip >> text=Keep as one task'); await p.waitForTimeout(300);
@@ -204,15 +204,15 @@ const STEPS = [
   ['block-sheet-free', async (p) => { await go(p); await p.click('.now-acts >> text=Block'); }],
   ['step-player', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .ring.play').first().click(); }],
   ['step-player-done', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .ring.play').first().click(); for (let i = 0; i < 6; i++) { const b = p.locator('.pbig'); if (await b.count()) { await b.click(); await p.waitForTimeout(150); } } }],
-  ['talk', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(400); }],
-  ['talk-typing', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.keyboard.type('Call Smith tomorrow 3pm @Phone ~15m'); await p.waitForTimeout(400); }],
-  ['talk-thread', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); for (const t of ["what's next?", 'push study to 8:30', 'Can you find time to call my dad this week?']) { await p.fill('textarea.talk-in', t); await p.keyboard.press('Enter'); await p.waitForTimeout(500); } }],
-  ['talk-many', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); }],
-  ['dump-real', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.click('.talk-chips .chip >> text=Sort them'); await p.waitForTimeout(300); await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(200); }],
+  ['talk', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(400); }],
+  ['talk-typing', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Smith tomorrow 3pm @Phone ~15m'); await p.waitForTimeout(400); }],
+  ['talk-thread', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); for (const t of ["what's next?", 'push study to 8:30', 'Can you find time to call my dad this week?']) { await p.fill('textarea.talk-in', t); await p.keyboard.press('Enter'); await p.waitForTimeout(500); } }],
+  ['talk-many', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); }],
+  ['dump-real', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.click('.talk-chips .chip >> text=Sort them'); await p.waitForTimeout(300); await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(200); }],
   ['today-night', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr', { hasText: 'Night shift' }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(150); }],
-  ['dump-write', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); }],
-  ['dump-sorted', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); }],
-  ['dump-sorted-bottom', async (p) => { await go(p); await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); await p.locator('.flow-body').evaluate((e) => { e.scrollTop = 99999; }); await p.waitForTimeout(150); }],
+  ['dump-write', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); }],
+  ['dump-sorted', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); }],
+  ['dump-sorted-bottom', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); await p.locator('.flow-body').evaluate((e) => { e.scrollTop = 99999; }); await p.waitForTimeout(150); }],
   ['money', async (p) => { await go(p, 'Money'); }],
   ['money-bottom', async (p) => { await go(p, 'Money'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
   ['settings', async (p) => { await go(p); await p.click('[aria-label="Settings"]'); }],

@@ -1,6 +1,6 @@
 import { db as defaultDb, nowISO, TABLES, type NestDB } from "./db";
 
-/* One-tap JSON backup and restore. While Bird Nest is phone-only, this file is the only copy
+/* One-tap JSON backup and restore. While Perch is phone-only, this file is the only copy
    of Anthony's data outside the phone — Settings nudges when the last backup is old. */
 
 export interface Backup {
@@ -25,7 +25,7 @@ export function counts(b: Backup): Record<string, number> {
 export function validate(x: unknown): Backup {
   const b = x as Backup;
   if (!b || b.app !== "bird-nest" || b.version !== 1 || typeof b.tables !== "object") {
-    throw new Error("That file isn't a Bird Nest backup.");
+    throw new Error("That file isn't a Perch backup.");
   }
   for (const t of TABLES) if (b.tables[t] && !Array.isArray(b.tables[t])) throw new Error(`Backup table ${t} is broken.`);
   return b;

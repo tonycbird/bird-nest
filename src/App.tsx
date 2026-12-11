@@ -38,7 +38,7 @@ export default function App() {
   useEffect(() => {
     // Ask the browser to keep this data (installed iPhone apps are kept; plain Safari tabs can be cleared).
     void navigator.storage?.persist?.().catch(() => false);
-    // Sync runs on its own (src/lib/sync.ts); Nest never waits for the cloud or a sign-in.
+    // Sync runs on its own (src/lib/sync.ts); Perch never waits for the cloud or a sign-in.
     const on = () => setOnline(true);
     const off = () => setOnline(false);
     window.addEventListener("online", on);
@@ -114,8 +114,8 @@ export default function App() {
           {T("head", "head", "Head", inbox)}
           <div className="tab-add">
             {!selecting && (
-              <button aria-label={unread ? "Talk to Nest, Claude answered" : "Talk to Nest"} onClick={() => openTalk(tab === "today" ? { defaults: { when: C.today() } } : tab === "head" ? { route: true } : {})}>
-                <Icon n="plus" size={26} tone={false} />{unread > 0 && <span className="add-dot" aria-hidden="true" />}
+              <button className="talk-pill" aria-label={unread ? "Talk to Perch, Claude answered" : "Talk to Perch"} onClick={() => openTalk(tab === "today" ? { defaults: { when: C.today() } } : tab === "head" ? { route: true } : {})}>
+                <Icon n="talk" size={19} tone={false} /><span>Talk</span>{unread > 0 && <span className="add-dot" aria-hidden="true" />}
               </button>
             )}
           </div>

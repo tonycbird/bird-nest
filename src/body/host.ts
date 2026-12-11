@@ -1,5 +1,5 @@
-/* Nest's side of the Body frame. The old Fitness code asks for a "db" and "downloads";
-   these answer with Nest's own database (the `fit` table) and the iPhone share sheet. */
+/* Perch's side of the Body frame. The old Fitness code asks for a "db" and "downloads";
+   these answer with Perch's own database (the `fit` table) and the iPhone share sheet. */
 import { db, nowISO, type FitDoc } from "../lib/db";
 import { saveBlob } from "../lib/backup";
 import * as H from "../head/store";
@@ -44,7 +44,7 @@ const downloads = {
   },
 };
 
-/* ---------- live state the rest of Nest can watch ---------- */
+/* ---------- live state the rest of Perch can watch ---------- */
 
 export interface FitStep { label: string; value: string; done: boolean }
 export interface FitPlanBlock { key: string; icon: string; title: string; start: number | null; minutes: number; steps: FitStep[]; wid?: string; done?: boolean }

@@ -1,7 +1,8 @@
-/* Nest icons. Generated from the design sheet (scratchpad gen/icons.py). 24×24, 2px round strokes + one soft tone fill. */
+/* Perch icons. Generated from the design sheet (scratchpad gen/icons.py). 24×24, 2px round strokes + one soft tone fill. */
 export interface Glyph { g: string; t: string; l: string }
 export const ICONS = {
   "nest": { g: "app", t: "<ellipse cx=\"12\" cy=\"9.2\" rx=\"3.4\" ry=\"4.3\"/>", l: "<ellipse cx=\"12\" cy=\"9.2\" rx=\"3.4\" ry=\"4.3\"/><path d=\"M2.5 12.5h19c-.7 4.5-4.6 7.8-9.5 7.8s-8.8-3.3-9.5-7.8z\"/><path d=\"M7.2 15.2l1.4 2.3M11.4 15.4l1 2.7M16.4 15.2l-1.4 2.3\"/>" },
+  "perch": { g: "app", t: "<path d=\"M8.4 14.4C8 10.8 10 8 12.8 8c2.4 0 4 2 4 4 0 1.6-.8 2.4-2 2.4z\"/>", l: "<path d=\"M4.5 17.6h15\"/><path d=\"M8.4 14.4C8 10.8 10 8 12.8 8c2.4 0 4 2 4 4 0 1.6-.8 2.4-2 2.4z\"/><path d=\"M16.6 10.4l2.2.6-2 .7\"/>" },
   "today": { g: "app", t: "<circle cx=\"12\" cy=\"12\" r=\"4.5\"/>", l: "<circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4\"/>" },
   "head": { g: "app", t: "<path d=\"M7.5 19a4.5 4.5 0 0 1-.9-8.9 5.5 5.5 0 0 1 10.6-1.6A5.25 5.25 0 0 1 17 19z\"/>", l: "<path d=\"M7.5 19a4.5 4.5 0 0 1-.9-8.9 5.5 5.5 0 0 1 10.6-1.6A5.25 5.25 0 0 1 17 19z\"/><path d=\"M9.5 13.5l2 2 3.5-4\"/>" },
   "body": { g: "app", t: "<rect x=\"5\" y=\"6.5\" width=\"3\" height=\"11\" rx=\"1.5\"/><rect x=\"16\" y=\"6.5\" width=\"3\" height=\"11\" rx=\"1.5\"/>", l: "<rect x=\"5\" y=\"6.5\" width=\"3\" height=\"11\" rx=\"1.5\"/><rect x=\"16\" y=\"6.5\" width=\"3\" height=\"11\" rx=\"1.5\"/><path d=\"M8 12h8M2.5 10v4M21.5 10v4\"/>" },

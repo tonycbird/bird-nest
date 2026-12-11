@@ -2,7 +2,7 @@
    The helper (worker/) sends a locked message; the phone opens it here and shows it. */
 self.addEventListener("push", (event) => {
   let d = {};
-  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: "Nest", body: event.data ? event.data.text() : "" }; }
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: "Perch", body: event.data ? event.data.text() : "" }; }
   const opts = {
     body: d.body || "",
     icon: "/icons/icon-192.png",
@@ -12,7 +12,7 @@ self.addEventListener("push", (event) => {
   };
   if (d.tag) { opts.tag = d.tag; opts.renotify = true; }
   // iPhones require every push to show something, so this always shows.
-  event.waitUntil(self.registration.showNotification(d.title || "Nest", opts));
+  event.waitUntil(self.registration.showNotification(d.title || "Perch", opts));
 });
 
 /* Tap a buzz: bring Nest forward and open the right place (Body for rest, Shutdown at night). */

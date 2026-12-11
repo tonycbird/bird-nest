@@ -37,7 +37,7 @@ export async function placeDrives(day: string): Promise<number> {
       await db.blocks.update(id, { cal_sig: sigOf(want) });
       n++;
     } else if (d.deleted_at) {
-      if (d.cal_sig === GONE) { await db.blocks.update(d.id, { deleted_at: null, start: want.start, end: want.end, cal_sig: sigOf(want), updated_at: t }); n++; } // Nest took it off; it's back
+      if (d.cal_sig === GONE) { await db.blocks.update(d.id, { deleted_at: null, start: want.start, end: want.end, cal_sig: sigOf(want), updated_at: t }); n++; } // Perch took it off; it's back
     } else if (d.status === "open" && d.cal_sig === sigOf(d) && sigOf(d) !== sigOf(want)) {
       await db.blocks.update(d.id, { start: want.start, end: want.end, cal_sig: sigOf(want), updated_at: t }); n++;
     }

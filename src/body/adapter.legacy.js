@@ -1,6 +1,6 @@
-/* Bird Nest adapter. Appended to the legacy Bird Fitness script and run in the same scope,
+/* Perch adapter. Appended to the legacy Bird Fitness script and run in the same scope,
    so it can reach UI, VIEWS, ACT, Store and the logic functions without changing them.
-   Everything the old app did still runs as-is; this only adds the links to Nest. */
+   Everything the old app did still runs as-is; this only adds the links to Perch. */
 (function () {
   var host = null;
   try { host = window.parent !== window && window.parent.__nestFit ? window.parent.__nestFit : null; } catch (e) { host = null; }
@@ -63,12 +63,12 @@
     });
   };
 
-  /* ---- Home Screen page: Nest is the installed app now ---- */
+  /* ---- Home Screen page: Perch is the installed app now ---- */
   VIEWS.sethome = function () {
-    return navBar({ back: 'Settings' }) + '<div class="pad"><div class="dh"><h1 class="h1">Installed</h1><div class="sub">Bird Fitness lives inside Bird Nest now. Open Nest from your Home Screen — it works offline at the gym.</div></div></div>';
+    return navBar({ back: 'Settings' }) + '<div class="pad"><div class="dh"><h1 class="h1">Installed</h1><div class="sub">Bird Fitness lives inside Perch now. Open Perch from your Home Screen — it works offline at the gym.</div></div></div>';
   };
 
-  /* ---- tell Nest when something changes ---- */
+  /* ---- tell Perch when something changes ---- */
   if (host) {
     var _save = Store.save;
     Store.save = function (key, auto) { _save.call(Store, key, auto); try { host.changed(key); } catch (e) {} };
@@ -101,6 +101,6 @@
   };
   render({ top: true });
   try { if (host) host.ready(); } catch (e) {}
-  // The first open on a new phone reads from Nest's database a moment after boot; say so when it lands.
+  // The first open on a new phone reads from Perch's database a moment after boot; say so when it lands.
   if (host) { var tries = 0; var iv = setInterval(function () { tries++; if (Store.online || tries > 40) { clearInterval(iv); try { host.changed('connect'); } catch (e) {} } }, 250); }
 })();

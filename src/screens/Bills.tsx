@@ -46,7 +46,7 @@ export function BillsLine({ today }: { today: string }) {
   return (
     <>
       {text && (
-        <button className="nx" style={k("var(--c-money)")} onClick={() => openBills()} aria-label={`${text}. Open bills`}>
+        <button className="nx nx-strip" style={k("var(--c-money)")} onClick={() => openBills()} aria-label={`${text}. Open bills`}>
           <span className="nx-l">Bills</span><span className="nx-t" />
           <span className="nx-ic"><Icon n="bill" size={16} /></span>
           <b>{text}</b><Icon n="chevR" size={16} tone={false} />
@@ -79,7 +79,7 @@ function BillsSheet({ today, bills, onClose }: { today: string; bills: DueBill[]
         <div className="lbl" style={{ marginTop: late.length ? 16 : 0 }}>Coming up</div>
         {soon.length ? soon.map(row) : <p className="quiet">Nothing due in the next two weeks.</p>}
         {paid.length > 0 && <><div className="lbl" style={{ marginTop: 16 }}>Paid lately</div>{paid.map(row)}</>}
-        <p className="quiet" style={{ marginTop: 14 }}>Nest checks the bank a few times a day and marks bills paid by itself. It buzzes two days before and the morning a bill is due.</p>
+        <p className="quiet" style={{ marginTop: 14 }}>Perch checks the bank a few times a day and marks bills paid by itself. It buzzes two days before and the morning a bill is due.</p>
       </div>
     </div></Layer>
   );

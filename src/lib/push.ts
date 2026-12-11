@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CLOUD, supabase } from "./supabase";
 
 /** subKey: the helper's public key this phone subscribed with (a new key needs a new subscription).
-    brief: Nest's 5 AM brief and meeting alerts (Dec 9). linkedAt: when this phone last linked the helper for them. */
+    brief: Perch's 5 AM brief and meeting alerts (Dec 9). linkedAt: when this phone last linked the helper for them. */
 export interface PushPrefs { device: string; key: string; on: boolean; rest: boolean; shutdown: boolean; morning: boolean; subKey?: string; brief?: boolean; linkedAt?: number }
 const LS = "nest:push";
 
@@ -85,8 +85,8 @@ async function subscription(publicKey: string): Promise<PushSubscription | null>
   const reg = await swReady();
   if (!reg) return null;
   let sub = await reg.pushManager.getSubscription();
-  // A subscription made with another key (or before Nest kept track) can't receive anything: start a new one.
-  // (iPhones don't always say which key a subscription has, so Nest remembers it.)
+  // A subscription made with another key (or before Perch kept track) can't receive anything: start a new one.
+  // (iPhones don't always say which key a subscription has, so Perch remembers it.)
   const stale = !prefs.subKey || prefs.subKey !== publicKey || !sameKey(sub ?? ({} as PushSubscription), publicKey);
   if (sub && stale) { await sub.unsubscribe().catch(() => false); sub = null; }
   return sub ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(publicKey) });

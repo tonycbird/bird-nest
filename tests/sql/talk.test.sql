@@ -40,7 +40,7 @@ begin
   assert (select act from public.nest_talk where id = 'a0000000-0000-0000-0000-000000000001') is null, 'no change offered';
   assert (select jsonb_array_length(act) from public.nest_talk where id = 'a0000000-0000-0000-0000-000000000002') = 1, 'only the change the phone knows';
   select * into o from nest_private.outbox where key = 'talk:a0000000-0000-0000-0000-000000000002';
-  assert o.title = 'Nest' and o.body = 'I can move Study to 7:00 tomorrow.' and o.url = '/?open=talk' and o.nid = o.key and o.tag = 'talk', 'buzz: ' || coalesce(o.body, 'none');
+  assert o.title = 'Perch' and o.body = 'I can move Study to 7:00 tomorrow.' and o.url = '/?open=talk' and o.nid = o.key and o.tag = 'talk', 'buzz: ' || coalesce(o.body, 'none');
   assert o.at >= now() - interval '1 minute', 'buzz now or at 5 AM';
 
   -- Answered once: a second answer to the same thing is skipped, and it's off the waiting list.

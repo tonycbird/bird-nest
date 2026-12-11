@@ -1,5 +1,5 @@
 /**
- * A day in Bird Nest is a text key, YYYY-MM-DD, in Anthony's time zone.
+ * A day in Perch is a text key, YYYY-MM-DD, in Anthony's time zone.
  * Never use toISOString() for a day: it is UTC and moves a 9 PM workout to tomorrow.
  */
 export const DEFAULT_TZ = "America/Los_Angeles";

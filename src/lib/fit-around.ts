@@ -1,8 +1,8 @@
-/* Nest moves his routine around meetings (Dec 9, his pick: "Tell me + move my routine").
+/* Perch moves his routine around meetings (Dec 9, his pick: "Tell me + move my routine").
    When a meeting from his calendar lands on the gym, study or a drive, that block moves to the nearest open
    time the same day: the gym (drive + workout together) and study to the closest free stretch, the drive in
    to just before the meeting, the drive home to just after. If the meeting goes away or moves off, the block
-   goes back. Nest never touches his Google Calendar, and never moves a block he changed or started himself. */
+   goes back. Perch never touches his Google Calendar, and never moves a block he changed or started himself. */
 import { db, nowISO, type Block } from "./db";
 import { freeIn, type Span } from "./slots";
 import { endOf, startMin } from "./coach";
@@ -10,7 +10,7 @@ import { weekKeyOf } from "./week";
 import { minutes, nowHHMM, shortTime, today } from "./time";
 import { toast } from "./toast";
 
-/** Where a block sat before Nest moved it, and how Nest left it (same as now → he hasn't touched it since). */
+/** Where a block sat before Perch moved it, and how Perch left it (same as now → he hasn't touched it since). */
 export interface Fit { start: string; end: string | null; sig: string; for?: string | null }
 type Unit = "gym" | "study" | "drive-in" | "drive-home";
 export type FitBlock = Pick<Block, "id" | "start" | "end" | "status" | "source_type" | "source_id" | "deleted_at" | "created_at" | "updated_at" | "title"> & { shift?: Fit | null; started?: boolean };
@@ -33,7 +33,7 @@ export function unitOf(b: Pick<Block, "source_type" | "source_id">): Unit | null
   return k === "gym" || k === "study" || k === "drive-in" || k === "drive-home" ? k : null;
 }
 
-/** Is this block still Nest's to move? Open, not started, and unchanged since Nest placed (or last moved) it. */
+/** Is this block still Perch's to move? Open, not started, and unchanged since Perch placed (or last moved) it. */
 function ours(b: FitBlock): boolean {
   if (b.status !== "open" || b.started) return false;
   return b.shift ? sigOf(b) === b.shift.sig : b.created_at === b.updated_at;
@@ -89,7 +89,7 @@ export function planFit(blocks: FitBlock[], now: number | null): FitChange[] {
       }
       continue;
     }
-    // No meeting on it now. If Nest moved it earlier, and its own time is clear again, it goes back.
+    // No meeting on it now. If Perch moved it earlier, and its own time is clear again, it goes back.
     if (!list.some((b) => b.shift && b.shift.start !== b.start)) continue;
     const home = { from: Math.min(...list.map((b) => minutes(b.shift?.start ?? b.start))), to: Math.max(...list.map((b) => (b.shift ? endOf(b.shift) : endOf(b)))) };
     if (late(home.from) || late(span.from) || busy.some((x) => overlaps(x, home))) continue;

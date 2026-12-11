@@ -62,7 +62,7 @@ const SHOTS = process.env.SHOTS;
   await shot('rehearsal');
 
   // A thrown-at-me thing, said with its time: quick add reads "6-7" as a time and a length.
-  await p.click('[aria-label="Talk to Nest"]'); await p.keyboard.type('Pick up costumes tomorrow 5-5:30'); await p.waitForTimeout(500);
+  await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Pick up costumes tomorrow 5-5:30'); await p.waitForTimeout(500);
   assert(await p.locator('.talk-hint', { hasText: '5–5:30pm' }).count() === 1, 'Talk says the range it read (5–5:30pm)');
   await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   const t = await p.evaluate(async () => { const r = indexedDB.open('bird-nest'); return await new Promise((res) => { r.onsuccess = () => { const q = r.result.transaction('tasks').objectStore('tasks').getAll(); q.onsuccess = () => res(q.result.find((x) => x.title === 'Pick up costumes')); }; }); });

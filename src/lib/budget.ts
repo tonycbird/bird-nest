@@ -1,11 +1,11 @@
-/* Phase 7: money in Nest. Nest's own budget (envelopes, plans, bills, store rules, his sorts) lives in the
+/* Phase 7: money in Perch. Perch's own budget (envelopes, plans, bills, store rules, his sorts) lives in the
    `budget` table and syncs like everything else; purchases come from the bank (txns). The summary the
    Money screen, the Today circle and the bill blocks read is worked out here and kept in `money` under
    "summary", the same place Bird Budgeting's summary used to land, so every reader keeps working. */
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, nowISO, uid, type BudgetRow, type Txn } from "./db";
 import type { BankAccount, BankStatus } from "./bank";
-import { billDaysInMonth, budgetMonth, makeCtx, matchHistory, monthBills, nestSummary, paidCheck, planOf, SKIP, sortOf, storeKeyFor, suggestPlan, usualSpend, type Bill, type Envelope, type HistoryEntry, type Label, type Plan, type Setup } from "./money-core.js";
+import { billDaysInMonth, budgetMonth, makeCtx, matchHistory, monthBills, nestSummary, paidCheck, payPeriod, planOf, SKIP, sortOf, storeKeyFor, suggestPlan, usualSpend, type Bill, type Envelope, type HistoryEntry, type Label, type Plan, type Setup } from "./money-core.js";
 import { today } from "./time";
 
 export { SKIP };
@@ -23,11 +23,11 @@ export async function unpackSetup(data: { setup?: unknown; setup_gz?: unknown } 
   } catch { return null; }
 }
 
-/** Bird Budgeting's envelopes, plans, bills, store rules, paid marks and sorting history become Nest's.
+/** Bird Budgeting's envelopes, plans, bills, store rules, paid marks and sorting history become Perch's.
     The first setup moves everything in. A newer setup (v2) on a phone that took an older one (v1, Oct 29)
     upgrades it in place: it adds what v1 didn't carry (keywords, targets, marks, history, mixed stores),
     takes Anthony's bill decisions, and keeps everything he has changed since (plans, his sorts, his store
-    rules). Anything older or the same is ignored: after that, Nest owns it. */
+    rules). Anything older or the same is ignored: after that, Perch owns it. */
 export async function importSetup(setup: Setup): Promise<boolean> {
   if (!setup || (setup.v !== 1 && setup.v !== 2) || !Array.isArray(setup.envelopes) || !setup.envelopes.length) return false;
   const prefs = await db.budget.get("prefs");
@@ -152,7 +152,7 @@ export async function refreshNestMoney(day = today()): Promise<boolean> {
   return true;
 }
 
-/** At start: a setup that arrived while an older Nest was running (it kept it with the summary) moves in now. */
+/** At start: a setup that arrived while an older Perch was running (it kept it with the summary) moves in now. */
 export async function startMoney(): Promise<void> {
   const setup = await unpackSetup((await db.money.get("summary"))?.data as never);
   if (setup) await importSetup(setup);
@@ -369,4 +369,21 @@ export async function setBillAmount(id: string, amount: number): Promise<() => P
   if (!row) return async () => {};
   await db.budget.update("bill:" + id, { amount, updated_at: nowISO() });
   return async () => { await db.budget.update("bill:" + id, { amount: row.amount, updated_at: nowISO() }); };
+}
+
+/** What Talk needs for "can we afford…?" (Dec 11): this month's envelopes, this paycheck after its bills,
+    late bills, the purchases (for a usual price), and how fresh the bank copy is. Read only. */
+export async function moneyNow(day: string = today()) {
+  const d = await load();
+  if (!d.envelopes.length) return null;
+  const { ctx, sorted } = sortAll(d, await db.txns.toArray());
+  const dd = { ...d, income: ctx.income };
+  const month = day.slice(0, 7);
+  const plan = planOf(month, dd, day, sorted);
+  const statusOf = paidCheck(d.bills, sorted, d.marks, day);
+  const bm = budgetMonth(dd, month, day, sorted, plan, statusOf);
+  const optional = new Set(d.envelopes.filter((e) => e.priority === "payoff").map((e) => e.key));
+  const pp = payPeriod({ bills: d.bills, income: ctx.income, optional }, day, sorted, statusOf);
+  const newest = sorted.reduce((m, t) => (t.date > m ? t.date : m), "");
+  return { day, rows: bm.rows, pp, sorted: sorted.map((t) => ({ date: t.date, amount: t.amount, cat: t.cat })), newest, hasBank: d.budgetIds.size > 0 };
 }

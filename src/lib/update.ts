@@ -1,7 +1,7 @@
 import { registerSW } from "virtual:pwa-register";
 
 /* App updates. A new build downloads quietly, then installs at a calm moment:
-   when Nest goes to the background, when Anthony taps Reload / "Check for update",
+   when Perch goes to the background, when Anthony taps Reload / "Check for update",
    or from the rescue screen. It never reloads the page while he's using it. */
 
 let apply: ((reload?: boolean) => Promise<void>) | null = null;

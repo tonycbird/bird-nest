@@ -16,7 +16,7 @@ export interface WeekBlock {
   start: string;          // "HH:MM"
   end: string;            // "HH:MM"
   title: string;
-  icon: string;           // a Nest icon name
+  icon: string;           // a Perch icon name
   kind: Kind;
   steps?: StepInput[];
   gym?: boolean;          // only on days Body has a workout

@@ -1,6 +1,6 @@
 /* "Dance rehearsal tonight 6-7": a time range is a start time and a length.
    Clearhead's parser (kept exactly as it was, see tests/clearhead-parity.test.ts) reads "6pm" but not "6-7",
-   so Nest finds the range first, hides it from the parser (same length, so the colored marks still line up),
+   so Perch finds the range first, hides it from the parser (same length, so the colored marks still line up),
    and adds the time and the length itself. */
 import * as C from "./core/clearhead.js";
 import type { ParseToken } from "./core/clearhead.js";

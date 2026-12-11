@@ -1,5 +1,5 @@
 /* Head data shapes. These are Clearhead's own shapes (field names kept), so a Clearhead backup imports
-   as-is and the ported logic in core/clearhead.js runs unchanged. `_u` is Bird Nest's sync stamp (ms). */
+   as-is and the ported logic in core/clearhead.js runs unchanged. `_u` is Perch's sync stamp (ms). */
 
 export type Tod = "morning" | "afternoon" | "evening" | null;
 export type Energy = "low" | "med" | "high" | null;

@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { Area, Project, Task, Template, TrashEntry, Photo } from "../head/types";
 
-/* Bird Nest local database (IndexedDB via Dexie).
+/* Perch local database (IndexedDB via Dexie).
    The UI reads only from here. Phase 4 syncs rows whose updated stamp is newer than the last sync
    (upsert by id, last-write-wins), so every row carries an update stamp and deletes are soft. */
 
@@ -23,9 +23,9 @@ export interface Block extends Row {
   done_at: string | null;
   source_type?: "task" | "groceries" | "workout" | "calendar" | "bill" | "week" | "drive" | null;  // made from Head (a task, grocery items), Body (a workout part), a calendar event, a bill, his usual week, or the drive to a meeting somewhere else (source_id = the meeting's event id)
   source_id?: string | null;    // task id; grocery task ids joined by ","; "YYYY-MM-DD|warm|main|cool|…" for Body; the calendar event id; "YYYY-MM-DD|<key>" for the week
-  slot?: boolean;               // a task Nest gave a time to (morning dump); it slides to the next open time if it runs over
+  slot?: boolean;               // a task Perch gave a time to (morning dump); it slides to the next open time if it runs over
   cal_sig?: string | null;      // a calendar block: "start|end|title" as the calendar last had it. Same as the block → he hasn't changed it, so it follows the calendar
-  shift?: { start: string; end: string | null; sig: string; for?: string | null } | null; // gym/study/a drive Nest moved around a meeting: its own time, and "start|end" as Nest left it (src/lib/fit-around.ts)
+  shift?: { start: string; end: string | null; sig: string; for?: string | null } | null; // gym/study/a drive Perch moved around a meeting: its own time, and "start|end" as Perch left it (src/lib/fit-around.ts)
 }
 
 export interface Step extends Row {
@@ -73,12 +73,12 @@ export interface Report extends Row {
 export interface MoneyRow { key: "summary"; data: import("./money").MoneySummary; updated_at: string }
 
 /** Phase 7: bank transactions from Plaid, through the helper's Bank (worker/bank.ts). Pulled, never pushed.
-    Spending is negative. `category` and `note` are Nest's own and survive the bank editing a row. */
+    Spending is negative. `category` and `note` are Perch's own and survive the bank editing a row. */
 export interface Txn { id: string; item_id: string; account_id: string; date: string; month: string; amount: number; name: string; merchant: string; pending: boolean; hint: string; category?: string | null; note?: string | null; updated_at: string }
 /** The bank's last status and where the pull got to (key "status", "seq"). */
 export interface BankRow { key: string; data: unknown; updated_at: string }
 
-/** Phase 7: Nest's own budget, one table for all of it (synced like everything else):
+/** Phase 7: Perch's own budget, one table for all of it (synced like everything else):
     envelopes, monthly plans, bills, store rules, his own sorts, and prefs. */
 export type BudgetKind = "envelope" | "plan" | "bill" | "label" | "sort" | "mark" | "history" | "prefs";
 export interface BudgetRow {
@@ -91,7 +91,7 @@ export interface BudgetRow {
   // bill
   type?: "expense" | "income"; amount?: number; dueDay?: number; cadence?: string; dueMonth?: number | null; anchorDate?: string; categoryId?: string; variesBy?: number;
   // sort (his pick for one purchase; from "bird" when it came from Bird Budgeting's history)
-  txn?: string; from?: "bird" | "suggested"; // a plan: "suggested" when Nest wrote it at the start of the month
+  txn?: string; from?: "bird" | "suggested"; // a plan: "suggested" when Perch wrote it at the start of the month
   // mark (a bill paid by hand: no bank row to show it)
   billId?: string; date?: string;
   // history (Bird Budgeting's rows: [date, cents, envelope, short name])

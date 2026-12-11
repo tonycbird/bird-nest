@@ -1,8 +1,9 @@
-/* Talk to Nest, the words (Dec 10). What he said → what he means. Pure: no database, so it's easy to test.
+/* Talk to Perch, the words (Dec 10). What he said → what he means. Pure: no database, so it's easy to test.
    The phone does everyday things itself (src/lib/talk.ts); anything it doesn't know goes to Claude. */
 import { addDays } from "./time";
 import { dowOf } from "./week";
 import type { DayKind } from "./week";
+import { affordQ, type AffordQ } from "./afford";
 
 export type AskWhat = "next" | "today" | "tomorrow" | "leave" | "bills" | "free" | "meetings";
 /** A clock time he said: "8:30", "8pm", "noon". `ap` when he said it (or "tonight" did). */
@@ -21,6 +22,7 @@ export type Intent =
   | { k: "bill_amount"; bill: string; amount: number }
   | { k: "task"; text: string; sure: boolean }
   | { k: "dump"; text: string }
+  | { k: "afford"; q: AffordQ }
   | { k: "claude"; text: string };
 
 export interface Ctx { today: string; bills?: string[] }
@@ -153,6 +155,10 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   if (/^(thanks|thank you|thx|ty|ok|okay|k|cool|great|nice|perfect|awesome|got it|sounds good|appreciate it|good|done)( (nest|so much|man|buddy|again))?!*$/.test(plain)) return { k: "thanks" };
   if (/^(hi|hey|hello|yo|good (morning|afternoon|evening)|morning|evening)( (nest|there|buddy))?!*$/.test(plain)) return { k: "hello" };
 
+  // "Can we eat out tonight?" "Can we afford hockey tickets + an adventure?" (Dec 11): the budget answers.
+  const aq = affordQ(said);
+  if (aq) return { k: "afford", q: aq };
+
   // Steps on the quiet blocks, and workouts on gym days (both also in Settings).
   if (/\bsteps\b/.test(s) && !/\bstep (by|one)\b/.test(s)) {
     if (/\b(hide|no|drop|turn off|stop showing|don'?t (show|want|need)|without|remove|get rid of|lose|less)\b/.test(s)) return { k: "steps", on: false };
@@ -164,7 +170,7 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
     if (/\b(turn on|bring back|show|resume|enable|put back|on again|back on)\b|\bon$/.test(s)) return { k: "workouts", on: true };
   }
 
-  // Questions Nest can answer here.
+  // Questions Perch can answer here.
   if (q || words(plain) <= 2) { const a = ask(s, q, today); if (a) return a; }
 
   // Bills: "paid chase", "chase is paid", "T-Mobile is $92 this month".
@@ -261,22 +267,23 @@ const DAYW = (day: string, today: string) => (day === today ? "today" : day === 
 export const dayWord = DAYW;
 export const KIND_WORDS: Record<DayKind, string> = { off: "a day off", handyman: "a handyman day", work: "a work day", usual: "your usual day" };
 
-/** What Nest will do with it, shown under the box while he types (so nothing happens by surprise). */
+/** What Perch will do with it, shown under the box while he types (so nothing happens by surprise). */
 export function preview(i: Intent, today: string, labels: string[] = []): string {
   switch (i.k) {
     case "none": case "thanks": case "hello": return "";
-    case "help": return "Shows what Nest understands";
+    case "help": return "Shows what Perch understands";
     case "workouts": return i.on ? "Turns workouts on" : "Turns workouts off";
     case "steps": return i.on ? "Brings the steps back" : "Hides the steps";
     case "day": return `Makes ${DAYW(i.day, today)} ${KIND_WORDS[i.kind]}`;
     case "move": return `Moves ${i.what}${i.by != null ? ` ${Math.abs(i.by)} min ${i.by > 0 ? "later" : "earlier"}` : ""} · ${DAYW(i.day, today)}`;
     case "skip": return `Skips ${i.what} · ${DAYW(i.day, today)}`;
     case "weekly_off": return `No ${i.what} on ${WD[i.dow][0].toUpperCase() + WD[i.dow].slice(1)}s`;
-    case "ask": return "Nest answers right here";
+    case "ask": return "Perch answers right here";
     case "paid": return `Marks ${i.bill} paid`;
     case "bill_amount": return `Sets ${i.bill} to $${i.amount}`;
     case "task": return ["Adds a task", ...labels].join(" · ");
-    case "dump": return "A few things · Nest offers to sort them";
+    case "dump": return "A few things · Perch offers to sort them";
+    case "afford": return i.q.amount != null ? `Checks the budget · $${i.q.amount}` : "Checks the budget";
     case "claude": return "Goes to Claude";
   }
 }

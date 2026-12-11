@@ -108,7 +108,7 @@ export class Bank extends DurableObject<BankEnv> {
 
   async linkToken(pe: PlaidEnv, itemId?: string): Promise<{ link_token: string; prod_used: number }> {
     const prodUsed = Number(this.meta("prod_links") || 0);
-    const body: Record<string, unknown> = { client_name: "Bird Nest", language: "en", country_codes: ["US"], user: { client_user_id: "nest-owner" } };
+    const body: Record<string, unknown> = { client_name: "Perch", language: "en", country_codes: ["US"], user: { client_user_id: "nest-owner" } };
     if (this.env.PLAID_REDIRECT_URI) body.redirect_uri = this.env.PLAID_REDIRECT_URI;
     if (itemId) {
       // Update mode: sign in again on the same link. Doesn't count against the 10.

@@ -134,7 +134,7 @@ const STUB = () => {
   const q = await ios.newPage();
   await q.goto(URL0); await q.waitForTimeout(800);
   await q.click('[aria-label="Settings"]'); await q.waitForTimeout(300);
-  assert(await q.locator('text=Open Nest from your Home Screen to turn this on.').count() === 1, 'Safari tab: open from the Home Screen first');
+  assert(await q.locator('text=Open Perch from your Home Screen to turn this on.').count() === 1, 'Safari tab: open from the Home Screen first');
   await ios.close();
 
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));

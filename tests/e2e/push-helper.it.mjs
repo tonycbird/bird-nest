@@ -80,7 +80,7 @@ try {
     ok(m1.headers["content-encoding"] === "aes128gcm" && m1.headers.ttl && m1.headers.urgency === "high", "push headers");
     ok(checkVapid(m1.headers) === "ok", "VAPID signature checks out: " + checkVapid(m1.headers));
     const msg = decrypt(m1.body);
-    ok(msg.title === "Nest" && msg.body === "Buzzing works.", "test push decrypts (http_ece)");
+    ok(msg.title === "Perch" && msg.body === "Buzzing works.", "test push decrypts (http_ece)");
   }
 
   // scheduled push lands on time

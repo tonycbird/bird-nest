@@ -36,7 +36,7 @@ const FAKE_SR = () => {
   await p.clock.install({ time: new Date('2026-12-02T15:30:00Z') }); // Wed 7:30 AM Pacific
   await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);
   await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
-  await p.click('[aria-label="Talk to Nest"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
 
   // Talk on an iPhone: live words only, never "final". He taps Stop.
   await p.click('.flow button:has-text("Talk")'); await p.waitForTimeout(100);

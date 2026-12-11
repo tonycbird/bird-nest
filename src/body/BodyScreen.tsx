@@ -8,7 +8,7 @@ import { I, Icon, type IconName } from "../ui/Icon";
 
 const SECTIONS: [string, IconName, string][] = [["workout", "lift", "Workout"], ["stretch", "stretch", "Stretch"], ["meals", "meal", "Meals"], ["settings", "settings", "Setup"]];
 
-/* Where the frame should stop: above Nest's tab bar (it sits under the Body chips by itself). */
+/* Where the frame should stop: above Perch's tab bar (it sits under the Body chips by itself). */
 const slot = { top: 0, bottom: 0 };
 const slotSubs = new Set<() => void>();
 function setSlot(top: number, bottom: number) { if (slot.top !== top || slot.bottom !== bottom) { slot.top = top; slot.bottom = bottom; slotSubs.forEach((f) => f()); } }

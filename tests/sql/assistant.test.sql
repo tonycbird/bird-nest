@@ -56,7 +56,7 @@ begin
   assert (select count(*) from nest_private.outbox where key like 'double:%') = 1, 'one double-booking: ' ||
          (select string_agg(key, ', ') from nest_private.outbox where key like 'double:%');
   select * into o from nest_private.outbox where key = 'double:d1:d2:' || tm;
-  assert o.title = 'Double-booked tomorrow' and o.body = '9:00 AM Staff Chapel and 9:15 AM Budget review overlap. Open Nest to pick one.' and o.url = '/?open=answers',
+  assert o.title = 'Double-booked tomorrow' and o.body = '9:00 AM Staff Chapel and 9:15 AM Budget review overlap. Open Perch to pick one.' and o.url = '/?open=answers',
          'double text: ' || coalesce(o.body, 'none');
 end $$;
 

@@ -27,7 +27,7 @@ const SHOTS = process.env.SHOTS;
   assert((await idb(async ({ all }, d) => { const s = (await all('blocks')).find((x) => x.day === d && x.title === 'Study'); return (await all('steps')).filter((x) => x.block_id === s.id && !x.deleted_at).length; }, D)) === 0, 'Study comes without steps');
 
   // Open: hello, where the day is, a few things to tap. The keyboard is up.
-  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(600);
+  await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(600);
   assert(await p.locator('.talk-hello h2').innerText() === 'Evening, Anthony.', 'hello for the time of day');
   assert(/Home · Abby \+ baby is now, until 7:00/.test(await p.locator('.talk-hello p').innerText()), 'and where the day is');
   const chips = await p.locator('.talk-hello .chip').allInnerTexts();
@@ -58,8 +58,10 @@ const SHOTS = process.env.SHOTS;
   await talk('hide the steps');
   assert(await last() === "They're already quiet lines.", 'steps already off');
   await talk('Can you find time to call my dad this week?');
-  assert(/once Nest is signed in/.test(await last()), 'not signed in here: says Claude can answer once it is');
+  assert(/once Perch is signed in/.test(await last()), 'not signed in here: says Claude can answer once it is');
   assert(await p.locator('.talk-chips .chip >> text=Make it a task instead').count() === 1, 'and offers a task instead');
+  await talk('Can we eat out tonight?');
+  assert(/^I don't have your budget on this phone yet/.test(await last()), 'a budget question with no budget here says so');
   await talk('thanks');
   assert(['Anytime.', 'You got it.', 'Happy to help.'].includes(await last()), 'a warm word back');
   await shot('thread');
@@ -67,7 +69,7 @@ const SHOTS = process.env.SHOTS;
   assert(await p.locator('.sheet.talk').count() === 0, 'Escape closes Talk');
 
   // Quick add, as before: a task said first thing goes in, Talk steps aside, a toast says where.
-  await p.click('[aria-label="Talk to Nest"]'); await p.waitForTimeout(500);
+  await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(500);
   assert(await p.locator('.talk-hello').count() === 0, 'a thread from a minute ago picks up where it was (no hello)');
   await p.keyboard.type('Call Dave tomorrow'); await p.waitForTimeout(400);
   assert(await p.locator('.talk-hint').innerText() === 'Adds a task · Tomorrow', 'it will add a task for tomorrow');

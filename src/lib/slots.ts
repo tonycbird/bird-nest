@@ -194,7 +194,7 @@ export async function slideUnfinished(day: string, nowMin: number): Promise<numb
   } finally { sliding = false; }
 }
 
-/** The morning of a day he dumped things for ahead of time ("these are the tasks for Tuesday"): the first time Nest
+/** The morning of a day he dumped things for ahead of time ("these are the tasks for Tuesday"): the first time Perch
     opens that day, those things get their times too. Once a day; what doesn't fit stays on today's list. */
 export async function slotToday(day: string, nowMin: number): Promise<number> {
   const key = "nest:slotted:" + day;

@@ -208,6 +208,22 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
     await shot('nest-purchases');
     await ps.locator('.sheet-x').click(); await p.waitForTimeout(300);
 
+    // Talk answers budget questions from the same numbers (Dec 11)
+    if (theme === 'light') {
+      const lastNest = () => p.locator('.tb.nest .tb-x').last().innerText();
+      await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(500);
+      await p.fill('textarea.talk-in', 'Can we eat out tonight?'); await p.waitForTimeout(300);
+      assert(await p.locator('.talk-hint').innerText() === 'Checks the budget', 'Talk says it will check the budget');
+      await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+      assert(/Dining Out has \$246 left this month/.test(await lastNest()), 'eat out: the Dining Out envelope, same as Money: ' + await lastNest());
+      await p.fill('textarea.talk-in', 'Can we afford hockey tickets?'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+      assert(/^How much are the hockey tickets, all in\?/.test(await lastNest()), 'tickets with no price: asks how much');
+      await p.fill('textarea.talk-in', '$80'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+      assert(/free until payday|left this month/.test(await lastNest()), 'a price answers it: ' + await lastNest());
+      await shot('nest-talk-afford');
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    }
+
     // Settings → Bank: Joint Checking is the budget; the business account doesn't count
     if (theme === 'light') {
       await p.click('.tabs >> text=Today'); await p.waitForTimeout(300);

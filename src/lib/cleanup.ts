@@ -1,4 +1,4 @@
-/* One-time tidy-ups that run a few seconds after Nest opens. */
+/* One-time tidy-ups that run a few seconds after Perch opens. */
 import { db } from "./db";
 import * as H from "../head/store";
 import { CLOUD, supabase } from "./supabase";

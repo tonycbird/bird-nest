@@ -1,4 +1,4 @@
-/* Talk to Nest (Dec 10): the ＋ opens a conversation. Type or speak; Nest says what it will do while you type,
+/* Talk to Perch (Dec 10): the ＋ opens a conversation. Type or speak; Perch says what it will do while you type,
    does everyday things right away (with Undo), and passes the rest to Claude. A task said first thing still
    works like Quick add: it's added, the sheet closes, a toast says where it went. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -74,7 +74,7 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
     return () => { live = false; };
   }, [fresh]);
 
-  // What Nest will do, under the box while he types.
+  // What Perch will do, under the box while he types.
   useEffect(() => {
     const t = text.trim();
     if (!t) { setHint(""); return; }
@@ -114,9 +114,9 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
 
   return (
     <Layer><div className="scrim" onClick={closeTalk}>
-      <div className="sheet talk" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Talk to Nest">
+      <div className="sheet talk" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Talk to Perch">
         <div className="talk-top">
-          <span className="talk-name"><Icon n="nest" size={18} /> Nest</span>
+          <span className="talk-name"><Icon n="perch" size={18} /> Perch</span>
           <button className="talk-dump" onClick={() => { closeTalk(); openOverlay("dump"); }}><Icon n="layers" size={16} tone={false} /> Empty your head</button>
           <button className="sheet-x" aria-label="Close" onClick={closeTalk}><Icon n="close" size={18} tone={false} /></button>
         </div>
@@ -152,7 +152,7 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
         <div className="talk-foot">
           {(hint || dict.interim) && <div className="talk-hint">{dict.interim ? `Hearing · ${dict.interim}` : hint}</div>}
           <div className="talk-box">
-            <textarea ref={ta} className="talk-in" rows={1} value={text} aria-label="Say something to Nest" placeholder="Ask, tell, or add a task"
+            <textarea ref={ta} className="talk-in" rows={1} value={text} aria-label="Say something to Perch" placeholder="Ask, tell, or add a task"
               onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
             {dict.supported && (

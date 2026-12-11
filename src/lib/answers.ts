@@ -1,5 +1,5 @@
 /* Dec 10: the assistant answers for him. Yes / Maybe / No on an invite, or "this one" when two meetings overlap,
-   is one tap in Nest. The phone shows it right away (a No comes off the River), and sends it to Supabase a few
+   is one tap in Perch. The phone shows it right away (a No comes off the River), and sends it to Supabase a few
    seconds later (time for Undo). Claude's next calendar check sends it to Google (calendar_answers, 0007). */
 import { useSyncExternalStore } from "react";
 import { db, type CalEvent } from "./db";

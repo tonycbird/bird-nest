@@ -20,7 +20,7 @@ import { clearMulti, multi } from "./useHead";
 import { I, Icon, type IconName } from "../ui/Icon";
 import { groceryOn } from "../lib/focus";
 
-/* The Head tab: Clearhead inside Bird Nest. */
+/* The Head tab: Clearhead inside Perch. */
 
 function NavChips() {
   const { data } = useHeadData();

@@ -20,7 +20,7 @@ const SHOTS = process.env.SHOTS;
   assert(/7:40–8:00/.test(await p.locator('.now-kick').innerText()), 'with its time and what is left');
   assert(await p.locator('.nx', { hasText: 'Work' }).locator('.nx-l >> text=Next').count() === 1, 'Next: Work at 8:00');
   // A call lands in the drive by itself.
-  await p.click('[aria-label="Talk to Nest"]'); await p.keyboard.type('Call Dave back'); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
+  await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Dave back'); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
   assert(await p.locator('.now-fits', { hasText: 'On the drive' }).locator('text=Call Dave back').count() === 1, 'a call shows up on the drive');
   await shot('drive');
   await p.click('.now-fits [aria-label="Done: Call Dave back"]'); await p.waitForTimeout(500);

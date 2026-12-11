@@ -18,14 +18,14 @@ export default defineConfig({
       registerType: "prompt", // a new build waits for a calm moment (app in background, or a Reload tap): see src/lib/update.ts
       includeAssets: ["icons/*.png", "icons/*.svg"],
       manifest: {
-        name: "Bird Nest",
-        short_name: "Nest",
-        description: "Today, step by step.",
+        name: "Perch",
+        short_name: "Perch",
+        description: "Your day from up high.",
         start_url: "/",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#F4F5F8",
-        theme_color: "#F4F5F8",
+        background_color: "#FFFFFF",
+        theme_color: "#FFFFFF",
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },

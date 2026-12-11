@@ -99,7 +99,7 @@ export function BankCard() {
         {confirm && (
           <div className="card" style={{ marginTop: 10 }}>
             <p><strong>Link ICCU?</strong></p>
-            <p className="quiet" style={{ marginTop: 4 }}>Uses 1 of your {limit} free bank links ({used} used). Search for ICCU on the next screen and sign in there. Nest never sees your login.</p>
+            <p className="quiet" style={{ marginTop: 4 }}>Uses 1 of your {limit} free bank links ({used} used). Search for ICCU on the next screen and sign in there. Perch never sees your login.</p>
             <div className="sheet-actions">
               <button className="btn" onClick={() => setConfirm(false)}>Cancel</button>
               <button className="btn primary" onClick={() => void connect("production")}><I n="key" /> Continue</button>

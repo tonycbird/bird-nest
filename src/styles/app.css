@@ -462,3 +462,106 @@ button.kv.mtx{width:100%; background:none; border:0; border-bottom:1px solid var
 .talk-box .iconbtn.send{background:var(--accent); color:var(--on-accent);}
 .talk-box .iconbtn.send:disabled{background:var(--tint); color:var(--ink-4);}
 .talk-dump{margin-left:auto; margin-right:48px; border:0; background:var(--tint); color:var(--ink-2); border-radius:100px; padding:7px 12px; font-size:13.5px; font-weight:700; display:inline-flex; align-items:center; gap:5px;}
+
+/* ================= Perch · Crisp (Dec 11) =================
+   His pick: "Crisp" (bold type, ink and white, one strong blue), with a dark version at night.
+   Flat and outlined instead of soft shadows; corners 12–16px; titles in Space Grotesk. Layout and flow unchanged. */
+h1,h2,h3{font-weight:700; letter-spacing:-.025em;}
+.sentence{font-family:var(--display); font-weight:700; letter-spacing:-.03em;}
+.date,.lbl,.now-sub,.whole-t{font-family:var(--display); font-weight:700; letter-spacing:.09em;}
+.btn{border-radius:14px; font-weight:700;}
+.btn.primary,.btn.good{background:var(--ink); color:var(--bg);}
+.btn.sm{border-radius:12px;}
+.chip{border-radius:12px; box-shadow:none; border:1.5px solid var(--line); background:var(--surface);}
+.chip.on{background:var(--ink); color:var(--bg); border-color:var(--ink);} .chip.on .ii{color:var(--bg);}
+.field{border-radius:14px; border:1.5px solid var(--line);}
+.field:focus{border-color:var(--ink);}
+.card{border-radius:16px;}
+.gear,.iconbtn{border-radius:14px;}
+.toast{border-radius:14px; font-weight:600;}
+.toast button{color:var(--accent);}
+:root[data-theme="dark"] .toast button{color:#2F5BFF;}
+.menu{border-radius:16px;}
+.dk-c{border-radius:14px;}
+.dk-c.on{background:var(--ink); color:var(--bg); outline:none;}
+
+/* tab bar: flat, words only, a dot under where you are, and Talk in the middle */
+.tabs{border-radius:0; box-shadow:none; border-top:1.5px solid var(--line); background:color-mix(in srgb, var(--bg) 96%, transparent); padding-top:10px; align-items:center;}
+.tabs::before{height:28px;}
+.tab{font-family:var(--display); font-size:13px; font-weight:600; letter-spacing:.01em; color:var(--ink-3); gap:5px; min-height:44px; justify-content:center;}
+.tab > .i{display:none;}
+.tab::after{content:""; width:5px; height:5px; border-radius:50%; background:transparent;}
+.tab.on{color:var(--ink); font-weight:700;}
+.tab.on::after{background:var(--accent);}
+.tab .badge{top:-4px; left:calc(50% + 19px); border-radius:8px; background:var(--ink); color:var(--bg); box-shadow:0 0 0 2px var(--bg);} /* beside the word, never on it */
+.tab-add button.talk-pill{width:auto; height:46px; margin-top:0; padding:0 16px; border:0; border-radius:14px; background:var(--ink); color:var(--bg);
+  display:flex; align-items:center; gap:7px; box-shadow:none; font-family:var(--display); font-size:15px; font-weight:700; position:relative; box-sizing:border-box;}
+.tab-add button.talk-pill .i{display:block;}
+.talk-pill .add-dot{top:-4px; right:-4px; width:14px; height:14px; background:var(--accent); border:3px solid var(--bg);}
+
+/* Today: the date small, what's now big */
+.t-date{font-family:var(--display); font-size:15px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; line-height:1.2;}
+.t-date span{color:var(--ink);}
+.t-day{text-transform:inherit; letter-spacing:inherit; min-height:44px; display:inline-flex; align-items:center;}
+.t-head{margin:4px 0 20px;}
+.t-head .gear{border:1.5px solid var(--line); width:44px; height:44px; color:var(--ink);}
+.t-kind{border-radius:10px; font-family:var(--sans); text-transform:none;}
+.now{background:none; box-shadow:none; border-radius:0; padding:0; gap:12px; overflow:visible;}
+.now::before{display:none;}
+.now-kick{font-size:15px; font-weight:600; color:var(--ink-2); order:0;}
+.now-k{font-family:var(--display); color:var(--accent-ink); font-size:13px; letter-spacing:.1em;}
+.now-top{align-items:flex-start; gap:12px;}
+.now-top h2{font-family:var(--display); font-size:44px; line-height:1.04; font-weight:700; letter-spacing:-.04em;}
+.now-top h2.t-m{font-size:34px; line-height:1.08;} .now-top h2.t-s{font-size:27px; line-height:1.12; letter-spacing:-.03em;}
+.now-ic{width:44px; height:44px; border-radius:14px; margin-top:4px;} /* keeps the soft wash he picked Nov 24, Crisp corners */
+.now-more{border-radius:14px; background:none; border:1.5px solid var(--line); color:var(--ink); margin-top:4px;}
+.now-bar{height:4px; border-radius:2px; background:var(--tint); overflow:hidden;}
+.now-bar i{display:block; height:100%; border-radius:2px; background:var(--accent);}
+.now-p{font-size:15px; color:var(--ink-2);}
+.now-row{border-radius:12px;}
+.now-acts .go{border-radius:14px; background:var(--ink); color:var(--bg); font-family:var(--display); font-weight:700;}
+.now-acts .sec{border-radius:14px; background:none; border:1.5px solid var(--line); color:var(--ink);}
+.now-dump{border-radius:14px; background:none; border:1.5px solid var(--line);}
+.nx-list{margin-top:22px; gap:2px;}
+.nx{border-radius:12px; min-height:50px;}
+.nx-l{font-family:var(--display); font-weight:700;}
+.nx-t{font-family:var(--display); font-size:16px; font-weight:700; color:var(--ink);}
+.nx b{font-weight:600;}
+/* things that want him (bills, invites, a waiting dump, sync): a solid strip, never color alone */
+.nx.nx-strip{background:var(--strip); color:var(--on-strip); padding:0 12px; margin:4px 0; min-height:54px; border-radius:16px;}
+.nx.nx-strip .nx-l, .nx.nx-strip small, .nx.nx-strip > .i:last-child{color:var(--on-strip-2);}
+.nx.nx-strip .nx-ic, :root[data-theme="dark"] .nx.nx-strip .nx-ic{background:none; border:1.5px solid var(--on-strip-2); color:var(--on-strip);}
+.nx.nx-strip .nx-t{width:0;}
+.nx.nx-strip b{font-weight:700;}
+.whole{border-top:1.5px solid var(--line);}
+.whole-day{border-radius:12px; background:none; border:1.5px solid var(--line); color:var(--ink);}
+
+/* the whole day */
+.tl::before{border-left:2px solid var(--line);}
+.tp{border-radius:14px; box-shadow:0 0 0 4px var(--bg);}
+.bc{border-radius:14px;}
+.tr-time{font-family:var(--display); font-weight:600;}
+
+/* sheets */
+.sheet{border-radius:24px 24px 0 0;}
+.sheet-x{border-radius:12px; background:none; border:1.5px solid var(--line); color:var(--ink);}
+.sheet h2{font-family:var(--display); font-weight:700;}
+.bill-r .btn{border-radius:12px;}
+
+/* Talk, Crisp */
+.talk-name{font-family:var(--display); color:var(--ink); letter-spacing:.1em;}
+.talk-dump{border-radius:12px; background:none; border:1.5px solid var(--line); color:var(--ink);}
+.talk-hello h2{font-family:var(--display); font-size:34px; letter-spacing:-.03em;}
+.tb.me .tb-x{background:var(--ink); color:var(--bg); border-radius:16px 16px 4px 16px;}
+.tb.nest .tb-x{background:var(--surface-2); box-shadow:none; border-radius:16px 16px 16px 4px;}
+.tb-from{font-family:var(--display); letter-spacing:.06em; text-transform:uppercase; color:var(--accent-ink);}
+.talk-chips .chip{border-radius:12px; background:none;}
+.talk-chips .chip:first-child:not(:only-child){background:var(--ink); color:var(--bg); border-color:var(--ink);}
+.talk-foot{border-top:1.5px solid var(--line);}
+.talk-hint{color:var(--accent-ink);}
+.talk-in{border-radius:14px; border:1.5px solid var(--rail);}
+.talk-in:focus{border-color:var(--ink);}
+.talk-box .iconbtn{border-radius:14px; background:none; border:1.5px solid var(--line); color:var(--ink);}
+.talk-box .iconbtn.on{background:var(--ink); color:var(--bg); border-color:var(--ink);}
+.talk-box .iconbtn.send{background:var(--ink); color:var(--bg); border-color:var(--ink);}
+.talk-box .iconbtn.send:disabled{background:none; color:var(--ink-4); border-color:var(--line);}

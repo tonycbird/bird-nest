@@ -1,6 +1,6 @@
 import { ICONS, type IconName } from "./icons";
 
-/* Old emoji (in saved blocks, Claude's plans, area icons, toasts) map to Nest icons. */
+/* Old emoji (in saved blocks, Claude's plans, area icons, toasts) map to Perch icons. */
 export const EMOJI: Record<string, IconName> = {
   "✓": "tick", "✔": "tick", "✅": "check", "☑": "select", "☐": "select", "✕": "close", "✖": "close",
   "→": "arrow", "➤": "arrow", "↪": "arrow", "⤼": "skip", "↻": "refresh", "🔁": "swap", "⇄": "swap", "↺": "undo",
@@ -23,12 +23,12 @@ export const EMOJI: Record<string, IconName> = {
 /* Typographic marks stay as text inside sentences. */
 const KEEP_INLINE = new Set(["•", "…", "→", "‹", "›", "＋"]);
 const KEYS = Object.keys(EMOJI).filter((k) => !KEEP_INLINE.has(k)).sort((a, b) => b.length - a.length);
-/* Any other emoji (💧, 💳…) has no Nest icon: it's decoration, so it goes (with the space after it).
+/* Any other emoji (💧, 💳…) has no Perch icon: it's decoration, so it goes (with the space after it).
    ©, ® and ™ are "pictographic" too but they're words, so they stay. */
 const OTHER = "(?![©®™])\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Pictographic}|[\\u{1F3FB}-\\u{1F3FF}])*";
 const RE = new RegExp("(" + KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\uFE0F?|" + OTHER + " ?", "gu");
 
-/** The Nest icon name for a stored icon value: an icon name already, an old emoji, or a fallback. */
+/** The Perch icon name for a stored icon value: an icon name already, an old emoji, or a fallback. */
 export function iconName(v: string | null | undefined, fallback: IconName = "dot"): IconName {
   if (!v) return fallback;
   const s = v.replace(/\uFE0F/g, "").trim();
@@ -52,7 +52,7 @@ export function splitGlyphs(s: string): string[] | null {
   return out;
 }
 
-/** Notes are drawn as HTML: swap emoji in the text (never inside tags) for Nest icons. */
+/** Notes are drawn as HTML: swap emoji in the text (never inside tags) for Perch icons. */
 export function glyphHtml(html: string, svg: (n: IconName) => string): string {
   return html.replace(/(^|>)([^<]+)/g, (_m, gt: string, text: string) => {
     const parts = splitGlyphs(text);

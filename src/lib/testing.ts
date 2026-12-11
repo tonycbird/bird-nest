@@ -4,7 +4,7 @@ import { appNav, nav } from "../head/useHead";
 import { fitFrameFacts, fitState } from "../body/host";
 import { getMode } from "./theme";
 
-/* Testing mode. While it's on, Nest keeps a short trail of taps and any errors it catches,
+/* Testing mode. While it's on, Perch keeps a short trail of taps and any errors it catches,
    so a report says exactly where things went wrong without Anthony having to explain. */
 
 let on = false;

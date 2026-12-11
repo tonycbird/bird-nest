@@ -128,7 +128,7 @@ export class Notifier extends DurableObject<Env> {
       if (!v || !s.sub) return { status: 503, body: { error: "not ready" } };
       let ok = false, status = 0, why = "";
       try {
-        const r = await sendPush(s.sub, { title: "Nest", body: "Buzzing works.", tag: "test" }, v, 60);
+        const r = await sendPush(s.sub, { title: "Perch", body: "Buzzing works.", tag: "test" }, v, 60);
         ok = r.ok; status = r.status;
         if (!ok) why = await whyNot(r);
         if (status === 404 || status === 410) s.sub = null;

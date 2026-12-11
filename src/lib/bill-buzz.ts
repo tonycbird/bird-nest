@@ -20,8 +20,8 @@ export function billBuzzes(bills: DueBill[], now: number, day: string): Buzz[] {
   for (const b of bills) {
     if (b.paid || b.date < day) continue;
     const money = fmtMoney(b.amount, true);
-    const pre = { id: `bill:${b.id}:${b.date}:pre`, at: at(minus(b.date, 2), "12:00"), title: `${b.name} · ${money} due ${WD[dow(b.date)]}`, body: "Nest marks it paid when the bank shows it.", tag: "bill", url: "/?open=bills", ttl: 3600 };
-    const due = { id: `bill:${b.id}:${b.date}:day`, at: at(b.date, "08:00"), title: `${b.name} · ${money} due today`, body: "Already paid? Nest will see it in the bank.", tag: "bill", url: "/?open=bills", ttl: 3600 };
+    const pre = { id: `bill:${b.id}:${b.date}:pre`, at: at(minus(b.date, 2), "12:00"), title: `${b.name} · ${money} due ${WD[dow(b.date)]}`, body: "Perch marks it paid when the bank shows it.", tag: "bill", url: "/?open=bills", ttl: 3600 };
+    const due = { id: `bill:${b.id}:${b.date}:day`, at: at(b.date, "08:00"), title: `${b.name} · ${money} due today`, body: "Already paid? Perch will see it in the bank.", tag: "bill", url: "/?open=bills", ttl: 3600 };
     for (const x of [pre, due]) if (x.at > now + 60_000) out.push(x);
   }
   return out.slice(0, 12);

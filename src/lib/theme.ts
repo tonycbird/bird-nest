@@ -1,11 +1,11 @@
-/* Follow the sun: Mist (light) from sunrise to sunset, Dusk (dark) the rest of the day.
+/* Follow the sun: Crisp (light) from sunrise to sunset, Crisp dark the rest of the day.
    Sun times are worked out on the phone for Coeur d'Alene, so there's nothing to fetch. */
 
 export type ThemeMode = "auto" | "light" | "dark";
 const MODE_KEY = "nest:theme-mode";
 const NOW_KEY = "nest:theme-now";
 const LAT = 47.6777, LON = -116.7805;
-const BG = { light: "#F4F5F8", dark: "#1B1E26" };
+const BG = { light: "#FFFFFF", dark: "#0B0C0F" };
 
 const rad = Math.PI / 180;
 /** Sunrise and sunset (ms since epoch) for the calendar day that contains `d` (sunrise equation). */

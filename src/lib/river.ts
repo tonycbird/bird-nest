@@ -6,7 +6,7 @@ import { addDays } from "./time";
 
 export type Undo = () => Promise<void>;
 
-/* Icons are Nest icon names (src/ui/icons.ts). Older blocks may still hold an emoji; the UI maps those. */
+/* Icons are Perch icon names (src/ui/icons.ts). Older blocks may still hold an emoji; the UI maps those. */
 export const KIND_ICON: Record<Kind, string> = { body: "lift", head: "head", life: "home", money: "coin" };
 export const MAX_STEPS = 7;
 

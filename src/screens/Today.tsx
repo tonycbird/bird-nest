@@ -84,7 +84,7 @@ export default function Today(props: Props) {
   useEffect(() => { if (billSig) void outside(() => placeBillBlocks(todayKey)); }, [billSig, todayKey]);
   useEffect(() => { if (!focus.money) void outside(() => hideBillBlocks(todayKey)); }, [focus.money, todayKey]);
 
-  // A task Nest gave a time that ran over (not done) moves to the next open time in the same stretch.
+  // A task Perch gave a time that ran over (not done) moves to the next open time in the same stretch.
   useEffect(() => { void outside(() => slideUnfinished(todayKey, nowMin)); }, [todayKey, nowMin]);
 
   const list = blocks ?? [];
@@ -187,7 +187,7 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
         <div className="now-kick">{kick}</div>
         <div className="now-top">
           <span className="now-ic"><Icon n={resting ? "sleep" : "compass"} size={26} /></span>
-          <h2>{title}</h2>
+          <h2 className={titleSize(title)}>{title}</h2>
         </div>
         {m.over && tmr && <p className="now-p">Tomorrow starts {shortTime(tmr.start)} with {tmr.title}.</p>}
         {!resting && taskRows}
@@ -211,10 +211,11 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
     <section className="now" style={k(look.color)} aria-label="Now">
       <div className="now-kick"><span className="now-k">Now</span>{shortTime(b.start)}{b.end ? `–${shortTime(b.end)}` : ""} · {dur(left)} left</div>
       <div className="now-top">
-        <span className="now-ic"><Icon n={look.icon} size={26} /></span>
-        <h2>{b.title}</h2>
+        <span className="now-ic"><Icon n={look.icon} size={22} /></span>
+        <h2 className={titleSize(b.title)}>{b.title}</h2>
         <button className="now-more" aria-label={`More for ${b.title}`} onClick={() => props.onMenu(b)}><Icon n="more" size={20} tone={false} /></button>
       </div>
+      {b.end && <div className="now-bar" aria-hidden="true"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, (nowMin - startMin(b)) / Math.max(1, endOf(b) - startMin(b)))) * 100)}%` }} /></div>}
       {n > 0 && (
         <ol className="now-steps">
           {shown.map((st) => (
@@ -229,7 +230,7 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
         </ol>
       )}
       {taskRows}
-      {isMorning && <button className="now-dump" onClick={() => openOverlay("dump")}><Icon n="head" size={18} tone={false} /><span><b>Empty your head</b><small>Talk it out. Nest gives each thing its time.</small></span><Icon n="chevR" size={16} tone={false} /></button>}
+      {isMorning && <button className="now-dump" onClick={() => openOverlay("dump")}><Icon n="head" size={18} tone={false} /><span><b>Empty your head</b><small>Talk it out. Perch gives each thing its time.</small></span><Icon n="chevR" size={16} tone={false} /></button>}
       {isTask && <div className="now-acts"><button className="go" onClick={() => void finish()}><Icon n="tick" size={16} tone={false} />Done</button></div>}
       {(isShutdown || n > 1) && (
         <div className="now-acts">
@@ -242,6 +243,9 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
     </section>
   );
 }
+
+/** The Now title is big; a long one steps down so it stays to two lines on a phone. */
+const titleSize = (t: string) => (t.length > 30 ? "t-s" : t.length > 16 ? "t-m" : undefined);
 
 function NextLine({ label, b, nowMin, onTap }: { label: string; b: RiverBlock; nowMin: number; onTap: () => void }) {
   const look = blockLook(b);
@@ -264,7 +268,7 @@ function DumpLine() {
   if (!t) return null;
   const words = t.split(/\s+/).length;
   return (
-    <button className="nx" style={k("var(--c-head)")} onClick={() => openOverlay("dump")} aria-label="Your dump is waiting. Open it">
+    <button className="nx nx-strip" style={k("var(--c-head)")} onClick={() => openOverlay("dump")} aria-label="Your dump is waiting. Open it">
       <span className="nx-l">Dump</span><span className="nx-t" />
       <span className="nx-ic"><Icon n="head" size={16} /></span>
       <b>Waiting to be put away</b><small>{words} words</small><Icon n="chevR" size={16} tone={false} />
@@ -272,7 +276,7 @@ function DumpLine() {
   );
 }
 
-/** When Nest can't sync, his calendar and Claude's tasks stop coming in. Say so, once it has tried (Dec 2). */
+/** When Perch can't sync, his calendar and Claude's tasks stop coming in. Say so, once it has tried (Dec 2). */
 const SYNC_STALE_H = 6;
 function SyncLine({ onSettings }: { onSettings: () => void }) {
   const c = cloud.use();
@@ -285,7 +289,7 @@ function SyncLine({ onSettings }: { onSettings: () => void }) {
   const when = d ? (ageH < 20 ? "" : d.toLocaleDateString("en-US", { weekday: "short" }) + " ") + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "") : "";
   const text = out ? "Not syncing" : when ? `Synced ${when}` : "Not synced yet";
   return (
-    <button className="nx nsync" style={k("var(--warn)")} onClick={() => { if (out) onSettings(); else { void syncNow().then(() => bump((n) => n + 1)); } }}
+    <button className="nx nx-strip nsync" style={k("var(--warn)")} onClick={() => { if (out) onSettings(); else { void syncNow().then(() => bump((n) => n + 1)); } }}
       aria-label={`${text}${out ? ": signed out. Open Settings to sign in" : ". Try again"}`}>
       <span className="nx-l">Sync</span><span className="nx-t" />
       <span className="nx-ic"><Icon n="sync" size={16} /></span>

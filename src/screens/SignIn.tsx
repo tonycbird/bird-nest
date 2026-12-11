@@ -34,8 +34,8 @@ export default function SignIn({ compact, onDone }: { compact?: boolean; onDone?
 
   return (
     <form className="stack" style={{ marginTop: compact ? 0 : "18vh" }} onSubmit={(ev) => { ev.preventDefault(); void go(); }}>
-      {!compact && <div className="date">Bird Nest</div>}
-      {compact ? <p><strong>{mode === "new" ? "Make your Nest account" : "Sign in"}</strong></p>
+      {!compact && <div className="date">Perch</div>}
+      {compact ? <p><strong>{mode === "new" ? "Make your Perch account" : "Sign in"}</strong></p>
         : <h1 className="sentence">Welcome home.</h1>}
       <input className="field" type="email" inputMode="email" autoComplete="username" placeholder="Email"
         value={email} onChange={(e) => setEmail(e.target.value)} />

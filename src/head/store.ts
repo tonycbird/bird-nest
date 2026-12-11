@@ -339,7 +339,7 @@ export async function purgeTrashItem(entry: TrashEntry): Promise<void> {
   await db.trash.delete(entry.id);
 }
 
-/** Titles that start with an emoji (Claude's old mail tasks: "⚡ Pay Avista bill") lose it. Nest draws its own icons.
+/** Titles that start with an emoji (Claude's old mail tasks: "⚡ Pay Avista bill") lose it. Perch draws its own icons.
     Open tasks only; runs at start-up and does nothing once they're clean. */
 export async function tidyTitles(): Promise<number> {
   const lead = /^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s]+/u;
@@ -535,7 +535,7 @@ export async function importClearhead(b: ClearheadBackup): Promise<{ areas: numb
   return { areas: (b.areas || []).length, projects: (b.projects || []).length, tasks: (b.tasks || []).length, templates: (b.templates || []).length };
 }
 
-/** Counts in Bird Nest after an import, to compare with the file. */
+/** Counts in Perch after an import, to compare with the file. */
 export async function headCounts(): Promise<{ areas: number; projects: number; tasks: number; open: number; done: number; templates: number }> {
   const tasks = await db.tasks.toArray();
   return {

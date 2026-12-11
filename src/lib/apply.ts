@@ -31,7 +31,7 @@ async function areaIdByName(name: string | null): Promise<string | null> {
   return a?.id ?? null;
 }
 
-/* Claude sometimes leads a title with an emoji ("⚡ Pay Avista bill"); Nest draws its own icons. */
+/* Claude sometimes leads a title with an emoji ("⚡ Pay Avista bill"); Perch draws its own icons. */
 const plainTitle = (t: string | null) => t && t.replace(/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s]+/u, "").trim() || t;
 async function makeTask(x: Json): Promise<Task | null> {
   const title = plainTitle(str(x.title));
@@ -149,7 +149,7 @@ export async function applyLocal(p: Proposal): Promise<Undo> {
       return async () => { await softDelete(id); };
     }
   }
-  throw new Error("Nest doesn't know how to do “" + p.kind + "” yet");
+  throw new Error("Perch doesn't know how to do “" + p.kind + "” yet");
 }
 
 /** ✓: do it here (or leave it for Claude's applier when it needs Google), then record the decision. */

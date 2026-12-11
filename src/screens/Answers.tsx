@@ -41,7 +41,7 @@ export function AnswersLine({ today, nowMin }: { today: string; nowMin: number }
   return (
     <>
       {(n > 0 || d > 0) && (
-        <button className="nx" style={k("var(--c-cal)")} onClick={() => openAnswers()} aria-label={`${text}. Open`}>
+        <button className="nx nx-strip" style={k("var(--c-cal)")} onClick={() => openAnswers()} aria-label={`${text}. Open`}>
           <span className="nx-l">Answer</span><span className="nx-t" />
           <span className="nx-ic"><Icon n="calendar" size={16} /></span>
           <b>{text}</b><Icon n="chevR" size={16} tone={false} />

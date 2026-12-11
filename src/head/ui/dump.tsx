@@ -21,8 +21,8 @@ import { moveSlot, slotTasks, WAITS, type Slotted } from "../../lib/slots";
 import { endOf } from "../../lib/coach";
 import { groceryOn } from "../../lib/focus";
 
-/* Brain dump: get everything out of your head in one place, then let Nest separate it.
-   1) Write or talk, run-on is fine.  2) Nest splits it into things and sorts each one:
+/* Brain dump: get everything out of your head in one place, then let Perch separate it.
+   1) Write or talk, run-on is fine.  2) Perch splits it into things and sorts each one:
    today, a date, no date yet, shopping, someday, or just a thought.  3) Fix anything, put it all away.
    4) (＋ → Dump, Nov 19) Today's things get a time: work things their own slots inside Work, around meetings;
       calls wait for the drive, home things for free time. "Your day" shows it; move any with a tap. */
@@ -160,7 +160,7 @@ type Dump = ReturnType<typeof useDump>;
 function WriteStep({ d, bare }: { d: Dump; bare?: boolean }) {
   return (
     <>
-      {!bare && <><h2>Empty your head</h2><p className="lede">Type or talk, run-on is fine. Nest sorts it.</p></>}
+      {!bare && <><h2>Empty your head</h2><p className="lede">Type or talk, run-on is fine. Perch sorts it.</p></>}
       <textarea className="dump" autoFocus aria-label="Brain dump" value={d.text} onChange={(e) => d.setText(e.target.value)}
         placeholder={"for the smith job pick up trim tomorrow then install it thursday, call dave about the quote because he wasn't sure on paint, out of milk and diapers, greek reading due friday…"} />
       {d.dict.interim && <p className="quiet" style={{ marginTop: 6 }}>{d.dict.interim}…</p>}

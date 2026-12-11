@@ -154,3 +154,8 @@
 | 2026-12-10 | Talk answers buzz, but 9 PM–5 AM wait for 5 AM | Same quiet hours as the rest of Nest. |
 | 2026-12-10 | Bill reminders stay on while Money waits | Missing a bill costs money; they only read the budget, nothing to manage. |
 | 2026-12-10 | Lighter days: only what's real on Today | His pick. Workouts off; Morning, Study, Shutdown, Wind down as quiet lines. Both come back from Settings or Talk. |
+| 2026-12-11 | The app is Perch; the web address stays bird-nest… | A new address would be a new app on the iPhone with empty storage. The name and icon change on the home screen only if he adds it again. |
+| 2026-12-11 | Crisp by day, Crisp dark at night | His picks (Crisp, and "can Crisp have a dark mode?"). Following the sun stays. |
+| 2026-12-11 | Things that want him are solid strips, not colors | Red-green color blind: a strip with words reads the same to everyone. |
+| 2026-12-11 | Budget answers use the envelope first, then this paycheck after its bills | "Can we eat out?" is about Dining Out; "can we afford tickets?" may need the paycheck. Both numbers, in words. |
+| 2026-12-11 | Budget answers are read only and say when the bank copy is old | A confident "yes" on stale numbers would be worse than none. |

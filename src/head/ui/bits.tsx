@@ -4,7 +4,7 @@ import type { Area, HeadData, Project, Task } from "../types";
 import { multi, openTask, toggleMulti } from "../useHead";
 import { I, Icon } from "../../ui/Icon";
 
-/* Clearhead used Lucide icon names. Bird Nest shows them as emoji (no icon font to load offline). */
+/* Clearhead used Lucide icon names. Perch shows them as emoji (no icon font to load offline). */
 const EMOJI: Record<string, string> = {
   hammer: "🔨", briefcase: "💼", "book-open": "📖", church: "⛪", lightbulb: "💡", house: "🏠", "shopping-cart": "🛒",
   heart: "❤️", baby: "👶", sprout: "🌱", code: "💻", package: "📦", car: "🚗", dumbbell: "🏋", "piggy-bank": "🐷",

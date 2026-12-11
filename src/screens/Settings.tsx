@@ -81,7 +81,7 @@ export default function Settings(props: { email: string; online: boolean }) {
   return (
     <>
       <header className="top">
-        <div><div className="date">Settings</div><h1 className="sentence">Nest</h1></div>
+        <div><div className="date">Settings</div><h1 className="sentence">Perch</h1></div>
         <button className="gear" aria-label="Back to Today" onClick={() => goTab("today")}><Icon n="close" size={20} tone={false} /></button>
       </header>
 
@@ -176,7 +176,7 @@ function since(iso: string): string {
   return m < 1 ? "Just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 }
 
-/** ☁ Claude: sign in once so Claude can read the plan and send suggestions. Nest works the same without it. */
+/** ☁ Claude: sign in once so Claude can read the plan and send suggestions. Perch works the same without it. */
 function CloudCard() {
   const c = cloud.use();
   const toast = useToast();
@@ -196,7 +196,7 @@ function CloudCard() {
           {c.error && <div className="kv"><span>Problem</span><span className="muted" style={{ color: "var(--warn-ink)" }}>{c.error}</span></div>}
         </>}
       </div>
-      {!c.signedIn && !connecting && <p className="quiet" style={{ marginTop: 8 }}>Sign in once so Claude can plan your mornings. Nest works the same without it.</p>}
+      {!c.signedIn && !connecting && <p className="quiet" style={{ marginTop: 8 }}>Sign in once so Claude can plan your mornings. Perch works the same without it.</p>}
       <div className="stack" style={{ marginTop: 10 }}>
         {!c.signedIn && !connecting && <button className="btn primary" onClick={() => setConnecting(true)}><I n="sync" /> Connect Claude</button>}
         {!c.signedIn && connecting && <div className="card"><SignIn compact onDone={() => { setConnecting(false); toast("☁ Connected"); }} /></div>}

@@ -43,7 +43,7 @@ begin
   select count(*) into n from nest_private.outbox where user_id = '11111111-1111-1111-1111-111111111111';
   assert n = 1, 'only the new invite buzzes, got ' || n;
   assert (select title from nest_private.outbox where key like 'cal:new:new1:%') = 'New meeting tomorrow', 'title';
-  assert (select body from nest_private.outbox where key like 'cal:new:new1:%') = '7:30–8:30 PM · Security team huddle. Not answered yet. It lands on study; Nest will move study if there''s room.',
+  assert (select body from nest_private.outbox where key like 'cal:new:new1:%') = '7:30–8:30 PM · Security team huddle. Not answered yet. It lands on study; Perch will move study if there''s room.',
          'body: ' || (select body from nest_private.outbox where key like 'cal:new:new1:%');
   assert (select rsvp from public.calendar_cache where google_id = 'new1') = 'needsAction', 'rsvp kept';
 

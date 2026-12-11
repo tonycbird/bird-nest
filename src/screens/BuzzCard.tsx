@@ -15,7 +15,7 @@ const LINK_WHY: Partial<Record<LinkResult, string>> = {
   failed: "Couldn't link it yet. Try again in a minute.",
 };
 const WHY: Partial<Record<TurnOnResult, string>> = {
-  denied: "Notifications are off for Nest. Turn them on in iPhone Settings → Notifications → Nest.",
+  denied: "Notifications are off for this app. Turn them on in iPhone Settings → Notifications.",
   offline: "No connection. Try again with signal.",
   failed: "Couldn't turn it on. Try again in a minute.",
 };
@@ -46,7 +46,7 @@ export function BuzzCard() {
     <>
       <div className="lbl">Buzz</div>
       <div className="card">
-        {support === "install" && <p className="quiet">Open Nest from your Home Screen to turn this on.</p>}
+        {support === "install" && <p className="quiet">Open Perch from your Home Screen to turn this on.</p>}
         {support === "browser" && <p className="quiet">This browser can't buzz.</p>}
         {support === "ok" && !p.on && <>
           <p className="quiet" style={{ marginBottom: 10 }}>Your day brief, meeting changes, rest timer and shutdown, even when your phone is locked.</p>

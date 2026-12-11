@@ -3,7 +3,7 @@ import { ICONS, type IconName } from "./icons";
 import { glyphHtml, splitGlyphs } from "./glyphs";
 export { iconName, EMOJI } from "./glyphs";
 
-/* Nest icons: drawn for this app, one stroke weight, one soft tone fill. They take the text color. */
+/* Perch icons: drawn for this app, one stroke weight, one soft tone fill. They take the text color. */
 
 export type { IconName };
 
@@ -24,7 +24,7 @@ export function I(props: { n: IconName | string; tone?: boolean }) {
   return <Icon n={props.n} size="1.2em" tone={props.tone} className="ii" />;
 }
 
-/** Text with emoji in it, drawn with Nest icons instead. */
+/** Text with emoji in it, drawn with Perch icons instead. */
 export function iconText(s: string | null | undefined): ReactNode {
   if (!s) return s;
   const parts = splitGlyphs(s);
@@ -38,5 +38,5 @@ export function iconSvg(n: IconName | string): string {
   return `<svg class="i ii" width="1.2em" height="1.2em" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d.t ? `<g fill="currentColor" opacity=".28" stroke="none">${d.t}</g>` : ""}<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d.l}</g></svg>`;
 }
 
-/** Task notes as HTML, with Nest icons for any emoji in them. */
+/** Task notes as HTML, with Perch icons for any emoji in them. */
 export const notesHtml = (html: string) => glyphHtml(html, iconSvg);
