@@ -8,6 +8,7 @@ import { DurableObject } from "cloudflare:workers";
 import { b64uEncode, pushHostOk, sendPush, vapidPairOk, whyNot, type PushSub, type Vapid } from "./webpush";
 import { bankCron, bankFetch, sessionUser, type BankEnv } from "./bank";
 import { Courier, courierCron, linkInSupabase } from "./courier";
+import { runSort, sortInput, SORT_CAP, type Ai } from "./sort";
 export { Bank } from "./bank";
 export { Courier } from "./courier";
 
@@ -16,6 +17,8 @@ export interface Env extends BankEnv {
   NOTIFIER: DurableObjectNamespace<Notifier>;
   KEYS: DurableObjectNamespace<Keys>;
   COURIER: DurableObjectNamespace<Courier>;
+  /** Workers AI (Brain dump sorting). Missing in local tests: the phone then sorts by itself. */
+  AI?: Ai;
   VAPID_SUBJECT?: string;
   PUSH_DEV?: string; // "1" only in local tests: allows a localhost push address
 }
@@ -44,6 +47,14 @@ export class Keys extends DurableObject<Env> {
       await this.ctx.storage.put("vapid", k);
     });
     return k!;
+  }
+  /** A daily counter per name (Brain dump's AI cap). False, and nothing counted, once any of them is full. */
+  async tick(names: string[], maxes: number[], day: string): Promise<boolean> {
+    const had = await Promise.all(names.map((k) => this.ctx.storage.get<{ day: string; n: number }>("tick:" + k)));
+    const n = had.map((c) => (c && c.day === day ? c.n : 0));
+    if (n.some((x, i) => x >= maxes[i])) return false;
+    await Promise.all(names.map((k, i) => this.ctx.storage.put("tick:" + k, { day, n: n[i] + 1 })));
+    return true;
   }
 }
 let cachedKeys: Vapid | null = null;
@@ -203,12 +214,37 @@ const BANK_CRON = "23 */3 * * *";
 const DEVICE = /^[A-Za-z0-9_-]{16,64}$/;
 const KEY = /^[A-Za-z0-9_-]{32,64}$/;
 
+/** Brain dump → things, by Workers AI (worker/sort.ts). Signed in only; capped per day. */
+async function sortFetch(req: Request, env: Env): Promise<Response> {
+  if (req.method !== "POST") return json({ ok: false, why: "POST_ONLY" }, 405);
+  if (!env.AI) return json({ ok: false, why: "NO_AI" }, 503);
+  const uid = await sessionUser(req, env);
+  if (!uid) return json({ ok: false, why: "SIGN_IN" }, 401);
+  const raw = await req.text();
+  if (raw.length > 20_000) return json({ ok: false, why: "TOO_BIG" }, 413);
+  let body: Record<string, unknown>;
+  try { body = JSON.parse(raw) as Record<string, unknown>; } catch { return json({ ok: false, why: "BAD_JSON" }, 400); }
+  const input = sortInput(body);
+  if (typeof input === "string") return json({ ok: false, why: input }, 400);
+  const day = new Date().toISOString().slice(0, 10);
+  const keys = env.KEYS.get(env.KEYS.idFromName("vapid"));
+  if (!(await keys.tick(["sort:" + uid, "sort:all"], [SORT_CAP.each, SORT_CAP.all], day))) return json({ ok: false, why: "CAP" }, 429);
+  try {
+    const r = await runSort(env.AI, input);
+    if (!r) return json({ ok: false, why: "NO_ANSWER" }, 502);
+    return json({ ok: true, ...r });
+  } catch (e) {
+    return json({ ok: false, why: "AI_ERROR", message: String((e as Error)?.message ?? e).slice(0, 120) }, 502);
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     const bank = url.pathname.match(/^\/api\/bank\/([a-z]+)$/);
     if (bank) return bankFetch(req, env, bank[1]);
+    if (url.pathname === "/api/sort") return sortFetch(req, env);
     if (url.pathname === "/api/push/key") {
       const v = await vapidFor(env).catch(() => null);
       // pair: a check that the helper can sign with the key it hands out.

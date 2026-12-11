@@ -502,6 +502,7 @@ h1,h2,h3{font-weight:700; letter-spacing:-.025em;}
 /* Today: the date small, what's now big */
 .t-date{font-family:var(--display); font-size:15px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; line-height:1.2;}
 .t-date span{color:var(--ink);}
+.t-day > span{margin-left:.4em;} /* flex drops the space after the weekday */
 .t-day{text-transform:inherit; letter-spacing:inherit; min-height:44px; display:inline-flex; align-items:center;}
 .t-head{margin:4px 0 20px;}
 .t-head .gear{border:1.5px solid var(--line); width:44px; height:44px; color:var(--ink);}

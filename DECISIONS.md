@@ -159,3 +159,7 @@
 | 2026-12-11 | Things that want him are solid strips, not colors | Red-green color blind: a strip with words reads the same to everyone. |
 | 2026-12-11 | Budget answers use the envelope first, then this paycheck after its bills | "Can we eat out?" is about Dining Out; "can we afford tickets?" may need the paycheck. Both numbers, in words. |
 | 2026-12-11 | Budget answers are read only and say when the bank copy is old | A confident "yes" on stale numbers would be worse than none. |
+| 2026-12-11 | Brain dump: AI first (Cloudflare Workers AI), the phone's sorter underneath | His pick, for a dump that "separates it into tasks" every time. Workers AI is part of his Cloudflare account (no key, free tier), doesn't keep or train on the text; offline or any failure, the phone sorts it. |
+| 2026-12-11 | The AI's answer must be in his words | A thing he didn't say is dropped; an answer that's mostly made up or leaves most of it out isn't used. A dump that invents tasks is worse than a rough one. |
+| 2026-12-11 | The AI only splits; the phone still reads days, times, places and projects | One way of reading "Thursday at 3" or "for work", the same review screen either way, and "already on your list" still works. |
+| 2026-12-11 | AI sorting is capped (60 a day for him, 140 for everyone) | Stays inside the free 10,000 neurons a day; over the cap, the phone sorts it. |

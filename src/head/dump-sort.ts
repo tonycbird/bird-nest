@@ -116,6 +116,8 @@ function splitAndVerb(clause: string): string[] {
       // The left side must already be a whole thing (a verb and what it acts on); the right side a verb and its thing.
       // Look past "Sunday I need to…" to find the verb.
       const lw = stripLeads(left.replace(LEAD_DAY, "")).text.split(/\s+/);
+      // "go around and make sure…", "go through and check…": the going is how, not a thing of its own.
+      if (lw.length <= 2 && /^(?:go|come|run|walk|head|swing|stop)$/i.test(lw[0] ?? "") && (lw.length === 1 || /^(?:around|through|over|back|in|out|ahead|on|by|up|down)$/i.test(lw[1]))) continue;
       if (lw.length >= 2 && isVerb(lw[0]) && words(right) >= 2) { cut = m.index; len = m[0].length; break; }
     }
     if (cut < 0) { out.push(rest); break; }
@@ -135,7 +137,8 @@ const SPLIT_VERBS = new Set(("call text email phone pick drop buy pay schedule r
 const NO_PREV = new Set(("the a an to and or i we you he she they it will can could should must need needs have has had gotta got please also then just " +
   "really still of for my our your his her their its this that these those would might may let's lets don't didn't doesn't won't can't not new old " +
   "first last next to-do work oil water front back fall spring summer winter kids kid's tile trim paint power test check work book set order " +
-  "someday eventually maybe probably definitely ideally hopefully actually").split(" "));
+  "someday eventually maybe probably definitely ideally hopefully actually " +
+  "is are was were be been am get gets stay stays look looks keep keeps").split(" "));
 /* The word after the verb has to look like the start of its object. */
 const OBJ_START = new Set("the a an my our his her their it them him some all up out off back over everything this that those these".split(" "));
 const DEPENDENT = new Set("if when that because so before after since until what where how which who think thought said says guess hope wish know whether".split(" "));
@@ -163,6 +166,9 @@ function breakRunOn(sentence: string): string {
   // "…before thanksgiving need to measure first"
   mark(/\s(?=(?:need to|have to|gotta|got to|remember to|don't forget to)\s(?!be\s+(?:done|finished|ready|complete|completed|submitted|turned in|in)\b))/gi,
     (b) => !/\b(?:i|we|you|he|she|they|will|really|still|also|just|probably|definitely|to|and|or|might|may|'ll|don't|didn't|doesn't|i'll|we'll|would|wants?|needs?)$/i.test(b));
+  // "…all the garbage are clean make sure that all the bathrooms are clean make sure…" (Dec 11): each "make sure" is a new thing.
+  mark(/\s(?=(?:make sure|making sure)\b)/gi,
+    (b) => words(b.split(BR).pop()!) >= 3 && !/\b(?:to|and|or|i|we|you|gonna|will|'ll|just|please|go|then|also|need|needs|have|has|gotta|must|should|can|could|would|let's|lets|me|always|really|definitely|not|never)$/i.test(b));
   // "…the storm door they want it done…", "…it's leaking again"
   mark(/\s(?=(?:they|he|she)\s+(?:want|wants|need|needs|said|asked|told|would like)\b)/gi);
   mark(/\s(?=(?:it'?s|it is|that'?s)\s+(?:leaking|broken|peeling|cracked|loose|stuck|dripping|making|not|still|getting|been|due|about)\b)/gi);
@@ -281,6 +287,61 @@ export function spokenList(text: string): string {
   return out.filter((p) => p.trim()).join("\n\n");
 }
 
+/* ---------- dictation: talk about the list itself ---------- */
+/* Dec 11, his real dump: "We are gonna go through and make sure that all this is done this is going to be my work to do list
+   so everything that I need to do today for work I need to go around and make sure all the garbage are clean … Then I believe
+   that is all". What he says about the list isn't a thing to do. Its day and place ("today", "for work") cover every thing,
+   so they become a "work today:" header line. Only the start and the end of a paragraph are read this way. */
+const WHENS = String.raw`(?:today|tonight|tomorrow|this (?:morning|afternoon|evening|week|weekend)|next week|(?:on\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day)`;
+const SAID_PLACE = String.raw`(?:(?:for|at)\s+(?:work|church|home|the house|school|the shop|the church|the office))`;
+const ABOUT = String.raw`(?:\s+(?:${WHENS}|${SAID_PLACE}))*`;
+const INTRO: RegExp[] = [
+  /^(?:hello|hi|hey|ok(?:ay)?|so|alright|all right|well|um+|uh+|yeah|right)\b[\s,.!]*/i,
+  // "we are gonna go through and make sure that all this is done", "let's go over the list"
+  new RegExp(String.raw`^(?:let'?s|let me|(?:we|i)(?:'re| are|'m| am|'ll| will)?\s+(?:gonna|going to|about to))\s+go\s+(?:through|over)\s+(?:(?:and|to)\s+make sure(?:\s+that)?\s+(?:all\s+(?:of\s+)?)?(?:this|that|everything|it all)(?:\s+(?:stuff|list))?(?:\s+(?:is|gets|are)\s+(?:done|finished|handled|taken care of))?|(?:my|the|our|this)\s+(?:list|tasks|to[- ]?dos?|day|stuff))${ABOUT}\b[\s,.]*`, "i"),
+  // "make sure all this is done"
+  /^(?:(?:and|so)\s+)?(?:make sure(?:\s+that)?\s+)?(?:all\s+(?:of\s+)?)?(?:this|that|everything|it all)\s+(?:is|gets)\s+(?:done|finished)\b[\s,.]*/i,
+  // "this is going to be my work to do list", "these are my tasks for tomorrow"
+  new RegExp(String.raw`^(?:(?:and|so)\s+)?(?:this|these|here|that)(?:\s+is|\s+are|'s|'re)?\s+(?:(?:going to|gonna)\s+be\s+|will be\s+)?(?:my|our|the)\s+(?:[a-z']+\s+){0,3}?(?:to[- ]?do(?:s|\s+list)?|list|tasks?|jobs?|things(?:\s+to\s+do)?|plan)${ABOUT}\b[\s,.:]*`, "i"),
+  // "so everything that I need to do today for work", "here's what I have to get done tomorrow"
+  new RegExp(String.raw`^(?:(?:and|so)\s+)?(?:(?:here'?s|here is|this is)\s+)?(?:everything|all the (?:stuff|things)|what|the (?:stuff|things))\s+(?:that\s+)?(?:i|we)\s+(?:need|have|gotta|got|want)\s+to\s+(?:do|get done)${ABOUT}(?:\s+(?:is|are))?\b[\s,.:]*`, "i"),
+  // "tomorrow for home I need to…", "for work today, I need to…": the day and place, said before the first thing.
+  new RegExp(String.raw`^(?:${WHENS}|${SAID_PLACE})${ABOUT}[\s,.:]*(?=(?:i|we)\s+(?:need|have|gotta|got|should|must|want)\b|(?:i'?m|i am|we'?re|we are)\s+(?:gonna|going to)\b)`, "i"),
+];
+const OUTRO: RegExp[] = [
+  /[\s,.]*(?:(?:and|then|so|okay|ok|um+|uh+)\s+)*(?:i\s+)?(?:believe|think|guess|figure)?\s*(?:that(?:'s|\s+is|\s+should be|\s+will be|\s+was)|this(?:'s|\s+is)|it(?:'s|\s+is))\s+(?:all|it|everything|about it|the list|all of it)(?:\s+(?:i've got|i got|i have|for (?:now|today|tonight|tomorrow)))?[\s.!]*$/i,
+  /[\s,.]*(?:(?:and|then|so)\s+)?(?:nothing else|end of (?:the )?list|the end|amen|done)[\s.!]*$/i,
+];
+const WHEN_RE = new RegExp(WHENS, "gi");
+const PLACE_RE = /\b(?:for|at)\s+(?:the\s+)?(work|church|home|house|school|shop|office)\b/i;
+export function frame(text: string): string {
+  return text.split(/(\n[ \t]*\n)/).map((para) => {
+    if (/^\s*$/.test(para)) return para;
+    let body = para.trim(), said = "";
+    for (let hit = true; hit;) {
+      hit = false;
+      for (const re of INTRO) {
+        const m = body.match(re);
+        if (m && m[0].trim() && m[0].length < body.length) { said += " " + m[0]; body = body.slice(m[0].length); hit = true; }
+      }
+    }
+    for (let hit = true; hit;) {
+      hit = false;
+      for (const re of OUTRO) {
+        const m = body.match(re);
+        if (m && m[0].trim() && m.index! > 0) { body = body.slice(0, m.index); hit = true; }
+      }
+    }
+    body = body.trim();
+    if (!body) return para;
+    const when = [...said.matchAll(WHEN_RE)].map((m) => m[0].replace(/^on\s+/i, "").toLowerCase()).pop() ?? "";
+    const place = said.match(PLACE_RE)?.[1]?.toLowerCase() ?? "";
+    const head = [place, when].filter(Boolean).join(" ");
+    if (body === para.trim()) return para;
+    return (head ? head + ":\n" : "") + body;
+  }).join("");
+}
+
 const LEAD_DAY = /^(?:on\s+|this\s+|next\s+)?(?:mon|tues|tue|wednes|wed|thurs|thu|fri|satur|sat|sun)(?:day)?\b,?\s*|^(?:tomorrow|today|tonight|this (?:morning|afternoon|evening|weekend)|next week)\b,?\s*/i;
 const HEADER_COLON = /^\s*([^:,.]{2,48}?)\s*(?::|\s[-–—]\s)\s*(.*)$/;
 const HEADER_FOR = /^(?:as for|for|on|with|about|re|regarding|over at)\s+(?:the\s+)?([^,]{2,40}?)\s*,\s*(.+)$/i;
@@ -290,7 +351,7 @@ const PAUSE = /\b([A-Za-z]+)\.\s+(The|A|An|All|My|Our|Their|His|Her|Those|These|
 const joinVerbPauses = (t: string) => t.replace(PAUSE, (m, w: string, d: string) => (isVerb(w) || unGerund(w) !== w ? `${w} ${d.toLowerCase()}` : m));
 
 function split(text: string): Piece[] {
-  let t0 = spokenList(joinVerbPauses(straight(text || "").replace(/\r/g, "")));
+  let t0 = frame(spokenList(joinVerbPauses(straight(text || "").replace(/\r/g, ""))));
   // "1. finish trim 2. paint 3. send invoice" — numbers only count as a list when they go 1, 2…
   if (/(?:^|\s)1[.)]\s/.test(t0) && /\s2[.)]\s/.test(t0)) t0 = t0.replace(/(^|\s)\d{1,2}[.)]\s+(?=[a-z])/gi, "\n");
   const t = t0
@@ -351,7 +412,8 @@ const GOING_PLACE = /^(?:i'?m|i am|we'?re|we are)\s+(?:going to|gonna)\s+(?:go\s
 const EXTRA_LEADS = ["remind me to", "don't let me forget to", "need to remember to", "i should probably", "i probably need to", "i probably should",
   "i think i need to", "i think we need to", "i guess i need to", "i still have to", "i also have to", "we also need to", "i've gotta", "we gotta",
   "i have got to", "i'll have to", "we'll have to", "i'll need to", "i need to go ahead and", "go ahead and", "try to", "i want to", "we want to",
-  "i need", "we need to go", "first", "and"];
+  "i need", "we need to go", "first", "and",
+  "go around and", "go through and", "go over and", "go and", "come and", "try and", "run around and", "walk around and", "head over and", "swing by and", "stop by and"];
 const LEAD_RES = [...EXTRA_LEADS, ...C.LEADS].sort((a, b) => b.length - a.length)
   .map((l) => ({ l, re: new RegExp("^" + l.replace(/'/g, "'?") + "\\b[,]?\\s*", "i") }));
 
@@ -382,6 +444,16 @@ const PHRASES: [RegExp, string][] = [
   [/^get (?:the|a)\s+(.+?)\s+(?:fixed|done|finished|sorted)\b/i, "finish the $1"],
   [/\s+as well as\s+/gi, " and "],
 ];
+/* "make sure all the garbage are clean" → "Clean all the garbage"; any other "make sure that…" keeps its words, minus "that". */
+const STATE_VERB: Record<string, string> = { clean: "clean", cleaned: "clean", empty: "empty", emptied: "empty", stocked: "stock", restocked: "restock",
+  swept: "sweep", mopped: "mop", vacuumed: "vacuum", locked: "lock", unlocked: "unlock", "set up": "set up", "taken out": "take out", "wiped down": "wipe down",
+  "picked up": "pick up", "put away": "put away", filled: "fill", refilled: "refill", charged: "charge", washed: "wash", "turned off": "turn off", "turned on": "turn on" };
+const MAKE_SURE = new RegExp(String.raw`^make sure\s+(?:that\s+)?(.{2,60}?)\s+(?:is|are|gets|get|got)\s+(?:all\s+)?(${Object.keys(STATE_VERB).sort((a, b) => b.length - a.length).join("|")})$`, "i");
+export function makeSure(t: string): string {
+  const m = t.match(MAKE_SURE);
+  if (m) return STATE_VERB[m[2].toLowerCase()] + " " + m[1];
+  return t.replace(/^(make sure)\s+that\s+/i, "$1 ");
+}
 /* Talking to the app instead of about the task: "add a simple task for fixing the outlet" → "Fix the outlet". */
 const META_TASK = /^(?:please\s+)?(?:(?:add|make|create|set|put|write)(?:\s+(?:down|up|me))?\s+(?:a|an)?\s*(?:simple|quick|new|little|small)?\s*(?:task|to-?do|reminder|note)(?:\s+item)?\s+(?:for|to|that|about|on)\s+|(?:put|write)\s+down\s+(?:that\s+)?|note to self:?\s+|add to (?:my|the) (?:list|to-?do list)\s+(?:to\s+)?)(?:i\s+(?:need|have|gotta|got)\s+to\s+|we\s+(?:need|have)\s+to\s+)?/i;
 function metaTask(t: string): string {
@@ -954,6 +1026,7 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
     title = title.replace(FILL_MID, "").replace(/\s+/g, " ").trim();
     title = metaTask(title);
     for (const [re, to] of PHRASES) title = title.replace(re, to);
+    title = makeSure(title);
     // "for the Jon Wolfe project" in the title is said by the project chip already.
     if (home?.projectId) {
       const pInfo = ix.projects.find((x) => x.p.id === home!.projectId);
@@ -963,7 +1036,7 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
     // "get them a quote" in the Henderson job → "get the Hendersons a quote"
     const client = home?.newKey ? projects.find((x) => x.key === home!.newKey)?.client : null;
     if (client) title = title.replace(/^((?:get|give|send|email|call|text|tell|ask|show|pay|invoice|quote|bill|update|meet)\s+)(them)\b/i, `$1${client}`);
-    const sh = shorten(title, /, /.test(title) ? 12 : 9);
+    const sh = shorten(title, /, /.test(title) ? 12 : /^make sure\b/i.test(title) ? 11 : 9); // "make sure" says nothing yet
     title = caps(C.cap4(sh.title), ix.known);
     if (title.replace(/[^a-z]/gi, "").length < 3) continue;
 

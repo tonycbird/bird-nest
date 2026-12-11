@@ -20,6 +20,7 @@ import { minutes, nowHHMM, shortTime } from "../../lib/time";
 import { moveSlot, slotTasks, WAITS, type Slotted } from "../../lib/slots";
 import { endOf } from "../../lib/coach";
 import { groceryOn } from "../../lib/focus";
+import { smartPlan, type SortedBy } from "../../lib/ai-sort";
 
 /* Brain dump: get everything out of your head in one place, then let Perch separate it.
    1) Write or talk, run-on is fine.  2) Perch splits it into things and sorts each one:
@@ -63,13 +64,20 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
   const dict = useDictation((said) => { const x = loadDraft(); const v = (x && !/\s$/.test(x) ? x + " " : x) + said; saveDraft(v); setText(v); });
   const kept = (items ?? []).filter((i) => i.keep);
 
+  // Dec 11: AI reads the dump first (lib/ai-sort.ts); the phone's own sorter is always underneath.
+  const [busy, setBusy] = useState(false);
+  const [by, setBy] = useState<SortedBy | null>(null);
   // Before noon, a dump is for today: things with no day said land in Today (move any with the arrow).
-  const sort = () => {
+  const sort = async () => {
+    if (busy) return;
     dict.stop();
-    const plan = planDump(text, data, s);
+    setBusy(true);
+    const { plan, by: who } = await smartPlan(text, data, s).catch(() => ({ plan: planDump(text, data, s), by: "phone" as const }));
+    setBusy(false);
     const morning = planToday && new Date().getHours() < 12;
     setItems(morning ? plan.items.map((i) => (i.dest === "later" && !i.when && !i.projectId && !i.newProject ? moveItem(i, "today") : i)) : plan.items);
     setProjects(plan.projects);
+    setBy(who);
   };
   const update = (id: string, patch: Partial<DumpItem> | ((it: DumpItem) => DumpItem)) =>
     setItems((xs) => (xs ?? []).map((x) => (x.id === id ? (typeof patch === "function" ? patch(x) : { ...x, ...patch }) : x)));
@@ -153,9 +161,16 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     onDone?.(ids);
   }
   const done = () => { const ids = planned?.ids ?? []; planning.current = false; setPlanned(null); onDone?.(ids); };
-  return { text, setText, items, setItems, projects, updateProject, back, found, kept, sort, update, putAway, dict, planned, done };
+  return { text, setText, items, setItems, projects, updateProject, back, found, kept, sort, update, putAway, dict, planned, done, busy, by };
 }
 type Dump = ReturnType<typeof useDump>;
+
+/** Sort: AI reads it first, which takes a few seconds. */
+function SortButton({ d }: { d: Dump }) {
+  return d.busy
+    ? <button className="btn primary" disabled aria-busy="true">Sorting…</button>
+    : <button className="btn primary" disabled={!d.found} onClick={() => void d.sort()}>Sort{d.found ? ` ${d.found}` : ""} <I n="chevR" /></button>;
+}
 
 function WriteStep({ d, bare }: { d: Dump; bare?: boolean }) {
   return (
@@ -209,7 +224,7 @@ function SortStep({ d }: { d: Dump }) {
   return (
     <>
       <h2>{d.kept.length} {d.kept.length === 1 ? "thing" : "things"}</h2>
-      <p className="lede">Tap to fix · <I n="arrow" /> to move · uncheck to skip</p>
+      <p className="lede">{d.by === "ai" ? "Sorted by AI · " : ""}Tap to fix · <I n="arrow" /> to move · uncheck to skip</p>
       {offered.map((pr) => {
         const steps = items.filter((i) => i.newProject === pr.key);
         return (
@@ -349,7 +364,7 @@ export function DumpFlow() {
     ? <><button className="btn" onClick={d.back}><I n="chevL" /> Back</button><span className="grow" />
         <button className="btn primary" disabled={!d.kept.length} onClick={() => void once("dump-put", d.putAway)}><I n="tick" /> Put away {d.kept.length || ""}</button></>
     : <>{d.text && <button className="btn" onClick={() => d.setText("")}>Clear</button>}<span className="grow" />
-        <button className="btn primary" disabled={!d.found} onClick={d.sort}>Sort{d.found ? ` ${d.found}` : ""} <I n="chevR" /></button></>;
+        <SortButton d={d} /></>;
   return (
     <FlowShell title="Brain dump" onBack={sorting ? d.back : null} foot={foot}
       onClose={sorting && d.kept.length ? () => void once("dump-put", () => d.putAway(true)) : undefined}>
@@ -370,7 +385,7 @@ export function DumpInline(props: { onDone?: (ids: string[]) => void }) {
         <span className="grow" />
         {sorting
           ? <button className="btn primary" disabled={!d.kept.length} onClick={() => void once("dump-put", d.putAway)}><I n="tick" /> Put away {d.kept.length || ""}</button>
-          : <button className="btn primary" disabled={!d.found} onClick={d.sort}>Sort{d.found ? ` ${d.found}` : ""} <I n="chevR" /></button>}
+          : <SortButton d={d} />}
       </div>
     </div>
   );

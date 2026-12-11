@@ -21,6 +21,8 @@
     "bindings": [{ "name": "NOTIFIER", "class_name": "Notifier" }, { "name": "KEYS", "class_name": "Keys" }, { "name": "BANK", "class_name": "Bank" }, { "name": "COURIER", "class_name": "Courier" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Notifier"] }, { "tag": "v2", "new_sqlite_classes": ["Keys"] }, { "tag": "v3", "new_sqlite_classes": ["Bank"] }, { "tag": "v4", "new_sqlite_classes": ["Courier"] }],
+  // Cloudflare's own AI, for sorting a Brain dump (no key: it's part of this account; 10,000 free neurons a day).
+  "ai": { "binding": "AI" },
   // Pull new bank transactions every 3 hours (must match BANK_CRON in worker/index.ts; only classes and the handler can be exported there).
   // Every 5 minutes: hand Nest's brief and meeting alerts to the phones.
   "triggers": { "crons": ["23 */3 * * *", "*/5 * * * *"] },

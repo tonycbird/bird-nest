@@ -1,5 +1,15 @@
 # Progress
 
+## Brain dump that splits right: AI first, the phone underneath · Dec 11 (cloud), waiting for his push
+He sent his real dictated work dump and what came out (9 things: "Go through", "Go around", "Clean make sure that all t…", "Believe that is all"…) and asked: "Please create a bulletproof system receive my dialog and separate it into tasks." His pick: AI first, the phone's own sorter as backup.
+
+- [x] AI first: Sort sends the dump to the helper (/api/sort), which asks Cloudflare's own AI (Workers AI, Llama 3.3 70B, JSON answers; no key, part of his Cloudflare account; Cloudflare doesn't keep or train on it). Rules plus two worked examples (his real Dec 11 dump first). Signed in only; capped at 60 a day for him and 140 for everyone (about 65 neurons each; 10,000 a day are free)
+- [x] The answer is checked against his own words before it's used: a thing he didn't say is dropped, too many and the phone sorts it; an answer that leaves most of it out isn't used; a day he didn't say is left off. Then each thing goes through the phone's sorter one line at a time for its day, time, place, project and "already on your list", so the review works the same. A job he named with 2+ things is offered as a new project
+- [x] The phone underneath, fixed for run-on talk: talk about the list ("we're gonna go through and make sure all this is done", "this is my work to do list", "everything I need to do today for work", "I believe that is all") becomes its day and place; each "make sure" starts a new thing; "go around and…" is how, not a thing; "make sure X is clean" → "Clean X". His dump now gives the same five things, today, Work, even offline
+- [x] Sort shows "Sorting…" (up to 12 seconds, then the phone does it); the review says "Sorted by AI" when it was
+- [x] Tests: unit +22 (dump-framing, ai-sort incl. the helper's prompt and answer cleanup), dump-ai.e2e (AI answer, AI down, made-up answer, offline), all unit (338), all e2e (21 files), worker typecheck, push helper 28/28, courier 22/22
+- [ ] He pushes (Cloudflare turns the AI on with the deploy; nothing to paste), opens Perch twice, and tries a dump
+
 ## Perch · Crisp, a deep check, and "can we afford it?" · Dec 11 (cloud), waiting for his SQL paste (0008) and push
 He picked the name Perch and the Crisp look from the design canvas (https://claude.ai/artifact/CFENeLq7tSwDDd1YFLZKhi), asked for a dark Crisp, then: "Build this, then run a deep bug test. Then … build out a budget check for questions like 'can we eat out tonight?' 'Can we afford these hockey tickets + adventure?'" He was offline: every choice went with the recommended one.
 
