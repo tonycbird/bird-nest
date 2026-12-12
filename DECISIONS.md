@@ -184,3 +184,5 @@
 | 2026-12-12 | Talk floats at the bottom right on every screen | His pick: adding a thing stays one tap. Hidden while selecting tasks, in a flow, or with the keyboard up. |
 | 2026-12-12 | Where he is in the panel: a filled row, bold words, a dark icon | Never color alone. |
 | 2026-12-12 | Today's header is the menu, the date and the weather | Prayer list and Settings moved into the panel; less on the screen. |
+| 2026-12-12 | Prayers are ordered by his hand: hold and move, or Move to the top | His words: "hold prayers and move them up in priority." The order is the priority; no separate priority field to manage. |
+| 2026-12-12 | The app icon is his picture (birds on a wire at sunset), full-bleed | His ask. iOS rounds icons itself, so the file is a full square with the sky carried into the corners; the old round-bird glyph stays only as a small in-app mark. |

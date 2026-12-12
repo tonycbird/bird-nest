@@ -64,6 +64,7 @@ export const ICONS = {
   "dot": { g: "ui", t: "<circle cx=\"12\" cy=\"12\" r=\"3.5\"/>", l: "<circle cx=\"12\" cy=\"12\" r=\"3.5\"/>" },
   "skip": { g: "ui", t: "", l: "<path d=\"M4.5 16.5a7.5 7.5 0 0 1 13.4-4.6\"/><path d=\"M19.5 7v5h-5\"/>" },
   "arrow": { g: "ui", t: "", l: "<path d=\"M4.5 12h15M13.5 6l6 6-6 6\"/>" },
+  "arrowUp": { g: "ui", t: "", l: "<path d=\"M12 19.5v-15M6 10.5l6-6 6 6\"/>" }, // move to the top (Dec 12)
   "download": { g: "ui", t: "", l: "<path d=\"M12 3.5v12M6.5 10.5l5.5 5.5 5.5-5.5M5 20.5h14\"/>" },
   "upload": { g: "ui", t: "", l: "<path d=\"M12 20.5v-12M6.5 13.5L12 8l5.5 5.5M5 3.5h14\"/>" },
   "refresh": { g: "ui", t: "", l: "<path d=\"M19.5 12a7.5 7.5 0 1 1-2.2-5.3\"/><path d=\"M19.5 3.5v4.5H15\"/>" },

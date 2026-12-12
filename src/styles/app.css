@@ -724,7 +724,7 @@ h1,h2,h3{font-weight:700; letter-spacing:-.025em;}
 .side.on{transform:none; box-shadow:16px 0 48px rgba(6,9,18,.16);}
 @media (prefers-reduced-motion: reduce){ .side, .side-scrim{transition:none;} }
 .side-top{display:flex; align-items:center; gap:10px; padding:4px 4px 18px 6px;}
-.side-mark{width:36px; height:36px; flex:none; border-radius:11px; display:flex; align-items:center; justify-content:center; background:var(--accent); color:#fff;}
+.side-mark{width:36px; height:36px; flex:none; border-radius:10px; display:block; object-fit:cover;}
 .side-top b{flex:1; font:700 20px/1 var(--display); letter-spacing:-.02em;}
 .side-x{width:44px; height:44px; flex:none; border:0; border-radius:50%; background:none; color:var(--ink-3); display:flex; align-items:center; justify-content:center;}
 .side-nav{display:flex; flex-direction:column; gap:2px;}
@@ -753,3 +753,11 @@ h1,h2,h3{font-weight:700; letter-spacing:-.025em;}
 .timer-pill{bottom:calc(26px + env(safe-area-inset-bottom,0px));}
 body:has(.timer-pill) .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px));}
 .bulkbar{bottom:calc(16px + env(safe-area-inset-bottom,0px));}
+/* Hold a prayer to move it (Dec 12): it lifts, the others make room. */
+.mo-prays{overflow:visible; position:relative;}
+.mo-pray{position:relative; background:var(--surface); transition:transform .16s ease; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+.mo-prays > .mo-pray:first-child{border-radius:18px 18px 0 0;} .mo-prays > .mo-pray:last-child{border-radius:0 0 18px 18px;} .mo-prays > .mo-pray:only-child{border-radius:18px;}
+.mo-pray.lifted{z-index:3; transition:none; border-radius:16px; border-bottom-color:transparent; box-shadow:0 14px 32px rgba(6,9,18,.18), 0 0 0 1.5px var(--line); background:var(--surface);}
+.mo-pray.lifted .mo-pray-t b{font-weight:750;}
+.mo-prays.moving .mo-pray:not(.lifted){pointer-events:none;}
+.pr-top{display:inline-flex; align-items:center; gap:6px; min-height:40px; margin:12px 0 0; padding:0 14px; border:1.5px solid var(--line); border-radius:100px; background:none; color:var(--ink); font-weight:700; font-size:14.5px;}

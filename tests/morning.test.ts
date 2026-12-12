@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { addPrayer, answered, answeredList, dayOfYear, editPrayer, headsUp, openPrayers, prayers, readWx, removePrayer, togglePrayed, wxLook, type Prayer } from "../src/lib/morning";
+import { addPrayer, answered, answeredList, dayOfYear, editPrayer, headsUp, movePrayer, openPrayers, prayers, readWx, removePrayer, togglePrayed, wxLook, type Prayer } from "../src/lib/morning";
 import { keyboardHeight } from "../src/lib/keyboard";
 import { prayerOf, understand } from "../src/lib/talk-words";
 
@@ -48,6 +48,24 @@ describe("the prayer list (ever-going, with notes)", () => {
     expect((await prayers()).map((p) => p.id)).toEqual([a!.id]);
     await back();
     expect((await prayers()).map((p) => p.id)).toEqual([a!.id, b!.id]); // back in its place
+  });
+});
+
+describe("moving prayers (his order is his priority)", () => {
+  it("up, down, to the top; answered ones stay answered", async () => {
+    for (const p of await prayers()) await removePrayer(p.id);
+    const ids: string[] = [];
+    for (const t of ["One", "Two", "Three", "Four"]) ids.push((await addPrayer(t))!.id);
+    await answered(ids[1], "2026-12-12"); // "Two" is answered: not part of the open order
+    const names = async () => openPrayers(await prayers()).map((p) => p.text);
+    expect(await names()).toEqual(["One", "Three", "Four"]);
+    await movePrayer(ids[3], 0);
+    expect(await names()).toEqual(["Four", "One", "Three"]);
+    await movePrayer(ids[3], 2);
+    expect(await names()).toEqual(["One", "Three", "Four"]);
+    await movePrayer(ids[2], 99); // past the end: last
+    expect(await names()).toEqual(["One", "Four", "Three"]);
+    expect((await prayers()).find((p) => p.id === ids[1])!.answered).toBe("2026-12-12");
   });
 });
 

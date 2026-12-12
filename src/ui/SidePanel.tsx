@@ -128,7 +128,7 @@ export function SidePanel() {
       <div ref={scrim} className={"side-scrim" + (open ? " on" : "")} onClick={closePanel} aria-hidden="true" />
       <aside ref={box} className={"side" + (open ? " on" : "")} aria-label="Menu" aria-hidden={!open} inert={!open ? true : undefined}>
         <div className="side-top">
-          <span className="side-mark"><Icon n="perch" size={22} tone={false} /></span>
+          <img className="side-mark" src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width={36} height={36} />{/* his icon (Dec 12) */}
           <b>Perch</b>
           <button className="side-x" aria-label="Close menu" onClick={closePanel}><Icon n="close" size={18} tone={false} /></button>
         </div>

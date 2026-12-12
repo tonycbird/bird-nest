@@ -77,7 +77,19 @@ export function editPrayer(id: string, edit: { text?: string; notes?: string }):
   const t = edit.text != null ? tidy(edit.text) : null;
   return change((items) => ({ items: items.map((p) => (p.id !== id ? p : { ...p, ...(t ? { text: t } : {}), ...(edit.notes != null ? { notes: edit.notes.trim() || undefined } : {}) })), out: undefined }));
 }
-/** The open list, in the order he added them. */
+/** Move an open prayer to a new place on the list (Dec 12: "hold prayers and move them up in priority").
+    `to` counts open prayers only; answered ones keep their record and sit after the open ones. */
+export function movePrayer(id: string, to: number): Promise<void> {
+  return change((items) => {
+    const open = items.filter((p) => !p.answered), done = items.filter((p) => p.answered);
+    const from = open.findIndex((p) => p.id === id);
+    if (from < 0) return { items, out: undefined };
+    const [p] = open.splice(from, 1);
+    open.splice(Math.max(0, Math.min(to, open.length)), 0, p);
+    return { items: [...open, ...done], out: undefined };
+  });
+}
+/** The open list, in his order (the order he added them, or moved them to). */
 export const openPrayers = (items: Prayer[]) => items.filter((p) => !p.answered);
 /** Answered ones, newest first (all of them, or within `days`). */
 export const answeredList = (items: Prayer[], day: string, days?: number) =>
