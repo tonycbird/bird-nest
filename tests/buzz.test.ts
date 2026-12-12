@@ -50,7 +50,7 @@ describe("morning buzz and his week (Nov 19)", async () => {
   test("one buzz each morning at 4:30 with the day's shape and the first step", () => {
     const b = morningBuzzes(week, "2026-11-18", wed, (d) => (d === "2026-11-18" ? { title: "Shoulders & Abs", start: "06:00" } : null));
     expect(b).toHaveLength(7);
-    expect(b[0]).toMatchObject({ id: "morning:2026-11-18", title: "Shoulders & Abs at 6 · work 8–4:30 · study 7:30", body: "First: Morning — water + coffee.", url: "/?open=today", tag: "morning" });
+    expect(b[0]).toMatchObject({ id: "morning:2026-11-18", title: "Shoulders & Abs at 6 · work 8–4:30 · study 7:30", body: "First: Morning — water + coffee.", url: "/?open=morning", tag: "morning" }); // the buzz opens the Morning (Dec 12)
     expect(new Date(b[0].at).getHours()).toBe(4);
     expect(new Date(b[0].at).getMinutes()).toBe(30);
     expect(b.find((x) => x.id === "morning:2026-11-24")?.title).toBe("Handyman jobs · study 7:30");

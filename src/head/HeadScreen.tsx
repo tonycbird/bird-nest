@@ -14,6 +14,9 @@ import { Focus, PlanDay, PlanMyDay, ProcessInbox, QuietScreen, Shutdown, Templat
 import { Ramble } from "./ui/ramble";
 import { DumpFlow } from "./ui/dump";
 import { PlanWeekFlow } from "../screens/PlanWeek";
+import { MorningFlow } from "../screens/Morning";
+import { PrayerList } from "../screens/Prayers";
+import { MenuButton } from "../ui/SidePanel";
 import { Empty, ic, PageHead } from "./ui/bits";
 import * as A from "./ui/actions";
 import { BulkBar } from "./ui/bulk";
@@ -53,6 +56,7 @@ function NavChips() {
   const inRest = rest.find(isOn);
   const more = () => A.openMenu("Head", [
     ...rest.map((x) => ({ text: x.label + (x.n ? ` · ${x.n}` : ""), icon: x.icon, run: () => go(x.v, x.id ?? null) })),
+    { text: "Prayer list", icon: "pray" as IconName, run: () => openOverlay("prayers") },
     "-",
     { text: m.on ? "Stop selecting" : "Select tasks", icon: "select", run: () => (m.on ? clearMulti() : multi.set({ on: true, ids: [] })) },
     { text: "Head settings", icon: "settings", run: () => go("settings") },
@@ -63,10 +67,13 @@ function NavChips() {
     </button>
   );
   return (
-    <nav className="hnav fit" aria-label="Head lists">
-      {main.map((x) => tab(x, isOn(x), () => go(x.v, x.id ?? null), x.v))}
-      {tab(inRest ?? { v: "inbox", icon: "more", label: "More", n: waitDue || undefined }, !!inRest || m.on, more, "more")}
-    </nav>
+    <div className="hrow">
+      <MenuButton />
+      <nav className="hnav fit" aria-label="Head lists">
+        {main.map((x) => tab(x, isOn(x), () => go(x.v, x.id ?? null), x.v))}
+        {tab(inRest ?? { v: "inbox", icon: "more", label: "More", n: waitDue || undefined }, !!inRest || m.on, more, "more")}
+      </nav>
+    </div>
   );
 }
 
@@ -244,6 +251,8 @@ export function HeadOverlays() {
       case "ramble": flow = <Ramble {...p} />; break;
       case "dump": flow = <DumpFlow />; break;
       case "week": flow = <PlanWeekFlow />; break; // Plan your week (Dec 11)
+      case "morning": flow = <MorningFlow />; break; // the Morning (Dec 12)
+      case "prayers": flow = <PrayerList />; break; // his prayer list (Dec 12)
     }
   }
   return (

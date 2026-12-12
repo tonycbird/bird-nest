@@ -49,7 +49,7 @@ const STUB = () => {
   await shot('line');
 
   // Buzzing on: two days before at noon, and 8 AM the day it's due. Nothing for bills already late.
-  await p.click('[aria-label="Settings"]'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(300);
   await p.click('button >> text=Turn on buzzing');
   const sent = await waitFor(() => [...calls].reverse().find((c) => c.op === 'schedule' && c.body.replace === 'bill:'));
   assert(sent, 'bill buzzes go to the helper');
@@ -61,7 +61,7 @@ const STUB = () => {
   assert(await p.locator('.kv >> text=Bills · 2 days before and the day').count() === 1, 'a switch for bill buzzes');
 
   // The sheet: Late, Coming up, one tap to say paid (with Undo).
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(400);
   await line.click(); await p.waitForTimeout(400);
   const sheet = p.locator('.sheet[aria-label="Bills"]');
   assert(await sheet.locator('.bill-r', { hasText: 'T-Mobile' }).locator('text=Late · was due Dec 4').count() === 1, 'late in words');

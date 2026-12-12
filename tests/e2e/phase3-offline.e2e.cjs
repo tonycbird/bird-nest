@@ -13,8 +13,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(await p.evaluate(() => !!navigator.serviceWorker.controller), 'service worker controls the app');
   await ctx.setOffline(true);
   await p.reload(); await p.waitForTimeout(800);
-  assert(await p.locator('.tabs').count() === 1, 'app opens offline');
-  await p.click('.tabs >> text=Body'); await p.waitForTimeout(2000);
+  assert(await p.locator('.talk-fab').count() === 1, 'app opens offline');
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Body'); await p.waitForTimeout(2000);
   const f = p.frameLocator('iframe.bodyframe');
   assert(await f.locator('h1.ltitle >> text=Workout').count() === 1, 'Body opens offline');
   const fr = p.frames().find((x) => x.url().includes('/body'));

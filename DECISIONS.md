@@ -171,3 +171,16 @@
 | 2026-12-11 | A buzz 10 minutes before each meeting (not when "Leave by" covers it) | "I don't look at it." Supabase plans it like the leave buzzes; one switch turns it off. |
 | 2026-12-11 | Confirming with people is one tap to a ready text, never sent for him | "Scheduling with people." Perch never messages anyone; Messages opens with the words. |
 | 2026-12-11 | Sunday's shutdown is Plan your week; Perch places loose tasks, three a day max | His pick: 10 minutes Sunday, Perch does the placing. |
+| 2026-12-12 | The Morning is his own 4:30 routine, not a new habit | His week already says "Water + coffee, Bible + prayer, look over today", and he dumps his day in the morning. Five minutes, one step at a time, with a reason to open Perch every day. |
+| 2026-12-12 | Weather from Open-Meteo, turned into work heads-ups | Free, no key, no account. He keeps the church's walks safe, so snow and ice become one-tap tasks, at most two lines. |
+| 2026-12-12 | One thing a day, at the top of Today until it's done | The question that turns a list into a day; nothing else changes on Today. |
+| 2026-12-12 | Perch follows the visible part of the screen while typing | On the iPhone the keyboard only shrinks what's visible; fixed sheets kept their full height and hid their bottoms (Talk's newest messages). |
+| 2026-12-12 | No Scripture of Perch's own; the Morning points to his 365-day devotional book | His words: "remove all biblical verse of the day / bible info. I ordered a 365 devotional book… a good reminder to hit that first instead of being fed something different." The step only reminds him and remembers he read it. (A YouVersion link for any passage was started first, then dropped with this.) |
+| 2026-12-12 | The prayer list is ever-going, with notes for the specifics | His words: "an ever going prayer list. Something that I add in prayers, and add notes for specifics." Every open prayer is always shown, in his order (no daily rotation); answered ones are kept as a record. |
+| 2026-12-12 | The prayer list opens from Today, Talk and Head, not only the Morning | People ask for prayer at any time; "pray for Sarah's mom: surgery Friday" in Talk adds it with the specifics as its note. |
+| 2026-12-12 | The circle is "prayed today"; the words open the prayer | The same pattern as tasks on Today: check on the left, details on the words. |
+| 2026-12-12 | The bottom bar is gone; a side panel from the left holds the places and his rhythms | His ask: "instead of using the bottom bar, we do a side panel. Swipe to load into a side panel." His picks: left edge; Today, Head, Body (Money when on), then Morning, Prayer list, Plan your week, Bills, with Settings at the bottom. |
+| 2026-12-12 | The swipe starts at the left edge only, and a menu button sits at the top left of every screen | Task rows swipe in the middle of the screen; a gesture alone is hard to find. On Body a thin edge strip catches the swipe over its frame. |
+| 2026-12-12 | Talk floats at the bottom right on every screen | His pick: adding a thing stays one tap. Hidden while selecting tasks, in a flow, or with the keyboard up. |
+| 2026-12-12 | Where he is in the panel: a filled row, bold words, a dark icon | Never color alone. |
+| 2026-12-12 | Today's header is the menu, the date and the weather | Prayer list and Settings moved into the panel; less on the screen. |

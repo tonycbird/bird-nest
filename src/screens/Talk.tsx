@@ -2,6 +2,7 @@
    does everyday things right away (with Undo), and passes the rest to Claude. A task said first thing still
    works like Quick add: it's added, the sheet closes, a toast says where it went. */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { onKeyboard } from "../lib/keyboard";
 import { useDictation } from "../head/ui/ramble";
 import { defaultsForRoute } from "../head/ui/capture";
 import { openOverlay, useHeadData } from "../head/useHead";
@@ -86,6 +87,7 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
   // Grow with what's typed; keep the newest words in view.
   useLayoutEffect(() => { const el = ta.current; if (el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 160) + "px"; } }, [text]);
   useLayoutEffect(() => { th.current?.scrollTo({ top: th.current.scrollHeight }); }, [thread.length, hello]);
+  useEffect(() => onKeyboard(() => window.setTimeout(() => th.current?.scrollTo({ top: th.current.scrollHeight }), 30)), []); // the keyboard came up: newest in sight
 
   const send = async (said?: string) => {
     const t = (said ?? text).trim();

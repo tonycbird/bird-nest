@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS;
   // These checks start from an empty River: keep the workout from landing on it by itself (that's tested in phase3).
   await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); });
   await p.reload(); await p.waitForTimeout(700);
-  await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(400);
 
   // ---- Brain dump ----
   await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(400);
@@ -49,18 +49,18 @@ const SHOTS = process.env.SHOTS;
   assert(await p.evaluate(() => localStorage.getItem('nest-dump-draft')) === null, 'draft cleared after putting away');
 
   // ---- Testing mode ----
-  await p.click('.tabs >> text=Today'); await p.click('[aria-label="Settings"]'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(300);
   await p.locator('.kv', { hasText: 'Testing mode' }).locator('input').click(); await p.waitForTimeout(600);
   assert(await p.locator('.tflag').count() === 1, 'flag shows when Testing mode is on');
   // Open a flow, then report from inside it
-  await p.click('.tabs >> text=Head'); await p.click('.hn >> text=Today'); { const b = p.locator('.top-actions >> text=Plan'); await ((await b.count()) ? b.click() : p.click('.nudge >> text=Plan my day')); } await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('.hn >> text=Today'); { const b = p.locator('.top-actions >> text=Plan'); await ((await b.count()) ? b.click() : p.click('.nudge >> text=Plan my day')); } await p.waitForTimeout(400);
   await p.click('.tflag'); await p.waitForTimeout(300);
   assert(await p.locator('.tsheet').count() === 1, 'flag opens the report sheet above a full-screen flow');
   await shot('report-sheet');
   await p.click('.tsheet >> text=Stuck'); await p.fill('.tsheet textarea', 'Plan screen has no way back');
   await p.click('.tsheet >> text=Save + get me out'); await p.waitForTimeout(1500);
   assert(await p.locator('.flow').count() === 0 && await p.locator('.t-head').count() === 1, '"get me out" lands back on Today');
-  await p.click('[aria-label="Settings"]'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(300);
   assert(await p.locator('.trow >> text=Plan screen has no way back').count() === 1, 'report listed in Settings');
   const rep = await p.evaluate(async () => { const r = indexedDB.open('bird-nest'); return await new Promise((res) => { r.onsuccess = () => { const q = r.result.transaction('reports').objectStore('reports').getAll(); q.onsuccess = () => res(q.result[0]); }; }); });
   assert(rep.kind === 'stuck' && rep.ctx.tab === 'head' && rep.ctx.overlay === 'plan' && rep.dom && rep.dom.includes('Plan my day'), 'report saved the screen, tab and open flow');
@@ -78,7 +78,7 @@ const SHOTS = process.env.SHOTS;
   assert(await p.locator('.sheet').count() === 0, 'tapping the grab bar closes a sheet');
 
   // ---- Swipe left to delete in Head (with Undo) ----
-  await p.click('.tabs >> text=Head'); await p.click('.hn >> text=Today'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('.hn >> text=Today'); await p.waitForTimeout(300);
   const row = p.locator('.swipe .task', { hasText: 'Pay avista' });
   const rb = await row.boundingBox();
   const y = rb.y + rb.height / 2;
@@ -147,7 +147,7 @@ const SHOTS = process.env.SHOTS;
   await p.click('.toast >> text=Undo'); await p.waitForTimeout(800);
   const undone = await p.evaluate(async () => { const r = indexedDB.open('bird-nest'); return await new Promise((res) => { r.onsuccess = () => { const q = r.result.transaction('projects').objectStore('projects').getAll(); q.onsuccess = () => res(q.result.filter((x) => x.name === 'Henderson doors').length); }; }); });
   assert(undone === 0, 'Undo takes the new project back too');
-  await p.click('.tabs >> text=Head'); await p.click('.hn >> text=Today'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('.hn >> text=Today'); await p.waitForTimeout(300);
 
   // Every picker sheet has a ✕.
   await p.locator('.swipe .task', { hasText: 'Pay avista' }).click(); await p.waitForTimeout(300);
@@ -166,7 +166,7 @@ const SHOTS = process.env.SHOTS;
   // Select mode ends when you leave Head (the ＋ comes back).
   await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Select tasks'); await p.waitForTimeout(200);
   assert(await p.locator('[aria-label="Talk to Perch"]').count() === 0, 'select mode hides ＋ in Head');
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(300);
   assert(await p.locator('[aria-label="Talk to Perch"]').count() === 1, 'leaving Head ends select mode');
 
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));

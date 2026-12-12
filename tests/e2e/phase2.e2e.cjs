@@ -22,7 +22,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   assert(await p.locator('.now h2 >> text=Call Smith').count() === 1, "the task goes on the River and is what's now");
   // finish the block → task done
   for (let i=0;i<3;i++){ const c = p.locator('.now-steps .now-row:not(.ok)'); if (await c.count()) { await c.first().click(); await p.waitForTimeout(250); } }
-  await p.click('.tabs >> text=Head'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   // Head first run → Start fresh
   await p.click('button >> text=Start fresh'); await p.waitForTimeout(500);
   await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Done'); await p.waitForTimeout(300);
@@ -45,14 +45,14 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.fill('.day-planner input', 'Pick up trailer'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   await p.click("text=Put on tomorrow's River"); await p.waitForTimeout(500);
   await p.click('.flow-foot >> text=Done');
-  await p.click('.tabs >> text=Today'); await p.click('.whole-t'); await p.click('.whole-day >> text=Tomorrow'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.click('.whole-t'); await p.click('.whole-day >> text=Tomorrow'); await p.waitForTimeout(400);
   assert(await p.locator('.tr >> text=Pick up trailer').count() === 1, "tomorrow's River got the block");
   // Shutdown in the evening → quiet screen on Head
   await p.clock.setFixedTime(new Date('2026-10-16T02:30:00Z')); // 7:30 PM PT Oct 15
-  await p.click('.tabs >> text=Head'); await p.click('.hn >> text=Today'); await p.click('.top-actions [aria-label=More]'); await p.waitForTimeout(250); await p.click('.sheet >> text=Shutdown'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('.hn >> text=Today'); await p.click('.top-actions [aria-label=More]'); await p.waitForTimeout(250); await p.click('.sheet >> text=Shutdown'); await p.waitForTimeout(300);
   for (let i=0;i<3;i++){ const nx = await p.$('.flow-foot .btn'); if (nx) { await nx.click(); await p.waitForTimeout(300);} }
   await p.click('text=Shut down'); await p.waitForTimeout(400);
-  await p.click('.tabs >> text=Head'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(400);
   assert(await p.locator('text=Off for the night').count() === 1, 'after shutdown, Head shows the quiet screen');
   await p.click('text=Open Head anyway'); await p.waitForTimeout(300);
   assert(await p.locator('.hnav').count() === 1, '"Open Head anyway" works');

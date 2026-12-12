@@ -1,3 +1,4 @@
+import { MenuButton } from "../ui/SidePanel";
 import { useEffect, useRef, useState } from "react";
 import { checkForUpdate } from "../lib/update";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -81,7 +82,8 @@ export default function Settings(props: { email: string; online: boolean }) {
   return (
     <>
       <header className="top">
-        <div><div className="date">Settings</div><h1 className="sentence">Perch</h1></div>
+        <MenuButton />
+        <div className="grow"><div className="date">Settings</div><h1 className="sentence">Perch</h1></div>
         <button className="gear" aria-label="Back to Today" onClick={() => goTab("today")}><Icon n="close" size={20} tone={false} /></button>
       </header>
 

@@ -87,7 +87,7 @@ const FAKE_PLAID = `window.Plaid = { create(o) { return { open() { window.__plai
     p.on('pageerror', (e) => errs.push(e.message));
     const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}-${theme}.png`, fullPage: false }); };
     await p.goto(process.env.URL || 'http://localhost:4183/'); await p.waitForTimeout(900);
-    await p.click('[aria-label="Settings"]'); await p.waitForTimeout(500);
+    await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(500);
     const card = p.locator('.lbl', { hasText: /^Bank$/ }).locator('xpath=following-sibling::div[1]');
     await card.scrollIntoViewIfNeeded();
     assert(await card.locator('button', { hasText: 'Connect ICCU' }).count() === 1 && await card.locator('button', { hasText: 'Try the practice bank' }).count() === 1, `${theme}: Bank card offers ICCU and the practice bank`);

@@ -17,10 +17,13 @@ const SHOTS = process.env.SHOTS;
   // His gym is at 6; the test Body's is at 5. Keep the workout out of this one (coach and phase3 cover it).
   await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null, week: true }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); const all = await new Promise((res) => { const q = db.transaction('blocks').objectStore('blocks').getAll(); q.onsuccess = () => res(q.result); }); await new Promise((res) => { const tx = db.transaction('blocks', 'readwrite'); for (const x of all) if (x.source_type === 'workout' || /\|gym$/.test(x.source_id || '')) tx.objectStore('blocks').delete(x.id); tx.oncomplete = res; }); });
   await p.reload(); await p.waitForTimeout(1200);
-  await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(500);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(500);
 
   assert(await p.locator('.now h2').innerText() === 'Morning', '5 AM: Now is Morning');
+  // Dec 12: the Morning card starts the Morning; once it's done (or skipped), the same row is "Empty your head".
+  assert(await p.locator('.now-dump >> text=Start your morning').count() === 1, 'before the Morning: Start your morning');
+  await p.evaluate(() => localStorage.setItem('nest:morning', '2026-11-19')); await p.reload(); await p.waitForTimeout(1200);
   await p.click('.now-dump'); await p.waitForTimeout(400);
   assert(await p.locator('.flow[aria-label="Brain dump"]').count() === 1, '"Empty your head" opens the dump');
   await p.fill('textarea.dump', 'order furnace filters for the sanctuary 30 min, walk the roof with bobby for an hour, call thomas about dec 2 details, mow the lawn, dance rehearsal tonight 6-7, email the alarm company');

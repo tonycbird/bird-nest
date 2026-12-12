@@ -17,6 +17,7 @@ import { affordAnswer, bareAmount, envelopeFor, typicalOf, type AffordQ, type Ki
 import { CLOUD, supabase } from "./supabase";
 import { KIND_WORDS, aliasOf, clock, dayWord, preview, resolveTime, understand, type Intent } from "./talk-words";
 import { withTime, type Plan } from "./plan-words";
+import { addPrayer, openPrayers, prayers, removePrayer } from "./morning";
 import type { Task } from "../head/types";
 
 export { understand, preview };
@@ -183,7 +184,11 @@ export async function act(i: Intent, opts: SayOpts = {}, _msgId = ""): Promise<R
     case "none": return { text: "I'm here." };
     case "help": return { text: HELP };
     case "thanks": return { text: thanks[Date.now() % thanks.length] };
-    case "hello": return { text: `${greeting()} ${await nextWords(today)}` };
+    case "hello": {
+      const { morningDone } = await import("./morning");
+      const early = nowMin() >= 3 * 60 && nowMin() < 11 * 60 && !morningDone(today);
+      return { text: `${greeting()} ${await nextWords(today)}`, chips: early ? [{ label: "Start your morning", act: "open", arg: "morning" }] : undefined };
+    }
     case "workouts": return workouts(i.on, today);
     case "steps": return steps(i.on, today);
     case "day": {
@@ -225,6 +230,19 @@ export async function act(i: Intent, opts: SayOpts = {}, _msgId = ""): Promise<R
       return planReply(i.plan, today);
     }
     case "planweek": return { text: "Let's set up your week. About 10 minutes.", chips: [{ label: "Plan your week", act: "open", arg: "week" }] };
+    case "pray": {
+      const p = await addPrayer(i.text, i.notes ?? "");
+      if (!p) return { text: "Who or what should I add to your prayer list?" };
+      return {
+        text: `On your prayer list: ${p.text}.${p.notes ? " The specifics are in its notes." : ""}`,
+        undo: async () => { await removePrayer(p.id); },
+        chips: [{ label: "Undo", act: "undo" }, { label: "Prayer list", act: "open", arg: "prayers" }],
+      };
+    }
+    case "prayers": {
+      const n = openPrayers(await prayers()).length;
+      return { text: n ? `${n} on your prayer list.` : "Your prayer list is empty. Say “pray for …” to add someone.", chips: [{ label: "Prayer list", act: "open", arg: "prayers" }] };
+    }
     case "paid": {
       const b = (await dueBills(today, 20, 40)).filter((x) => x.name === i.bill).sort((a, c) => Number(a.paid) - Number(c.paid) || a.date.localeCompare(c.date))[0];
       if (!b) return { text: `I don't see ${i.bill} due right now.` };
@@ -322,6 +340,7 @@ const HELP = [
   "· “Coffee with Marty Friday 3:30” goes on your calendar",
   "· “When am I free Thursday?”",
   "· “Plan my week”",
+  "· “Pray for Sarah's mom: surgery Friday” adds to your prayer list",
   "· “Push study to 8:30” moves a block",
   "· “Skip the gym today”",
   "· “I'm off Friday”",

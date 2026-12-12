@@ -400,10 +400,19 @@ export function DumpFlow() {
   );
 }
 
-/** Inside Shutdown and Weekly review: the same dump, without its own screen. */
-export function DumpInline(props: { onDone?: (ids: string[]) => void }) {
-  const d = useDump(props.onDone);
+/** Inside Shutdown, Weekly review and the Morning: the same dump, without its own screen.
+    planToday (the Morning, Dec 12): today's things get their times, as from the ＋ dump, and "Your day" shows them. */
+export function DumpInline(props: { onDone?: (ids: string[]) => void; planToday?: boolean }) {
+  const d = useDump(props.onDone, props.planToday);
   const sorting = d.items !== null;
+  if (d.planned) {
+    return (
+      <div className="qa">
+        <PlanStep p={d.planned} />
+        <div className="row" style={{ marginTop: 12 }}><span className="grow" /><button className="btn primary" onClick={d.done}><I n="tick" /> Looks good</button></div>
+      </div>
+    );
+  }
   return (
     <div className="qa">
       {sorting ? <SortStep d={d} /> : <WriteStep d={d} bare />}

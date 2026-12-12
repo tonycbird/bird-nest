@@ -64,16 +64,16 @@ async function fakeSupabase(route) {
   await p.goto(process.env.URL || 'http://localhost:4183/'); await p.waitForTimeout(800);
 
   // Nest opens straight to Today, signed out. Nothing is locked.
-  assert(await p.locator('.tabs').count() === 1 && await p.locator('text=Welcome home.').count() === 0, 'Nest opens without signing in');
-  await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
+  assert(await p.locator('.talk-fab').count() === 1 && await p.locator('text=Welcome home.').count() === 0, 'Nest opens without signing in');
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
   // His usual week fills the River by itself (Saturday: Morning, the drive, Work 2–8…).
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(600); await p.click('.whole-t'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(600); await p.click('.whole-t'); await p.waitForTimeout(300);
   const before = await p.locator('.tr .bc-main b').allInnerTexts();
   assert(before.includes('Morning') && before.includes('Work'), 'his usual Saturday is on the River: ' + before.join(', '));
 
   // The tab bar is Today · Head · ＋ · Body · Settings while Money waits (Dec 9: scheduling first); Claude is connected from Settings.
-  assert(await p.locator('.tabs >> text=Settings').count() === 1 && await p.locator('.tabs >> text=Money').count() === 0 && await p.locator('.tabs >> text=Claude').count() === 0, 'Settings holds the last tab while Money waits');
-  await p.click('[aria-label="Settings"]'); await p.waitForTimeout(300);
+  assert(await p.locator('.side-nav >> text=Settings').count() === 1 && await p.locator('.side-nav >> text=Money').count() === 0 && await p.locator('.side-nav >> text=Claude').count() === 0, 'Settings holds the last tab while Money waits');
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(300);
   await p.click('text=Connect Claude');
   await p.click('text=First time here');
   await p.fill('input[type=email]', 'anthony@example.com'); await p.fill('input[type=password]', 'correct horse battery');
@@ -104,13 +104,13 @@ async function fakeSupabase(route) {
   await shot(p, '42-river-fills-itself');
 
   // Head got the mail task with its link.
-  await p.click('.tabs >> text=Head'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   await p.click('.hn >> text=Inbox'); await p.waitForTimeout(300);
   assert(await p.locator('text=Send Dave the tile quote').count() >= 1, 'mail task is in the Head Inbox');
 
   // Offline: the app keeps working, edits wait, then go up.
   await ctx.setOffline(true);
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(200);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(200);
   await p.waitForTimeout(300);
   assert(await p.locator('.now h2 >> text=Morning').count() === 1, "5 AM Saturday: Now is his Morning");
   await p.locator('.now-steps .now-row:not(.ok)').first().click(); await p.waitForTimeout(300);

@@ -13,6 +13,7 @@ import { installTheme } from "./lib/theme";
 import { installTesting } from "./lib/testing";
 import { installSheetSwipe } from "./lib/sheet-swipe";
 import { installUpdates } from "./lib/update";
+import { installKeyboard } from "./lib/keyboard";
 
 /** If a screen throws, show the error and the way out instead of an empty page. */
 class Rescue extends Component<{ children: ReactNode }, { err: string | null }> {
@@ -32,6 +33,7 @@ try { installUpdates(); } catch (e) { console.error(e); }
 try { installTesting(); } catch (e) { console.error(e); }
 try { installTheme(); } catch (e) { console.error(e); }
 try { installSheetSwipe(); } catch (e) { console.error(e); }
+try { installKeyboard(); } catch (e) { console.error(e); } // the iPhone keyboard never covers what he is typing (Dec 12)
 try { installRiverBridge(); } catch (e) { console.error(e); }
 try { installBody(); } catch (e) { console.error(e); }
 try { installSync(); } catch (e) { console.error(e); }

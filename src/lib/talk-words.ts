@@ -26,6 +26,8 @@ export type Intent =
   | { k: "afford"; q: AffordQ }
   | { k: "plan"; plan: Plan }
   | { k: "planweek" }
+  | { k: "pray"; text: string; notes?: string }
+  | { k: "prayers" }
   | { k: "claude"; text: string };
 
 export interface Ctx { today: string; bills?: string[] }
@@ -158,6 +160,11 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   if (/^(thanks|thank you|thx|ty|ok|okay|k|cool|great|nice|perfect|awesome|got it|sounds good|appreciate it|good|done)( (nest|so much|man|buddy|again))?!*$/.test(plain)) return { k: "thanks" };
   if (/^(hi|hey|hello|yo|good (morning|afternoon|evening)|morning|evening)( (nest|there|buddy))?!*$/.test(plain)) return { k: "hello" };
 
+  // His prayer list (Dec 12): "pray for Sarah's mom: surgery Friday at 8", "add the Harpers to my prayer list".
+  if (/^(?:(?:open|show|see|view|pull up)\s+)?(?:me\s+)?(?:my|the)?\s*prayer\s*list\??$|^(?:my\s+)?prayers\??$|^what(?:'s| is) on my prayer list\??$/.test(plain)) return { k: "prayers" };
+  const pr = prayerOf(said);
+  if (pr) return { k: "pray", ...pr };
+
   // "Can we eat out tonight?" "Can we afford hockey tickets + an adventure?" (Dec 11): the budget answers.
   const aq = affordQ(said);
   if (aq) return { k: "afford", q: aq };
@@ -259,6 +266,23 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
 const tidy = (t: string) => { const x = t.replace(/\s+to my (list|tasks|inbox)$/i, "").trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
 
 /** "chase" → "Chase Card" (a word of the bill's name starts with what he said). */
+/** "Pray for X", "prayer request: X", "add X to my prayer list" → the prayer, and any specifics after a colon or dash. */
+export function prayerOf(said: string): { text: string; notes?: string } | null {
+  const t = norm(said).replace(/[.!]+$/, "");
+  const m =
+    /^(?:please\s+)?(?:add\s+(?:a\s+)?)?prayer(?:\s+request(?:\s+for)?\s*[:\-–—]?|\s+for|\s*[:\-–—])\s*(.+)$/i.exec(t) ?? // not "prayer meeting Thursday"
+    /^(?:i\s+(?:need|want|have|got)\s+to\s+|(?:please\s+)?remember\s+to\s+|remind\s+me\s+to\s+|let'?s\s+|please\s+)?pray\s+(?:for|about|over)\s+(.+)$/i.exec(t) ??
+    /^(?:add|put)\s+(.+?)\s+(?:to|on)\s+(?:my|the|our)\s+prayer\s+list$/i.exec(t) ??
+    /^(.+?)\s+(?:goes\s+)?on\s+(?:my|the)\s+prayer\s+list$/i.exec(t);
+  if (!m) return null;
+  const all = m[1].trim();
+  const cut = /\s*(?::|—|–|\s-\s|\.\s+)\s*/.exec(all);
+  const text = (cut ? all.slice(0, cut.index) : all).trim();
+  const notes = cut ? all.slice(cut.index + cut[0].length).trim() : "";
+  if (!text) return null;
+  return notes ? { text, notes: notes.charAt(0).toUpperCase() + notes.slice(1) } : { text };
+}
+
 export function billMatch(said: string, names: string[]): string | null {
   const w = said.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\b(the|my|bill|card|payment)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!w) return null;
@@ -297,6 +321,8 @@ export function preview(i: Intent, today: string, labels: string[] = []): string
     case "afford": return i.q.amount != null ? `Checks the budget · $${i.q.amount}` : "Checks the budget";
     case "plan": return i.plan.start ? `Adds to your calendar · ${DAYW(i.plan.day, today)} ${clock(i.plan.start)}` : `Adds to your calendar · ${DAYW(i.plan.day, today)} · asks the time`;
     case "planweek": return "Opens Plan your week";
+    case "pray": return i.notes ? "Adds to your prayer list · with a note" : "Adds to your prayer list";
+    case "prayers": return "Opens your prayer list";
     case "claude": return "Goes to Claude";
   }
 }

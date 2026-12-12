@@ -1,3 +1,4 @@
+import { MenuButton } from "../ui/SidePanel";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Dexie from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -21,6 +22,7 @@ import { AnswersLine } from "./Answers";
 import { BillsLine } from "./Bills";
 import { planWeekDue } from "./PlanWeek";
 import { clock } from "../lib/talk-words";
+import { cachedWx, markMorningDone, morningDone, setOne, useOne, weather, wxLook, type Wx } from "../lib/morning";
 import { markConfirmed, toConfirm, useAdds, useConfirmKeys, type Confirm } from "../lib/adds";
 import { dur, endOf, fitOf, moment, startMin, tasksThatFit } from "../lib/coach";
 import { slideUnfinished } from "../lib/slots";
@@ -100,11 +102,12 @@ export default function Today(props: Props) {
   return (
     <>
       <header className="t-head">
+        <div className="t-left"><MenuButton />
         <h1 className="t-date"><button className="t-day" onClick={() => setDaySheet(true)} aria-label={`${parts.weekday} ${parts.md}. Change what kind of day it is`}>{parts.weekday} <span>{parts.md}</span><Icon n="chevD" size={18} tone={false} className="t-chev" /></button>
-          {kind !== "usual" && <button className="t-kind" onClick={() => setDaySheet(true)}>{KINDS.find((x) => x.k === kind)?.label}</button>}</h1>
+          {kind !== "usual" && <button className="t-kind" onClick={() => setDaySheet(true)}>{KINDS.find((x) => x.k === kind)?.label}</button>}</h1></div>
         <div className="top-actions">
           {!props.online && <span className="offline detail">offline</span>}
-          <button className="gear" aria-label="Settings" onClick={props.onSettings}><Icon n="settings" size={21} tone={false} /></button>
+          <WxChip day={todayKey} />{/* Prayer list and Settings live in the side panel (Dec 12) */}
         </div>
       </header>
 
@@ -112,12 +115,14 @@ export default function Today(props: Props) {
         <Coach m={m} nowMin={nowMin} blocks={list} tomorrow={tomorrow} onPlay={setPlaying} onMenu={setMenu} onAdd={(start) => setSheet({ start })} />
       )}
 
+      <OneLine day={todayKey} />
       {m.next && (
         <div className="nx-list">
           {m.ahead.slice(0, 4).map((b, i) => <NextLine key={b.id} label={i === 0 ? "Next" : i === 1 ? "Later" : ""} b={b} nowMin={nowMin} onTap={() => setMenu(b)} />)}
         </div>
       )}
 
+      <MorningLine today={todayKey} nowMin={nowMin} morningNow={m.now?.icon === "morning"} />
       <PlanWeekLine today={todayKey} nowMin={nowMin} />
       <ConfirmLine today={todayKey} nowMin={nowMin} />
       <AnswersLine today={todayKey} nowMin={nowMin} />
@@ -151,6 +156,7 @@ export default function Today(props: Props) {
 /* ---------- the big card ---------- */
 
 function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: RiverBlock[]; tomorrow: RiverBlock[]; onPlay: (id: string) => void; onMenu: (b: RiverBlock) => void; onAdd: (start: string) => void }) {
+  nav.use(); // redraw when a flow closes (the Morning card changes once the Morning is done)
   const { m, nowMin } = props;
   const toast = useToast();
   const { data, ready } = useHeadData();
@@ -237,7 +243,8 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
         </ol>
       )}
       {taskRows}
-      {isMorning && <button className="now-dump" onClick={() => openOverlay("dump")}><Icon n="head" size={18} tone={false} /><span><b>Empty your head</b><small>Talk it out. Perch gives each thing its time.</small></span><Icon n="chevR" size={16} tone={false} /></button>}
+      {isMorning && !morningDone(b.day) && <button className="now-dump now-morning" onClick={() => openOverlay("morning")}><Icon n="today" size={18} tone={false} /><span><b>Start your morning</b><small>Your devotional, prayer, your day, your one thing.</small></span><Icon n="chevR" size={16} tone={false} /></button>}
+      {isMorning && morningDone(b.day) && <button className="now-dump" onClick={() => openOverlay("dump")}><Icon n="head" size={18} tone={false} /><span><b>Empty your head</b><small>Talk it out. Perch gives each thing its time.</small></span><Icon n="chevR" size={16} tone={false} /></button>}
       {isTask && <div className="now-acts"><button className="go" onClick={() => void finish()}><Icon n="tick" size={16} tone={false} />Done</button></div>}
       {(isShutdown || n > 1) && (
         <div className="now-acts">
@@ -266,6 +273,54 @@ function NextLine({ label, b, nowMin, onTap }: { label: string; b: RiverBlock; n
       <span className="nx-ic"><Icon n={look.icon} size={16} /></span>
       <b>{b.title}</b>
       {label === "Next" && inMin > 0 && inMin <= 180 && <small>in {dur(inMin)}</small>}
+    </button>
+  );
+}
+
+/** Today's weather, small, by the date (Dec 12). Tap: the Morning (where it says what it means for the walks). */
+function WxChip({ day }: { day: string }) {
+  const [w, setW] = useState<Wx | null>(() => cachedWx(day));
+  useEffect(() => { let live = true; void weather(day).then((x) => { if (live && x) setW(x); }); return () => { live = false; }; }, [day]);
+  if (!w) return null;
+  const look = wxLook(w.code);
+  return (
+    <button className="t-wx" onClick={() => openOverlay("morning")} aria-label={`${look.word}, high ${w.hi}°, low ${w.lo}°. Open the Morning`}>
+      <Icon n={look.icon} size={18} tone={false} /><span>{w.hi}°</span>
+    </button>
+  );
+}
+
+/** His one thing for today (from the Morning), until it's done, then a quiet "done" for the rest of the day (Dec 12). */
+function OneLine({ day }: { day: string }) {
+  const o = useOne(day);
+  const toast = useToast();
+  if (!o) return null;
+  async function done() {
+    const undos: (() => Promise<void>)[] = [];
+    if (o!.taskId) { const t = await db.tasks.get(o!.taskId); if (t && t.status === "open") undos.push(await completeTask(o!.taskId)); }
+    await setOne({ ...o!, done: true });
+    toast("That's the one. Well done.", async () => { for (const u of undos) await u(); await setOne({ ...o!, done: false }); });
+  }
+  return (
+    <div className={"one" + (o.done ? " done" : "")} role="group" aria-label={`Your one thing: ${o.text}${o.done ? ", done" : ""}`}>
+      <span className="one-l">One thing</span>
+      <b>{o.text}</b>
+      {o.done
+        ? <span className="one-ok"><Icon n="tick" size={16} tone={false} /> Done</span>
+        : <button className="one-ck" aria-label={`Mark ${o.text} done`} onClick={() => void done()}><Icon n="tick" size={18} tone={false} /></button>}
+    </div>
+  );
+}
+
+/** Before 11, until the Morning's done: start it (when the Morning block isn't the Now card already). */
+function MorningLine({ today: day, nowMin, morningNow }: { today: string; nowMin: number; morningNow: boolean }) {
+  const o = nav.use().overlay;
+  if (morningNow || nowMin >= 11 * 60 || nowMin < 3 * 60 || o?.name === "morning" || morningDone(day)) return null;
+  return (
+    <button className="nx nx-strip" style={k("var(--accent)")} onClick={() => openOverlay("morning")} aria-label="Start your morning. About 5 minutes. Open">
+      <span className="nx-l">Morning</span><span className="nx-t" />
+      <span className="nx-ic"><Icon n="today" size={16} /></span>
+      <b>Start here</b><small>5 min</small><Icon n="chevR" size={16} tone={false} />
     </button>
   );
 }

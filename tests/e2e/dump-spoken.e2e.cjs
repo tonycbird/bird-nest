@@ -14,7 +14,7 @@ const REAL = "Hello, these are gonna be the tasks that are needed to be done on 
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/spoken-${n}.png` }); };
   await p.clock.install({ time: new Date('2026-11-22T22:18:00Z') }); // Sunday 2:18 PM Pacific
   await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);
-  await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
   await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
   await p.fill('textarea.dump', REAL); await p.waitForTimeout(400);
   assert(await p.locator('.pill >> text=6 found').count() === 1, 'six things found while typing');
@@ -32,7 +32,7 @@ const REAL = "Hello, these are gonna be the tasks that are needed to be done on 
   await p.clock.fastForward('39:42:00');
   await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null, week: true }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); });
   await p.reload(); await p.waitForTimeout(2000);
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(500);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(500);
   await p.click('.whole-t'); await p.waitForTimeout(300);
   const river = await p.locator('.tr').evaluateAll((xs) => xs.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   assert(river.some((r) => /^7:30 .*Empty the baptismal/.test(r)), "Tuesday: the first one is at 7:30, when the day's work starts: " + river.join(' | '));

@@ -12,7 +12,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.clock.setFixedTime(new Date('2026-10-15T15:00:00Z'));
   const errs=[]; p.on('pageerror', e=>errs.push('PAGE '+e.message));
   await p.goto((process.env.URL || 'http://localhost:4180/')); await p.waitForTimeout(700);
-  await p.click('.tabs >> text=Head');
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head');
   await p.setInputFiles('input[type=file]', (process.env.SEED || 'seed.json')); await p.waitForTimeout(900);
   await p.click('.hn >> text=Inbox');
   await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click('.menu >> text=Select tasks');

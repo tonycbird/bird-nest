@@ -34,8 +34,8 @@ const session = { access_token: 'aaa.' + Buffer.from(JSON.stringify({ sub: 'u1',
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/cal-${n}.png` }); };
   await p.clock.install({ time: new Date('2026-12-11T21:05:00Z') }); // Friday 1:05 PM Pacific
   await p.goto(process.env.URL || 'http://localhost:4183/'); await p.waitForTimeout(1500);
-  await p.click('.tabs >> text=Head'); const fresh = p.locator('button >> text=Start fresh'); if (await fresh.count()) await fresh.click(); await p.waitForTimeout(300);
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); const fresh = p.locator('button >> text=Start fresh'); if (await fresh.count()) await fresh.click(); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(300);
 
   const talk = async (t) => {
     await p.fill('textarea.talk-in', t); await p.waitForTimeout(250);

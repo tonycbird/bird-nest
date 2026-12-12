@@ -109,7 +109,7 @@ html.quiet .task .t-meta span:nth-child(n+4){display:none;}
 
 /* task detail */
 .d-top{display:flex; gap:12px; align-items:flex-start;}
-.d-title{flex:1; font-family:var(--sans); font-weight:800; letter-spacing:-.02em; font-size:24px; line-height:1.2; border:0; background:none; color:var(--ink); resize:none; padding:0; outline:none; overflow:hidden;}
+.d-title{flex:1; font-family:var(--sans); font-weight:800; letter-spacing:-.02em; font-size:24px; line-height:1.2; border:0; background:none; color:var(--ink); resize:none; padding:8px 0; margin:-8px 0; /* a full finger of tap area, same look */ outline:none; overflow:hidden;}
 .d-body{padding-left:36px; margin-top:8px;}
 .notes-empty{border:0; background:none; color:var(--ink-3); padding:6px 0; font-size:15px; cursor:text;}
 .notes-md{font-size:15px; color:var(--ink-2); padding:4px 0; cursor:text;}

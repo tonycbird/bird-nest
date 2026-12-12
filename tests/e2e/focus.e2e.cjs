@@ -12,12 +12,12 @@ const SHOTS = process.env.SHOTS;
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);
 
-  // The tab bar: Today · Head · ＋ · Body · Settings. No Money.
-  const tabs = await p.locator('.tabs .tab').allInnerTexts();
-  assert(tabs.join('|') === 'Today|Head|Body|Settings', 'tabs while Money waits: ' + tabs.join(' · '));
+  // The side panel's places: Today · Head · Body. No Money (Dec 12: the bar became a side panel).
+  const tabs = await p.locator('.side-nav[aria-label="Places"] .side-w').allInnerTexts();
+  assert(tabs.join('|') === 'Today|Head|Body', 'places while Money waits: ' + tabs.join(' · '));
 
   // Head: start fresh (makes the usual lists, Errands & Groceries among them).
-  await p.click('.tabs >> text=Head'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   await p.click('button >> text=Start fresh'); await p.waitForTimeout(500);
   await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250);
   assert(await p.locator('.menu >> text=Groceries').count() === 0, 'More has no Groceries while they wait');
@@ -48,20 +48,20 @@ const SHOTS = process.env.SHOTS;
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/focus-toast.png` });
 
   // Settings → Coming later brings them back.
-  await p.click('.tabs >> text=Settings'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(400);
   const card = p.locator('.card', { hasText: 'Scheduling first' });
   await card.scrollIntoViewIfNeeded();
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/focus-settings.png` });
   assert(await p.locator('.lbl >> text=Bank').count() === 0, 'no Bank card while Money waits');
   await card.locator('.kv', { hasText: 'Groceries' }).locator('input').click(); await p.waitForTimeout(200);
   await card.locator('.kv', { hasText: 'Money' }).locator('input').click(); await p.waitForTimeout(300);
-  const tabs2 = await p.locator('.tabs .tab').allInnerTexts();
-  assert(tabs2.join('|') === 'Today|Head|Body|Money', 'Money back on: its tab returns (' + tabs2.join(' · ') + ')');
-  await p.click('.tabs >> text=Head'); await p.waitForTimeout(300);
+  const tabs2 = await p.locator('.side-nav[aria-label="Places"] .side-w').allInnerTexts();
+  assert(tabs2.join('|') === 'Today|Head|Body|Money', 'Money back on: its place returns (' + tabs2.join(' · ') + ')');
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250);
   assert(await p.locator('.menu >> text=Groceries').count() === 1, 'Groceries back on: in More again');
   await p.reload(); await p.waitForTimeout(800);
-  assert((await p.locator('.tabs .tab').allInnerTexts()).includes('Money'), 'the choice is remembered');
+  assert((await p.locator('.side-nav[aria-label="Places"] .side-w').allInnerTexts()).includes('Money'), 'the choice is remembered');
   assert(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
   console.log('Focus e2e: all passed');

@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "./lib/db";
 import { cloud } from "./lib/sync";
 import { useSetting } from "./lib/settings";
 import { ToastProvider } from "./lib/toast";
@@ -9,28 +7,23 @@ import Settings from "./screens/Settings";
 import Money from "./screens/Money";
 import UpdateToast from "./screens/UpdateToast";
 import HeadScreen, { HeadOverlays } from "./head/HeadScreen";
-import { appNav, goTab, multi, openOverlay, type AppTab } from "./head/useHead";
-import * as C from "./head/core/clearhead.js";
+import { appNav, goTab, openOverlay } from "./head/useHead";
 import BodyScreen, { BodyFrame, TimerPill } from "./body/BodyScreen";
-import { Icon, type IconName } from "./ui/Icon";
 import { TestFlag } from "./screens/Testing";
 import { setTestingOn } from "./lib/testing";
 import { startBuzz } from "./lib/buzz";
 import { moneyOn, useFocus } from "./lib/focus";
 import { TalkHost, openTalk } from "./screens/Talk";
-import { useUnread } from "./lib/talk";
+import { EdgeGrab, SidePanel, TalkButton } from "./ui/SidePanel";
 
 export default function App() {
   const c = cloud.use();
   const tab = appNav.use().tab;
-  const selecting = multi.use().on;
   const focus = useFocus(); // Money and groceries wait until he brings them back (Dec 9)
-  const unread = useUnread(); // Claude answered in Talk (Dec 10)
   const [online, setOnline] = useState(navigator.onLine);
   const details = useSetting<boolean>("details", false);
   const testing = useSetting<boolean>("testing", false);
   useEffect(() => { setTestingOn(testing); }, [testing]);
-  const inbox = useLiveQuery(() => db.tasks.filter((t) => t.status === "open" && !t.areaId && !t.projectId && !t.list && !t.someday).count(), [], 0);
 
   // Quiet by default: anything marked .detail shows only when "Show details" is on (Settings).
   useEffect(() => { document.documentElement.classList.toggle("quiet", !details); }, [details]);
@@ -66,6 +59,8 @@ export default function App() {
       else if (what === "answers") { goTab("today"); void import("./screens/Answers").then((m) => m.openAnswers()); } // a double-booking buzz
       else if (what === "shutdown") { goTab("head"); openOverlay("shutdown"); }
       else if (what === "week") { goTab("today"); openOverlay("week"); } // Sunday: Plan your week (Dec 11)
+      else if (what === "morning") { goTab("today"); openOverlay("morning"); } // the Morning (Dec 12)
+      else if (what === "prayers") { goTab("today"); openOverlay("prayers"); } // his prayer list (Dec 12)
     };
     if (location.search.includes("open=")) { open(location.href); history.replaceState(null, "", location.pathname); }
     const msg = (e: MessageEvent) => { const d = e.data as { type?: string; url?: string } | null; if (d?.type === "nest-open" && d.url) open(d.url); };
@@ -89,15 +84,6 @@ export default function App() {
   }, []);
 
 
-  const T = (t: AppTab, icon: IconName, label: string, badge?: number) => {
-    const on = tab === t;
-    return (
-      <button className={"tab" + (on ? " on" : "")} aria-current={on ? "page" : undefined} onClick={() => goTab(t)}>
-        <Icon n={icon} size={23} tone={on} />{label}{badge ? <span className="badge">{badge}</span> : null}
-      </button>
-    );
-  };
-
   return (
     <ToastProvider>
       <div className={"app" + (tab === "body" ? " body-on" : "")}>
@@ -110,22 +96,12 @@ export default function App() {
           {tab === "money" && (focus.money ? <Money /> : <Today online={online} onSettings={() => goTab("settings")} />)}
         </main>
         </div>
-        <nav className="tabs" aria-label="Main">
-          {T("today", "today", "Today")}
-          {T("head", "head", "Head", inbox)}
-          <div className="tab-add">
-            {!selecting && (
-              <button className="talk-pill" aria-label={unread ? "Talk to Perch, Claude answered" : "Talk to Perch"} onClick={() => openTalk(tab === "today" ? { defaults: { when: C.today() } } : tab === "head" ? { route: true } : {})}>
-                <Icon n="talk" size={19} tone={false} /><span>Talk</span>{unread > 0 && <span className="add-dot" aria-hidden="true" />}
-              </button>
-            )}
-          </div>
-          {T("body", "body", "Body")}
-          {focus.money ? T("money", "coin", "Money") : T("settings", "settings", "Settings")}{/* Money waits (Dec 9): Settings keeps the bar even */}
-        </nav>
         <BodyFrame />
         <TimerPill />
         <HeadOverlays />
+        <TalkButton />
+        <EdgeGrab />
+        <SidePanel />
         <TalkHost />
         <UpdateToast />
         {testing && <TestFlag />}

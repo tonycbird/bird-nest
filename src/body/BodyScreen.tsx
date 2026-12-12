@@ -1,3 +1,4 @@
+import { MenuButton } from "../ui/SidePanel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { reloadFresh } from "../lib/update";
 import { appNav, goTab } from "../head/useHead";
@@ -8,7 +9,7 @@ import { I, Icon, type IconName } from "../ui/Icon";
 
 const SECTIONS: [string, IconName, string][] = [["workout", "lift", "Workout"], ["stretch", "stretch", "Stretch"], ["meals", "meal", "Meals"], ["settings", "settings", "Setup"]];
 
-/* Where the frame should stop: above Perch's tab bar (it sits under the Body chips by itself). */
+/* Where the frame should stop: above the floating Talk button (it sits under the Body chips by itself). */
 const slot = { top: 0, bottom: 0 };
 const slotSubs = new Set<() => void>();
 function setSlot(top: number, bottom: number) { if (slot.top !== top || slot.bottom !== bottom) { slot.top = top; slot.bottom = bottom; slotSubs.forEach((f) => f()); } }
@@ -19,10 +20,9 @@ export default function BodyScreen() {
   const head = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const measure = () => {
-      // Stop above the tab bar AND the raised ＋, so Body's own bottom buttons (Start, Log) never sit under them.
-      const tabs = document.querySelector(".tabs") as HTMLElement | null;
-      const add = document.querySelector(".tab-add button") as HTMLElement | null;
-      const edge = Math.min(tabs?.getBoundingClientRect().top ?? innerHeight, add?.getBoundingClientRect().top ?? innerHeight);
+      // Stop above the floating Talk button, so Body's own bottom buttons (Start, Log) never sit under it (Dec 12: the bar is gone).
+      const fab = document.querySelector(".talk-fab") as HTMLElement | null;
+      const edge = fab ? fab.getBoundingClientRect().top - 6 : innerHeight;
       setSlot(Math.round(head.current?.getBoundingClientRect().bottom ?? 0), Math.max(0, Math.round(innerHeight - edge) + 4));
     };
     measure();
@@ -40,6 +40,7 @@ export default function BodyScreen() {
   return (
     <>
     <div className="body-head" ref={head}>
+      <MenuButton />
       <div className="hnav" role="tablist" aria-label="Body sections">
         {SECTIONS.map(([k, ic, label]) => (
           <button key={k} role="tab" aria-selected={st.tab === k} className={"hn" + (st.tab === k ? " on" : "")} onClick={() => fitApi()?.goTab(k)}>

@@ -48,7 +48,7 @@ const SHOTS = process.env.SHOTS;
   await p.locator('.tr', { hasText: 'Study' }).locator('.bc-main').click(); await p.waitForTimeout(300);
   await p.click('.menu >> text=Every Wednesday'); await p.waitForTimeout(500);
   assert(await p.locator('.toast >> text=Every Wednesday').count() === 1, 'kept for every Wednesday');
-  await p.click('[aria-label="Settings"]'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(400);
   assert(await p.locator('.kv', { hasText: 'Wed' }).locator('text=/study 7:45/').count() === 1, 'Settings → Your day shows Wednesday with study at 7:45');
   assert(await p.locator('.kv', { hasText: 'Thu' }).locator('text=/study 7:30/').count() === 1, 'Thursday is unchanged');
   await shot('settings-week');

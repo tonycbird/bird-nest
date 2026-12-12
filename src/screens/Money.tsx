@@ -1,3 +1,4 @@
+import { MenuButton } from "../ui/SidePanel";
 import { useState, type CSSProperties } from "react";
 import { useBank } from "../lib/bank";
 import { BUDGET_URL, fmtMoney, useMoney, type MoneyCategory, type MoneySummary } from "../lib/money";
@@ -33,7 +34,7 @@ export default function Money() {
   if (!s) {
     return (
       <>
-        <header className="top"><div><div className="date">Money</div><h1 className="sentence">Money</h1></div></header>
+        <header className="top"><MenuButton /><div className="grow"><div className="date">Money</div><h1 className="sentence">Money</h1></div></header>
         <div className="empty"><div className="big money-ic"><Icon n="coin" size={36} /></div><h2>Your money shows here</h2>
           <p className="detail">Link your bank in Settings → Bank.</p>
           <button className="btn" style={{ marginTop: 14 }} onClick={() => goTab("settings")}><I n="settings" /> Open Settings</button>
@@ -70,7 +71,8 @@ function Budget({ s }: { s: MoneySummary }) {
   return (
     <div className="money">
       <header className="top">
-        <div>
+        <MenuButton />
+        <div className="grow">
           <div className="date mmonth">
             <button className="mmonth-b" aria-label="Previous month" disabled={!canBack} onClick={() => setMonth(addMonth(month, -1))}><I n="chevL" /></button>
             <span>{monthName(month)}{month.slice(0, 4) !== now.slice(0, 4) ? ` ${month.slice(0, 4)}` : ""}</span>
@@ -257,7 +259,8 @@ function BirdSummary({ s }: { s: MoneySummary }) {
   return (
     <div className="money">
       <header className="top">
-        <div><div className="date">Money{fresh ? "" : ` · ${MON[Number(s.month.slice(5, 7)) - 1]}`}</div>
+        <MenuButton />
+        <div className="grow"><div className="date">Money{fresh ? "" : ` · ${MON[Number(s.month.slice(5, 7)) - 1]}`}</div>
           <h1 className="sentence">{g ? <>{fmtMoney(g.left, true)} <span className="soft">for groceries</span></> : <>{fmtMoney(s.left.total, true)} <span className="soft">left</span></>}</h1></div>
       </header>
       {g && <div className="card mhero"><div className="kv"><span>Groceries</span><span className="muted">{fmtMoney(g.spent, true)} of {fmtMoney(g.budget, true)}</span></div><Bar c={g} big /></div>}

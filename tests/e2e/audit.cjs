@@ -27,7 +27,7 @@ function checks() {
   const where = (el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`; };
   // The top layer: an open overlay limits what can be touched.
   const inFrame = window.top !== window; // in the Body frame, .flow is the main screen, not an overlay
-  const layers = [...document.querySelectorAll(inFrame ? '.tscrim, .scrim, .player, .lightbox' : '.tscrim, .scrim, .flow, .player, .lightbox, #rescue')].filter(vis);
+  const layers = [...document.querySelectorAll(inFrame ? '.tscrim, .scrim, .player, .lightbox' : '.tscrim, .scrim, .flow, .player, .lightbox, #rescue, .side.on')].filter(vis); // the open side panel is the top layer too (Dec 12)
   const top = layers[layers.length - 1] || null;
   const scope = top || document.body;
 
@@ -63,7 +63,7 @@ function checks() {
     const canScrollMore = () => { const se = document.querySelector('.scroller') || document.scrollingElement; return se.scrollTop + se.clientHeight < se.scrollHeight - 2; };
     const hit = document.elementFromPoint(cx, cy);
     if (hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !(el.tagName === 'INPUT' && el.labels && [...el.labels].some((l) => l.contains(hit)))) {
-      const cover = hit.closest('.tabs, .tflag, .toast, .timer-pill, .bulkbar, .scrim, .flow-foot, nav, header') || hit;
+      const cover = hit.closest('.talk-fab, .side, .side-scrim, .edge-grab, .tflag, .toast, .timer-pill, .bulkbar, .scrim, .flow-foot, nav, header') || hit;
       // A bar pinned to the top or bottom over content that can still scroll out from under it is fine.
       let pinned = false;
       for (let e = cover; e && e !== document.body; e = e.parentElement) { const ps = getComputedStyle(e).position; if (ps === 'fixed' || ps === 'sticky') { pinned = true; break; } }
@@ -128,9 +128,9 @@ async function seed(p) {
   // His usual week fills the River by itself; the workout landing by itself is tested in phase3.
   await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); });
   await p.reload(); await p.waitForTimeout(700);
-  await p.click('.tabs >> text=Head'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   if (SEED) { await p.setInputFiles('input[type=file]', SEED); await p.waitForTimeout(900); }
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(600);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(600);
   await p.evaluate(async () => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); r.onerror = rej; });
     const put = (store, row) => new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(row); tx.oncomplete = res; tx.onerror = rej; });
@@ -181,7 +181,7 @@ async function seed(p) {
 const LONG = 'I\u2019m going to need to pick up the leaves from Sam\u2019s house this upcoming Tuesday. I\u2019m going to need a tarp and ratchet straps and then take it to the dump after give around one hour of loading and dump trip.';
 
 /* ---------- the walk: every screen, from a fresh load each time ---------- */
-const go = async (p, tab) => { await p.goto(URL); await p.waitForTimeout(650); if (tab) { await p.click(`.tabs >> text=${tab}`); await p.waitForTimeout(400); } };
+const go = async (p, tab) => { await p.goto(URL); await p.waitForTimeout(650); if (tab) { await p.click('[aria-label="Open menu"]'); await p.click(`.side-nav >> text=${tab}`); await p.waitForTimeout(400); } };
 /* Head shows four lists; the rest (and Select, Head settings) are behind its fifth tab, More. */
 const headMore = async (p, item) => { await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click(`.menu >> text=${item}`); await p.waitForTimeout(300); };
 const headView = async (p, v) => { await go(p, 'Head'); if (['Inbox','Today','Ahead','Projects'].includes(v)) await p.click(`.hn >> text=${v}`); else await headMore(p, v); await p.waitForTimeout(300); };
@@ -215,10 +215,10 @@ const STEPS = [
   ['dump-sorted-bottom', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); await p.locator('.flow-body').evaluate((e) => { e.scrollTop = 99999; }); await p.waitForTimeout(150); }],
   ['money', async (p) => { await go(p, 'Money'); }],
   ['money-bottom', async (p) => { await go(p, 'Money'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
-  ['settings', async (p) => { await go(p); await p.click('[aria-label="Settings"]'); }],
-  ['settings-bottom', async (p) => { await go(p); await p.click('[aria-label="Settings"]'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
-  ['settings-trash', async (p) => { await go(p); await p.click('[aria-label="Settings"]'); await p.click('button >> text=Show'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
-  ['testing-flag', async (p) => { await go(p); await p.click('[aria-label="Settings"]'); await p.locator('.kv', { hasText: 'Testing mode' }).locator('input').click(); await p.waitForTimeout(500); await p.click('.tabs >> text=Today'); }],
+  ['settings', async (p) => { await go(p); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); }],
+  ['settings-bottom', async (p) => { await go(p); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
+  ['settings-trash', async (p) => { await go(p); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.click('button >> text=Show'); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); }],
+  ['testing-flag', async (p) => { await go(p); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.locator('.kv', { hasText: 'Testing mode' }).locator('input').click(); await p.waitForTimeout(500); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); }],
   ['testing-report', async (p) => { await go(p); await p.click('.tflag'); }],
   ...['Inbox', 'Today', 'Ahead', 'Anytime', 'Projects', 'Waiting', 'Someday', 'Groceries', 'Done', 'Find'].map((v) => ['head-' + v.toLowerCase(), async (p) => { await headView(p, v); }]),
   ['head-today-more', async (p) => { await headView(p, 'Today'); await p.click('[aria-label=More]'); }],
@@ -235,6 +235,10 @@ const STEPS = [
   ...['When', 'Deadline', 'Repeat', 'List', 'Contexts', 'Estimate', 'Energy', 'Priority', 'Waiting'].map((f) => ['picker-' + f.toLowerCase(), async (p) => { await headView(p, 'Today'); await p.locator('.task').first().click(); await p.locator('.pr-main', { hasText: f }).first().click(); }]),
   ...['Dump', 'Process', 'Plan', 'Now', 'Ramble', 'Review', 'Shutdown'].map((r) => ['flow-' + r.toLowerCase(), async (p) => { await openFlow(p, r); }]),
   ...['Plan', 'Review', 'Shutdown', 'Process'].map((r) => ['flow-' + r.toLowerCase() + '-steps', async (p) => { await openFlow(p, r); for (let i = 0; i < 8; i++) { const b = p.locator('.flow-foot .btn').last(); if (!(await b.count()) || !(await b.isEnabled())) break; await b.click(); await p.waitForTimeout(250); if (!(await p.locator('.flow').count())) break; } }]),
+  // Dec 11–12: Plan your week and the Morning (opened the way a buzz opens them), each step.
+  ['side', async (p) => { await go(p); await p.click('[aria-label="Open menu"]'); await p.waitForTimeout(450); }], // the side panel (Dec 12)
+  ...['week', 'morning', 'prayers'].map((f) => [f, async (p) => { await p.goto(URL + '?open=' + f); await p.waitForTimeout(900); }]),
+  ...['week', 'morning'].map((f) => [f + '-steps', async (p) => { await p.goto(URL + '?open=' + f); await p.waitForTimeout(900); for (let i = 0; i < 6; i++) { const b = p.locator('.flow-foot .btn').last(); if (!(await b.count()) || !(await b.isEnabled())) break; await b.click(); await p.waitForTimeout(300); if (!(await p.locator('.flow').count())) break; } }]),
   ['focus', async (p) => { await headView(p, 'Today'); await p.locator('.task').first().click(); await p.click('[aria-label="Focus"]'); }],
   ['body-workout', async (p) => { await go(p, 'Body'); await p.waitForTimeout(2500); }],
   ['body-workout-bottom', async (p) => { await go(p, 'Body'); await p.waitForTimeout(2500); await p.frameLocator('iframe.bodyframe').locator('body').evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(300); }],
@@ -269,6 +273,8 @@ async function monkey(p, n, log) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true, acceptDownloads: true });
     await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
     await ctx.addInitScript((t) => { try { localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, theme);
+    // The Morning's weather (Dec 12): snow on the way, so the heads-up shows too.
+    await ctx.route('https://api.open-meteo.com/**', (r) => { const d = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); const ds = [d, ...Array.from({ length: 14 }, (_, i) => '2026-10-' + String(15 + i).padStart(2, '0'))]; /* the page's clock is Oct 21, Node's isn't */ const all = (v) => ds.map(() => v); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ daily: { time: ds, weather_code: all(73), temperature_2m_max: all(31), temperature_2m_min: all(22), precipitation_probability_max: all(80), snowfall_sum: all(1.5), sunrise: ds.map((x) => x + 'T07:32'), sunset: ds.map((x) => x + 'T15:57') }, hourly: { time: [], temperature_2m: [], weather_code: [], precipitation_probability: [], snowfall: [] } }) }); });
     const p = await ctx.newPage();
     await p.clock.install({ time: new Date('2026-10-21T12:42:00Z') });
     let errs = [];
@@ -278,7 +284,7 @@ async function monkey(p, n, log) {
     await p.goto(URL); await p.waitForTimeout(800);
     await seed(p);
     let i = 0;
-    for (const [name, run] of STEPS) {
+    for (const [name, run] of STEPS.filter(([n]) => !process.env.ONLY || new RegExp(process.env.ONLY).test(n))) { // ONLY=morning: just those steps
       i++;
       errs = [];
       let failed = null;

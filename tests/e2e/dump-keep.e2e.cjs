@@ -35,7 +35,7 @@ const FAKE_SR = () => {
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.clock.install({ time: new Date('2026-12-02T15:30:00Z') }); // Wed 7:30 AM Pacific
   await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);
-  await p.click('.tabs >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
   await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
 
   // Talk on an iPhone: live words only, never "final". He taps Stop.
@@ -65,7 +65,7 @@ const FAKE_SR = () => {
 
   // Close the dump without sorting: it waits on Today.
   await p.click('.flow [aria-label="Close"]'); await p.waitForTimeout(300);
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(400);
   const wait = p.locator('.nx', { hasText: 'Waiting to be put away' });
   assert(await wait.count() === 1, 'Today shows the dump that is waiting');
   await wait.click(); await p.waitForTimeout(400);

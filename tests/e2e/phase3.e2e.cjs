@@ -44,6 +44,7 @@ const PROBE = `(() => {
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
+  await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' })); // the Morning's weather (Dec 12): no network here
   await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date('2026-10-15T15:00:00Z') }); // Thursday 8:00 AM Pacific, a gym day
@@ -55,11 +56,11 @@ const PROBE = `(() => {
   await p.reload(); await p.waitForTimeout(600);
 
   // Head first run, so there is a grocery list to merge into.
-  await p.click('.tabs >> text=Head'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   await p.click('button >> text=Start fresh'); await p.waitForTimeout(400);
 
   // Body tab: the Fitness screens load in Nest, with Nest's chips on top.
-  await p.click('.tabs >> text=Body'); await p.waitForTimeout(1500);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Body'); await p.waitForTimeout(1500);
   const f = p.frameLocator('iframe.bodyframe');
   const fr = p.frames().find((x) => x.url().includes('/body'));
   assert(!!fr, 'Body frame loaded');
@@ -93,10 +94,11 @@ const PROBE = `(() => {
   assert(groc2 >= groc.length, 'sending twice adds no duplicates');
 
   // Today: a gym day's workout is on the River by itself (warm-up, the lifts, cool-down). Nothing to tap.
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(1200);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(1200);
   assert(await p.evaluate(() => getComputedStyle(document.querySelector('iframe.bodyframe')).display) === 'none', 'off the Body tab the frame is not displayed at all (iPhone white-screen fix)');
   await p.click('.whole-t'); await p.waitForTimeout(300);
-  const titles = await p.locator('.tr .bc-main b').allInnerTexts();
+  // His quiet blocks (Morning, Study, Shutdown, Wind down) may or may not be on the day yet, by the real clock: count the workout's.
+  const titles = (await p.locator('.tr .bc-main b').allInnerTexts()).filter((t) => !/^(Morning|Shutdown|Study|Wind down|Plan your week)$/.test(t));
   assert(titles.includes('Warm-up') && titles.includes('Cool-down') && titles.length === 3, 'the workout landed on the River by itself: ' + titles.join(' · '));
   // Taken off, it stays off; Undo brings it back.
   await p.locator('.tr', { hasText: 'Warm-up' }).locator('.bc-main').click(); await p.waitForTimeout(250);
@@ -134,7 +136,7 @@ const PROBE = `(() => {
   await p.waitForTimeout(700);
 
   // Rest timer shows on Today too, and keeps true time (it runs on end time, so a locked phone doesn't stop it).
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(600);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(600);
   if (!(await p.locator('.tl').count())) { await p.click('.whole-t'); await p.waitForTimeout(300); }
   assert(await p.locator('.timer-pill').count() === 1, 'rest timer pill shows on Today');
   const pill1 = await p.locator('.timer-pill').innerText();
@@ -153,14 +155,14 @@ const PROBE = `(() => {
 
   // Offline write path: everything above went to IndexedDB; reloading keeps the log.
   await p.reload(); await p.waitForTimeout(800);
-  await p.click('.tabs >> text=Body'); await p.waitForTimeout(1500);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Body'); await p.waitForTimeout(1500);
   const fr2 = p.frames().find((x) => x.url().includes('/body'));
   const kept = await fr2.evaluate(() => Object.values(Store.m['2026-10'].sessions).filter((s) => s.date === '2026-10-15').length);
   assert(kept === 1, "today's session survives a reload");
 
   // Bird Settings: Body counts and the Fitness import entry.
-  await p.click('.tabs >> text=Today'); await p.waitForTimeout(300);
-  await p.click('[aria-label="Settings"]').catch(() => {}); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings').catch(() => {}); await p.waitForTimeout(400);
   if (await p.locator('text=Import Bird Fitness backup').count()) { assert(true, 'Settings shows the Fitness import'); await shot(p, '09-settings'); }
 
   // Parity with the old app on the same input.
@@ -184,7 +186,7 @@ const PROBE = `(() => {
     const bk = await lp.evaluate(() => { Store.d.settings.card.gym = 'Imported Gym'; return JSON.stringify(Store.exportAll()); });
     const tmp = path.join(require('os').tmpdir(), 'bird-fitness-backup.json'); fs.writeFileSync(tmp, bk);
     await lp.close();
-    await p.click('.tabs >> text=Today'); await p.click('[aria-label="Settings"]').catch(() => {}); await p.waitForTimeout(300);
+    await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings').catch(() => {}); await p.waitForTimeout(300);
     await p.locator('input[type=file]').nth(1).setInputFiles(tmp); await p.waitForTimeout(400);
     assert(await p.locator('text=Replace Body data with this backup?').count() === 1, 'Fitness backup is read and confirmed first');
     await p.click('.sheet-actions >> text=Import'); await p.waitForTimeout(2500);
@@ -196,7 +198,7 @@ const PROBE = `(() => {
   }
 
   // Dark mode look.
-  await p.emulateMedia({ colorScheme: 'dark' }); await p.click('.tabs >> text=Body'); await p.waitForTimeout(500);
+  await p.emulateMedia({ colorScheme: 'dark' }); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Body'); await p.waitForTimeout(500);
   await p.click('.body-head .hn >> text=Workout'); await p.waitForTimeout(300); await shot(p, '10-body-dark');
   await p.emulateMedia({ colorScheme: 'light' });
 

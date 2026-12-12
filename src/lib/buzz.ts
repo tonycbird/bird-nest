@@ -42,7 +42,7 @@ export function morningBuzzes(week: Week, today: string, now: number, workoutOf:
     const shape = dayShape(week, d, workoutOf(d));
     const at = new Date(`${d}T${shape.at}:00`).getTime();
     if (!(at > now + 60_000)) continue;
-    out.push({ id: `morning:${d}`, at, title: shape.title, body: shape.body, tag: "morning", url: "/?open=today", ttl: 3600 });
+    out.push({ id: `morning:${d}`, at, title: shape.title, body: shape.body, tag: "morning", url: "/?open=morning", ttl: 3600 }); // the Morning (Dec 12)
   }
   return out;
 }

@@ -74,9 +74,9 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
 
     const circle = p.locator('.tmoney', { hasText: '$348 left' });
     assert(await circle.count() === 1, `${theme}: Today's money line is groceries left, worked out from the bank`);
-    assert(await p.locator('.tabs >> text=Money').count() === 1 && await p.locator('.tabs >> text=Claude').count() === 0, 'Money has its own tab where Claude was');
+    assert(await p.locator('.side-nav >> text=Money').count() === 1 && await p.locator('.side-nav >> text=Claude').count() === 0, 'Money has its own tab where Claude was');
     await circle.click(); await p.waitForTimeout(400);
-    assert(await p.locator('.tabs .tab.on', { hasText: 'Money' }).count() === 1, 'the money line opens the Money tab');
+    assert(await p.locator('.side-i.on', { hasText: 'Money' }).count() === 1, 'the money line opens the Money tab');
     // The budget first: October runs on the Oct 2 and Oct 16 paychecks (Oct 30's pays November)
     assert(await p.locator('.mmonth', { hasText: 'October' }).count() === 1, 'the month shows at the top');
     assert(await p.locator('.money h1', { hasText: '$307' }).locator('text=left to budget').count() === 1, 'left to budget: $3,147 in − $2,840 planned = $307');
@@ -226,8 +226,8 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
 
     // Settings → Bank: Joint Checking is the budget; the business account doesn't count
     if (theme === 'light') {
-      await p.click('.tabs >> text=Today'); await p.waitForTimeout(300);
-      await p.click('[aria-label="Settings"]'); await p.waitForTimeout(500);
+      await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(300);
+      await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(500);
       const card = p.locator('.lbl', { hasText: /^Bank$/ }).locator('xpath=following-sibling::div[1]');
       // (Bank card shows only when cloud is on; the phone-only build skips it)
       if (await card.count()) {

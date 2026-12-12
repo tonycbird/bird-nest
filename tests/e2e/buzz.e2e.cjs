@@ -39,7 +39,7 @@ const STUB = () => {
   const waitFor = async (fn, ms = 3000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await p.waitForTimeout(100); } return fn(); };
 
   await p.goto(URL0); await p.waitForTimeout(800);
-  await p.click('[aria-label="Settings"]'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(300);
   const card = p.locator('.card', { hasText: 'Turn on buzzing' });
   assert(await card.count() === 1, 'Settings has a Buzz card with one button');
   await card.scrollIntoViewIfNeeded(); await shot('buzz-off');
@@ -60,7 +60,7 @@ const STUB = () => {
   assert(sd.body.items[0].url === '/?open=shutdown' && sd.body.items[0].title === 'Shutdown', 'shutdown buzz opens Shutdown');
   const mo = await waitFor(() => calls.find((c) => c.op === 'schedule' && c.body.replace === 'morning:'));
   const m0 = mo && mo.body.items[0];
-  assert(m0 && m0.id === 'morning:2026-10-22' && new Date(m0.at).toISOString() === '2026-10-22T11:30:00.000Z' && /work 8–4:30/i.test(m0.title) && m0.url === '/?open=today', 'morning buzz: tomorrow 4:30 AM with the day in a line (' + (m0 && m0.title) + ' · ' + (m0 && m0.body) + ')');
+  assert(m0 && m0.id === 'morning:2026-10-22' && new Date(m0.at).toISOString() === '2026-10-22T11:30:00.000Z' && /work 8–4:30/i.test(m0.title) && m0.url === '/?open=morning', 'morning buzz: tomorrow 4:30 AM with the day in a line (' + (m0 && m0.title) + ' · ' + (m0 && m0.body) + ')');
   assert(mo.body.items.length === 6, 'the week ahead (this morning has passed)');
   await p.locator('.card', { hasText: 'Rest timer done' }).scrollIntoViewIfNeeded(); await shot('buzz-on');
   // Brief off → the morning switch comes back; on again → gone (the brief replaces it).
@@ -121,19 +121,19 @@ const STUB = () => {
   assert(await p.locator('.flow h2 >> text=Close out today').count() === 1, 'a shutdown buzz opens Shutdown');
   assert(!(await p.evaluate(() => location.search)), 'the address is cleaned up');
   await p.goto(URL0 + '?open=body'); await p.waitForTimeout(800);
-  assert(await p.locator('.tab.on >> text=Body').count() === 1, 'a rest buzz opens Body');
+  assert(await p.locator('.side-i.on >> text=Body').count() === 1, 'a rest buzz opens Body');
 
   // Dark look
   await p.evaluate(() => localStorage.setItem('nest:theme-mode', 'dark'));
   await p.goto(URL0); await p.waitForTimeout(600);
-  await p.click('[aria-label="Settings"]'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(300);
   await p.locator('.card', { hasText: 'Turn on buzzing' }).scrollIntoViewIfNeeded(); await shot('buzz-off-dark');
 
   // An iPhone in Safari (not from the Home Screen) is told how
   const ios = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
   const q = await ios.newPage();
   await q.goto(URL0); await q.waitForTimeout(800);
-  await q.click('[aria-label="Settings"]'); await q.waitForTimeout(300);
+  await q.click('[aria-label="Open menu"]'); await q.click('.side-nav >> text=Settings'); await q.waitForTimeout(300);
   assert(await q.locator('text=Open Perch from your Home Screen to turn this on.').count() === 1, 'Safari tab: open from the Home Screen first');
   await ios.close();
 

@@ -493,7 +493,11 @@ h1,h2,h3{font-weight:700; letter-spacing:-.025em;}
 .tab::after{content:""; width:5px; height:5px; border-radius:50%; background:transparent;}
 .tab.on{color:var(--ink); font-weight:700;}
 .tab.on::after{background:var(--accent);}
-.tab .badge{top:-4px; left:calc(50% + 19px); border-radius:8px; background:var(--ink); color:var(--bg); box-shadow:0 0 0 2px var(--bg);} /* beside the word, never on it */
+/* The count sits in line after its word, inside its own tab (Dec 12: it was riding on the Talk button). The middle
+   column is as wide as Talk, so the tabs either side never sit under it. */
+.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr);}
+.tab-w{display:inline-flex; align-items:center; gap:5px; max-width:100%;}
+.tab .badge{position:static; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--ink); color:var(--bg); box-shadow:none; font-family:var(--sans); font-size:11px; font-weight:800; line-height:18px; letter-spacing:0;}
 .tab-add button.talk-pill{width:auto; height:46px; margin-top:0; padding:0 16px; border:0; border-radius:14px; background:var(--ink); color:var(--bg);
   display:flex; align-items:center; gap:7px; box-shadow:none; font-family:var(--display); font-size:15px; font-weight:700; position:relative; box-sizing:border-box;}
 .tab-add button.talk-pill .i{display:block;}
@@ -593,3 +597,159 @@ h1,h2,h3{font-weight:700; letter-spacing:-.025em;}
 .cf a{background:var(--accent); color:var(--on-accent);}
 .cf button{background:none; color:var(--on-strip);}
 .cf .nx-ic, :root[data-theme="dark"] .cf .nx-ic{background:none; border:1.5px solid var(--on-strip-2); color:var(--on-strip);}
+
+/* The keyboard (Dec 12): sheets, Talk and flows fit in what he can see while it's up (src/lib/keyboard.ts). */
+.kb .scrim{top:var(--vvtop, 0px); bottom:auto; height:var(--vvh, 100%);}
+.kb .sheet{max-height:calc(var(--vvh, 100vh) - 8px); padding-bottom:12px;}
+.kb .sheet.talk{height:calc(var(--vvh, 100vh) - 8px);}
+.kb .flow{top:var(--vvtop, 0px); bottom:auto; height:var(--vvh, 100%);}
+.kb .flow-foot{padding-bottom:10px;}
+/* With the keys up a sheet is short, so its buttons ride along at the bottom instead of scrolling out of reach. */
+.kb .sheet > .sheet-actions{position:sticky; bottom:-12px; z-index:2; background:var(--bg); margin-left:-16px; margin-right:-16px; padding:10px 16px 12px; box-shadow:0 -1px 0 var(--line);}
+.kb .sheet.tall, .kb .msheet{min-height:0; max-height:calc(var(--vvh, 100vh) - 8px);}
+.kb .dump{min-height:calc(var(--vvh, 60vh) * .3);}
+
+/* Today: weather by the date, the one thing, the Morning line (Dec 12) */
+.t-wx{display:inline-flex; align-items:center; gap:5px; min-height:44px; padding:0 10px; border:0; border-radius:12px; background:none; color:var(--ink-2); font:700 15px var(--display); font-variant-numeric:tabular-nums;}
+.one{display:flex; align-items:center; gap:12px; margin:14px 0 6px; padding:12px 8px 12px 16px; border-radius:16px; background:color-mix(in srgb, var(--accent) 10%, var(--surface)); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 35%, transparent);}
+.one-l{flex:none; font-size:11.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-ink); width:52px; line-height:1.2;}
+.one b{flex:1; min-width:0; font-size:16.5px; font-weight:750; line-height:1.3; overflow-wrap:anywhere;}
+.one-ck{flex:none; width:44px; height:44px; border-radius:50%; border:2px solid var(--accent); background:none; color:var(--accent); display:flex; align-items:center; justify-content:center;}
+.one-ck .i{opacity:.35;}
+.one-ok{flex:none; display:inline-flex; align-items:center; gap:4px; padding:0 8px; font-size:13.5px; font-weight:750; color:var(--accent-ink);}
+.one.done b{color:var(--ink-3); text-decoration:line-through; text-decoration-color:var(--rail);}
+.btn.quiet{background:none; color:var(--ink-3); padding-left:6px; padding-right:6px;} /* a soft way out (Morning: Not today) */
+
+/* The Morning (Dec 12) */
+.mo-cover{padding-top:4px;}
+.mo-sky{position:relative; height:132px; border-radius:22px; overflow:hidden; margin-bottom:22px;
+  background:linear-gradient(180deg, #DCE6FF 0%, #EEF1FF 52%, #FFE9C7 100%);}
+:root[data-theme="dark"] .mo-sky{background:linear-gradient(180deg, #1F2840 0%, #2C3A66 58%, #6E5A4C 100%);}
+.mo-sun{position:absolute; left:50%; bottom:-46px; width:92px; height:92px; margin-left:-46px; border-radius:50%; background:#F4B860;
+  box-shadow:0 0 0 14px color-mix(in srgb, #F4B860 22%, transparent), 0 0 60px 26px color-mix(in srgb, #F4B860 35%, transparent); animation:rise-sun 1.6s ease-out both;}
+@keyframes rise-sun{from{transform:translateY(28px); opacity:.6;} to{transform:none; opacity:1;}}
+@media (prefers-reduced-motion: reduce){.mo-sun{animation:none;}}
+.mo-date{margin:0 0 6px; font-size:13px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3);}
+.mo-hello{margin:0 0 18px; font-family:var(--display); font-size:40px; line-height:1.05; font-weight:700; letter-spacing:-.035em;}
+.mo-wx{display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:18px; background:var(--surface); box-shadow:var(--shadow);}
+.mo-wx-ic{width:48px; height:48px; flex:none; border-radius:14px; display:flex; align-items:center; justify-content:center; background:var(--tint); color:var(--ink);}
+.mo-wx b{display:block; font-family:var(--display); font-size:24px; font-weight:700; font-variant-numeric:tabular-nums;}
+.mo-wx b span{color:var(--ink-3); font-weight:600;}
+.mo-wx small{display:block; margin-top:2px; font-size:14px; font-weight:600; color:var(--ink-2);}
+.mo-up{display:flex; flex-direction:column; gap:10px; align-items:flex-start; margin-top:10px; padding:12px 14px; border-radius:16px;
+  --up:#E0A100; background:color-mix(in srgb, var(--up) 13%, var(--surface)); box-shadow:inset 3px 0 0 var(--up); font-size:15.5px; font-weight:650; line-height:1.35;}
+:root[data-theme="dark"] .mo-up{--up:#F4B860;} /* amber both ways: a heads-up, not a failure (blue + amber is the pair he reads best) */
+@media (prefers-color-scheme: dark){ :root:not([data-theme]) .mo-up{--up:#F4B860;} }
+.mo-up-done{display:inline-flex; align-items:center; gap:4px; font-size:13.5px; color:var(--ink-2);}
+.mo-lede{margin:22px 2px 0; color:var(--ink-2); font-size:16px; line-height:1.45;}
+.mo-devo{display:flex; align-items:center; gap:14px; width:100%; margin-top:6px; padding:18px 16px; border:0; border-radius:18px; background:var(--surface); box-shadow:var(--shadow); color:var(--ink); text-align:left;}
+.mo-devo-ic{width:48px; height:48px; flex:none; border-radius:14px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--accent) 14%, var(--surface)); color:var(--accent-ink);}
+.mo-devo b{display:block; font-family:var(--display); font-size:24px; font-weight:700; line-height:1.1; letter-spacing:-.02em;}
+.mo-devo small{display:block; margin-top:4px; font-size:14px; color:var(--ink-3); font-weight:600;}
+.mo-devo-s{flex:none; font-size:14.5px; font-weight:750; color:var(--accent-ink); padding:8px 12px; border-radius:100px; background:color-mix(in srgb, var(--accent) 12%, var(--surface));}
+.mo-devo.done .mo-devo-ic{background:var(--accent); color:var(--on-accent);}
+.mo-devo.done .mo-devo-s{background:none; color:var(--ink-3);}
+.mo-note{margin:12px 2px 0; font-size:13.5px;}
+/* The prayer list: the circle is "prayed today", the words open its notes (Dec 12). */
+.mo-prays{display:flex; flex-direction:column; border-radius:18px; background:var(--surface); box-shadow:var(--shadow); overflow:hidden;}
+.mo-pray{display:flex; align-items:stretch; border-bottom:1px solid var(--line);} .mo-pray:last-child{border-bottom:0;}
+.mo-pray-c{flex:none; width:58px; display:flex; align-items:center; justify-content:center; border:0; background:none; padding:0 0 0 4px; color:var(--ink-3);}
+.mo-pray-ic{width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1.5px solid var(--rail); color:var(--ink-3); transition:background-color .18s ease, border-color .18s ease;}
+.mo-pray.on .mo-pray-ic{background:var(--accent); border-color:var(--accent); color:var(--on-accent);}
+.mo-pray-t{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:3px; min-height:58px; padding:10px 14px 10px 2px; border:0; background:none; color:var(--ink); text-align:left; overflow-wrap:anywhere;}
+.mo-pray-t b{font:600 16.5px var(--sans); line-height:1.3;}
+.mo-pray-t small{font-size:13.5px; line-height:1.35; color:var(--ink-3); font-weight:500;}
+.mo-pray.on .mo-pray-t b{color:var(--ink-2);}
+.mo-add{margin-top:12px; gap:8px;}
+.mo-add .field{flex:1; min-height:48px; font-size:16px;}
+.mo-answered{margin-top:20px;}
+.mo-ans{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:6px 2px; border:0; background:none; text-align:left; font-size:15px; color:var(--ink-2); overflow-wrap:anywhere;}
+.mo-ans .i{color:var(--c-money);}
+.mo-ans small{flex:none; font-size:13px; color:var(--ink-3); font-weight:600;}
+/* One prayer: its words, when, prayed today, and notes for the specifics. */
+.pr-title{display:block; width:100%; padding:6px 44px 6px 0; border:0; background:none; resize:none; overflow:hidden; color:var(--ink); font:700 24px/1.2 var(--display); letter-spacing:-.02em; outline:none;}
+.pr-meta{display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:6px 0 14px; font-size:13.5px; color:var(--ink-3); font-weight:600;}
+.pr-meta > span{flex:1; min-width:140px;}
+.pr-prayed{display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border:1.5px solid var(--line); border-radius:100px; background:none; color:var(--ink); font-weight:700; font-size:14.5px;}
+.pr-prayed.on{background:var(--accent); border-color:var(--accent); color:var(--on-accent);}
+.pr-notes{display:block; width:100%; min-height:132px; padding:12px 14px; border:1.5px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); font:500 16px/1.45 var(--sans); resize:none; overflow:hidden; outline:none;}
+.pr-notes:focus{border-color:var(--accent);}
+.pr-off{display:block; margin:12px auto 0; min-height:44px; padding:0 16px; border:0; background:none; color:var(--warn-ink); font-weight:650; font-size:14.5px;}
+.sheet.prayers h2{margin-bottom:4px;}
+.pr-lede{margin:0 0 12px;}
+.t-pray{display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; padding:0 8px; border:0; border-radius:12px; background:none; color:var(--ink-2);}
+.mo-day{border-radius:18px; background:var(--surface); box-shadow:var(--shadow); padding:6px 14px;}
+.mo-row{display:flex; align-items:center; gap:12px; min-height:46px; font-size:15.5px; font-weight:600; line-height:1.3; border-bottom:1px solid var(--line);} .mo-row:last-child{border-bottom:0;}
+.mo-t{width:46px; flex:none; font-family:var(--display); font-weight:600; color:var(--ink-2); font-variant-numeric:tabular-nums;}
+.mo-ic{width:28px; height:28px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--k) 16%, var(--surface)); color:color-mix(in srgb, var(--k) 78%, var(--ink));}
+:root[data-theme="dark"] .mo-ic{background:color-mix(in srgb, var(--k) 22%, var(--surface)); color:var(--k);}
+.mo-needs{margin-top:16px;}
+.mo-need{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 12px; margin-top:6px; border:0; border-radius:14px; background:color-mix(in srgb, var(--warn) 12%, var(--surface)); color:var(--ink); font:650 15px var(--sans); text-align:left;}
+.mo-ones{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
+.mo-one{display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 14px; border:0; border-radius:16px; background:var(--surface); box-shadow:var(--shadow); color:var(--ink); text-align:left; font:650 16px var(--sans); line-height:1.3; overflow-wrap:anywhere;}
+.mo-one-dot{width:22px; height:22px; flex:none; border-radius:50%; border:2px solid var(--rail);}
+.mo-one.on{box-shadow:inset 0 0 0 2px var(--accent);}
+.mo-one.on .mo-one-dot{border:7px solid var(--accent);}
+.mo-other{width:100%; margin-top:12px; min-height:52px; font-size:16px;}
+.now-morning{background:color-mix(in srgb, #F4B860 14%, var(--surface));}
+@media (max-width:359px){ /* the smallest phones: the tab words and the count step down so nothing touches Talk */
+  .tab{font-size:12px;} .tab-w{gap:3px;}
+  .tab .badge{min-width:16px; height:16px; line-height:16px; font-size:10px; padding:0 4px;}
+  .tab-add button.talk-pill{padding:0 12px; gap:5px;}
+}
+/* The date stays on one line with the weather and prayer buttons beside it (Dec 12: "WEDNESDAY OCT / 21" broke). */
+.t-day, .t-day > span{white-space:nowrap;}
+.t-head .top-actions{gap:2px;}
+.t-head .t-wx{padding:0 6px;}
+.t-head .t-pray{min-width:40px; padding:0 4px;}
+@media (max-width:374px){ .t-date{letter-spacing:.05em;} .t-head{gap:4px;} }
+@media (max-width:359px){ .t-date{font-size:14px;} .t-head .t-wx > span{display:none;} } /* the smallest phones: the weather as its icon */
+
+/* ---------- The side panel and the floating Talk button (Dec 12: the bottom bar is gone) ---------- */
+.menu-btn{flex:none; width:44px; height:44px; margin-left:-10px; display:flex; align-items:center; justify-content:center; border:0; border-radius:12px; background:none; color:var(--ink);}
+.menu-btn:active{background:var(--surface-2);}
+.t-left{display:flex; align-items:center; gap:2px; min-width:0;}
+.hrow{display:flex; align-items:flex-start; gap:2px;}
+.hrow > .menu-btn{margin-top:8px;}
+.hrow .hnav{flex:1;}
+.top > .menu-btn{margin-top:-4px;}
+.top > .grow{flex:1; min-width:0;}
+.body-head > .menu-btn{margin-bottom:8px;}
+
+.side-scrim{position:fixed; inset:0; z-index:28; background:var(--scrim); opacity:0; pointer-events:none; transition:opacity .22s ease;}
+.side-scrim.on{opacity:1; pointer-events:auto;}
+.side{position:fixed; z-index:29; top:0; bottom:0; left:0; width:min(82vw, 320px); display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px)) max(12px, env(safe-area-inset-left,0px));
+  background:var(--bg); border-right:1.5px solid var(--line); transform:translateX(-102%); transition:transform .26s cubic-bezier(.2,.8,.2,1);}
+.side.on{transform:none; box-shadow:16px 0 48px rgba(6,9,18,.16);}
+@media (prefers-reduced-motion: reduce){ .side, .side-scrim{transition:none;} }
+.side-top{display:flex; align-items:center; gap:10px; padding:4px 4px 18px 6px;}
+.side-mark{width:36px; height:36px; flex:none; border-radius:11px; display:flex; align-items:center; justify-content:center; background:var(--accent); color:#fff;}
+.side-top b{flex:1; font:700 20px/1 var(--display); letter-spacing:-.02em;}
+.side-x{width:44px; height:44px; flex:none; border:0; border-radius:50%; background:none; color:var(--ink-3); display:flex; align-items:center; justify-content:center;}
+.side-nav{display:flex; flex-direction:column; gap:2px;}
+.side-i{display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:0 12px 0 8px; border:0; border-radius:14px; background:none; color:var(--ink); text-align:left; font:600 16.5px var(--sans);}
+.side-i:active{background:var(--surface-2);}
+.side-i.on{background:var(--surface-2); font-weight:800;}
+.side-ic{width:36px; height:36px; flex:none; border-radius:11px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); color:var(--ink-2);}
+.side-i.on .side-ic{background:var(--ink); color:var(--bg);}
+.side-w{flex:1; min-width:0;}
+.side-m{flex:none; min-width:24px; height:24px; padding:0 8px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; background:var(--surface-2); color:var(--ink-2); font:800 12.5px var(--sans);}
+.side-i.on .side-m{background:var(--bg);}
+.side-line{height:1.5px; background:var(--line); margin:12px 12px;}
+.side-foot{margin-top:14px;}
+
+.talk-fab{position:fixed; z-index:6; right:max(18px, calc((100vw - 560px) / 2 + 18px), env(safe-area-inset-right,0px)); bottom:calc(18px + env(safe-area-inset-bottom,0px));
+  width:60px; height:60px; border:0; border-radius:20px; background:var(--ink); color:var(--bg); display:flex; align-items:center; justify-content:center;
+  box-shadow:0 10px 28px rgba(6,9,18,.22); transition:transform .12s ease;}
+.talk-fab:active{transform:scale(.94);}
+.talk-fab .add-dot{position:absolute; top:-4px; right:-4px; width:16px; height:16px; border-radius:50%; background:var(--accent); border:3px solid var(--bg);}
+.kb .talk-fab{display:none;}
+.edge-grab{position:fixed; z-index:4; left:0; top:0; bottom:0; width:18px;}
+
+/* What sat above the bar now sits above the Talk button (or at the bottom where Talk isn't). */
+.main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom,0px));}
+.timer-pill{bottom:calc(26px + env(safe-area-inset-bottom,0px));}
+body:has(.timer-pill) .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px));}
+.bulkbar{bottom:calc(16px + env(safe-area-inset-bottom,0px));}

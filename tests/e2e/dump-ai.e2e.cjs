@@ -40,7 +40,7 @@ const MADE_UP = { ok: true, when: '', where: '', items: ['Paint the fence', 'Cal
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/dump-ai-${n}.png` }); };
   await p.clock.install({ time: new Date('2026-12-11T19:09:00Z') }); // Friday 11:09 AM Pacific, when he dictated it
   await p.goto(process.env.URL || 'http://localhost:4183/'); await p.waitForTimeout(1200);
-  await p.click('.tabs >> text=Head'); const fresh = p.locator('button >> text=Start fresh'); if (await fresh.count()) await fresh.click(); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); const fresh = p.locator('button >> text=Start fresh'); if (await fresh.count()) await fresh.click(); await p.waitForTimeout(300);
   await p.click('[aria-label^="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
   await p.fill('textarea.dump', DEC11); await p.waitForTimeout(400);
   assert(await p.locator('.pill >> text=5 found').count() === 1, 'the phone already finds five while he types: ' + await p.locator('.pill').allInnerTexts());
