@@ -50,13 +50,37 @@ type Parsed = ReturnType<typeof C.parseQuickAdd>;
 const hide = (t: string, a: number, b: number) => t.slice(0, a) + " ".repeat(b - a) + t.slice(b);
 /** Quick add, with "6-7", "6–7pm", "6pm-7pm", "9:30 to 11" read as a start time and a length,
     and "30 min" / "for an hour" as a length. */
-export function parseQuick(text: string, ctx?: unknown): Parsed {
+/** "Take out the trash every monday at 6 pm", said on a Tuesday: the time made it start today. A repeat starts on its own
+    first day, the one it gets when no time is said (Dec 26). */
+function repeatStart(p: Parsed, text: string, ctx?: unknown): Parsed {
+  const f = p.fields as { repeat?: unknown; time?: unknown; when?: unknown };
+  const t = p.tokens.find((x) => x.type === "time");
+  if (!f.repeat || !f.time || !t) return p;
+  const plain = C.parseQuickAdd(hide(text, t.start, t.end), ctx) as Parsed;
+  const g = plain.fields as { repeat?: unknown; when?: unknown };
+  return g.repeat && g.when ? { ...p, fields: { ...p.fields, repeat: g.repeat, when: g.when } as Parsed["fields"] } : p;
+}
+
+/* "Every morning at 5", "tomorrow morning at 6", "every night at 9" (Dec 29: "read my Bible every morning at 5" became one
+   task at 5 in the afternoon). The part of the day he says decides AM or PM, and "every morning" is every day. */
+const EVERY = /\b(?:every|each)(?: single)? (morning|evening|night|afternoon)\b/i;
+const AM = /\b(?:mornings?|a\.?m\.?)\b/i, PM = /\b(?:nights?|evenings?|tonight)\b/i;
+export function parseQuick(said: string, ctx?: unknown): Parsed {
+  const e = EVERY.exec(said), text = e ? said.slice(0, e.index) + "every day".padEnd(e[0].length) + said.slice(e.index + e[0].length) : said;
+  const out = parseRanges(text, ctx), f = out.fields as { time?: string | null; tod?: string | null; est?: number | null }, t = out.tokens.find((x) => x.type === "time");
+  if (e && !f.tod && !f.time) f.tod = /morning/i.test(e[1]) ? "morning" : /afternoon/i.test(e[1]) ? "afternoon" : "evening";
+  if (!t || !f.time || findRange(text) || /[ap]\.?m?\.?$/i.test(t.raw.trim()) || /noon|midday|midnight/i.test(t.raw)) return out;
+  const h = +f.time.slice(0, 2), to = AM.test(said) && !PM.test(said) && h >= 13 && h <= 18 ? h - 12 : PM.test(said) && !AM.test(said) && h >= 5 && h < 12 ? h + 12 : h;
+  if (to !== h) { const time = `${pad(to)}${f.time.slice(2)}`; Object.assign(f, { time, tod: to < 12 ? "morning" : to < 17 ? "afternoon" : "evening" }); Object.assign(t, { value: time, label: C.fmtTime(time) }); }
+  return out;
+}
+function parseRanges(text: string, ctx?: unknown): Parsed {
   const r = findRange(text);
   let masked = r ? hide(text, r.start, r.end) : text;
   const l = findLength(masked);
   if (l) masked = hide(masked, l.start, l.end);
-  if (!r && !l) return C.parseQuickAdd(text, ctx);
-  const out = C.parseQuickAdd(masked, ctx);
+  if (!r && !l) return repeatStart(C.parseQuickAdd(text, ctx), text, ctx);
+  const out = repeatStart(C.parseQuickAdd(masked, ctx), masked, ctx);
   const fields = { ...out.fields };
   const tokens = [...out.tokens];
   if (r) {

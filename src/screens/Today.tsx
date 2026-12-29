@@ -1,5 +1,17 @@
+import { ListLine } from "./Lists";
+import { DatesLine } from "./Remembered";
+import { HeadsLine } from "./Ahead";
+import { DebtAsk } from "./Debt";
+import { JobAsk } from "./JobMoney";
+import { Wire } from "../ui/Wire";
+import { JobLine } from "./Jobs";
+import { TimerLine } from "./Timer";
+import { SwipeRow } from "../ui/SwipeRow";
+import { Tap } from "../ui/Tap";
+import { StudyAsk, turnWords, useStudy } from "./Study";
+import { turnFor, type StudyView } from "../lib/study";
 import { MenuButton } from "../ui/SidePanel";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Dexie from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import * as C from "../head/core/clearhead.js";
@@ -7,16 +19,18 @@ import { db } from "../lib/db";
 import { completeBlock, loadDay, moveBlock, nowStep, skipBlock, softDelete, toggleStep, type RiverBlock } from "../lib/river";
 import { addDays, minutes, nowHHMM, shortTime, today } from "../lib/time";
 import { useToast } from "../lib/toast";
+import { useGlide } from "../lib/flow";
 import BlockSheet from "./BlockSheet";
 import StepPlayer from "./StepPlayer";
 import { fitApi } from "../body/host";
 import { goTab, nav, openOverlay, openTask, useHeadData } from "../head/useHead";
 import { dumpWaiting } from "../head/ui/dump";
-import { cloud, syncNow } from "../lib/sync";
+import { caughtUp, cloud, syncNow } from "../lib/sync";
 import { CLOUD } from "../lib/supabase";
-import { completeTask } from "../head/store";
+import { completeTask, updateTask } from "../head/store";
 import { placeTimedTasks } from "../head/river-bridge";
-import { fmtMoney, isCurrent, placeBillBlocks, useMoney } from "../lib/money";
+import { placeBillBlocks, useMoney } from "../lib/money";
+import { MoneyAsk, TillLine } from "./MoneyDay";
 import { hideBillBlocks, useFocus } from "../lib/focus";
 import { AnswersLine } from "./Answers";
 import { BillsLine } from "./Bills";
@@ -32,6 +46,9 @@ import { Layer } from "../ui/Layer";
 import { I, Icon } from "../ui/Icon";
 import { blockLook, taskIcon } from "../ui/colors";
 import type { Task } from "../head/types";
+import { RingRow } from "../ui/Rings";
+import { dateChoices, dateDayToday, markDateDayDone, pickDateDay, useDateDay } from "../lib/dateday";
+import { markDay } from "../lib/days";
 
 /* Today is a coach: one big card for what's now, a line for what's next and after.
    The whole day is one tap away. Nothing to plan, nothing to approve: his week, his gym days and his
@@ -80,18 +97,19 @@ export default function Today(props: Props) {
   // Head tasks with a time today land on the River at that time, by themselves.
   const timed = useLiveQuery(() => db.tasks.where("when").equals(todayKey).filter((t) => !!t.time && t.status === "open").primaryKeys(), [todayKey], [] as string[]);
   const timedSig = timed.join(",");
-  useEffect(() => { if (timedSig) void outside(() => placeTimedTasks(todayKey)); }, [timedSig, todayKey]);
+  useEffect(() => { if (timedSig) void outside(async () => { await caughtUp(); return placeTimedTasks(todayKey); }); }, [timedSig, todayKey]);
   // Bills due today become small money blocks, once each.
   // While Money waits (Dec 9: scheduling first), no bill reminders: ones already on the River come off.
   const focus = useFocus();
   const { summary: money } = useMoney();
   const billSig = focus.money && money?.today === todayKey ? money.due_today.map((b) => b.id).join(",") : "";
-  useEffect(() => { if (billSig) void outside(() => placeBillBlocks(todayKey)); }, [billSig, todayKey]);
+  useEffect(() => { if (billSig) void outside(async () => { await caughtUp(); return placeBillBlocks(todayKey); }); }, [billSig, todayKey]);
   useEffect(() => { if (!focus.money) void outside(() => hideBillBlocks(todayKey)); }, [focus.money, todayKey]);
 
   // A task Perch gave a time that ran over (not done) moves to the next open time in the same stretch.
-  useEffect(() => { void outside(() => slideUnfinished(todayKey, nowMin)); }, [todayKey, nowMin]);
+  useEffect(() => { void outside(async () => { await caughtUp(); return slideUnfinished(todayKey, nowMin); }); }, [todayKey, nowMin]);
 
+  const study = useStudy(todayKey, nowMin);
   const list = blocks ?? [];
   const m = useMemo(() => moment(list, nowMin), [list, nowMin]);
   const all = [...list, ...tomorrow];
@@ -99,6 +117,7 @@ export default function Today(props: Props) {
   const after = (b: RiverBlock) => { const day = b.day === todayKey ? list : tomorrow; return day.find((x) => x.status === "open" && x.id !== b.id && startMin(x) >= startMin(b)) ?? null; };
 
   const parts = dateParts(todayKey);
+  const rowsGlide = useGlide<HTMLDivElement>();
   return (
     <>
       <header className="t-head">
@@ -110,31 +129,46 @@ export default function Today(props: Props) {
           <WxChip day={todayKey} />{/* Prayer list and Settings live in the side panel (Dec 12) */}
         </div>
       </header>
+      {focus.bird && <Wire day={todayKey} nowMin={nowMin} blocks={list} m={m} kind={kind ?? "usual"} />}
+      <RingRow day={todayKey} />
 
       {blocks !== undefined && (
-        <Coach m={m} nowMin={nowMin} blocks={list} tomorrow={tomorrow} onPlay={setPlaying} onMenu={setMenu} onAdd={(start) => setSheet({ start })} />
+        <Coach m={m} study={study} nowMin={nowMin} blocks={list} tomorrow={tomorrow} onPlay={setPlaying} onMenu={setMenu} onAdd={(start) => setSheet({ start })} />
       )}
 
       <OneLine day={todayKey} />
+      <TimerLine />
+      <JobLine jobsNow={m.now ? weekKeyOf(m.now) === "handyman" : kind === "handyman"} />
+      <ListLine day={todayKey} nowMin={nowMin} />
       {m.next && (
-        <div className="nx-list">
-          {m.ahead.slice(0, 4).map((b, i) => <NextLine key={b.id} label={i === 0 ? "Next" : i === 1 ? "Later" : ""} b={b} nowMin={nowMin} onTap={() => setMenu(b)} />)}
+        <div className="nx-list" ref={rowsGlide}>
+          {m.ahead.slice(0, 3).map((b, i) => <NextLine key={b.id} label={i === 0 ? "Next" : i === 1 ? "Later" : ""} b={b} what={isStudy(b) ? turnFor(study, b.day, b.id)?.p.title : undefined} nowMin={nowMin} onTap={() => setMenu(b)} />)}
         </div>
       )}
 
-      <MorningLine today={todayKey} nowMin={nowMin} morningNow={m.now?.icon === "morning"} />
-      <PlanWeekLine today={todayKey} nowMin={nowMin} />
-      <ConfirmLine today={todayKey} nowMin={nowMin} />
-      <AnswersLine today={todayKey} nowMin={nowMin} />
-      <BillsLine today={todayKey} />
-      <DumpLine />
-      <SyncLine onSettings={props.onSettings} />
-      {focus.money && <MoneyLine day={todayKey} />}
+      {focus.money && <TillLine day={todayKey} />}
+      <Strips>
+        <SyncLine onSettings={props.onSettings} />
+        <MorningLine today={todayKey} nowMin={nowMin} morningNow={m.now?.icon === "morning"} />
+        <HeadsLine today={todayKey} />
+        <PlanWeekLine today={todayKey} nowMin={nowMin} />
+        <BillsLine today={todayKey} />
+        <MoneyAsk today={todayKey} />
+        <DebtAsk today={todayKey} />
+        <JobAsk today={todayKey} />
+        <DatesLine today={todayKey} />
+        <AnswersLine today={todayKey} nowMin={nowMin} />
+        <StudyAsk v={study} today={todayKey} />
+        <DumpLine />
+        <DateDayLine today={todayKey} />
+        <ConfirmLine today={todayKey} nowMin={nowMin} />
+      </Strips>
 
       <div className="whole">
         <button className={"whole-t" + (whole ? " up" : "")} aria-expanded={!!whole} onClick={() => setWhole(whole ? "" : "today")}>
           <I n="river" /> {whole === "tomorrow" ? "Tomorrow" : "Whole day"}<Icon n="chevD" size={16} tone={false} />
         </button>
+        {!whole && <button className="whole-day" onClick={() => openOverlay("ahead")}>Coming up<Icon n="chevR" size={15} tone={false} /></button>}
         {whole && (
           <button className="whole-day" onClick={() => setWhole(whole === "today" ? "tomorrow" : "today")}>{whole === "today" ? "Tomorrow" : "Today"}<Icon n="chevR" size={15} tone={false} /></button>
         )}
@@ -153,9 +187,29 @@ export default function Today(props: Props) {
   );
 }
 
+/** The lines under the day, most pressing first: three at most, the rest behind "2 more" (Dec 26: less is more). */
+function Strips({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [n, setN] = useState(0);
+  const [all, setAll] = useState(false);
+  useEffect(() => { // each line decides for itself whether it's there, so count what's really on the page
+    const el = box.current; if (!el) return;
+    const count = () => setN(el.childElementCount);
+    count(); const o = new MutationObserver(count); o.observe(el, { childList: true });
+    return () => o.disconnect();
+  }, []);
+  const more = n - 3, glide = useGlide<HTMLDivElement>();
+  return (
+    <>
+      <div ref={(e) => { box.current = e; glide(e); }} className={"strips" + (all ? " all" : "")}>{children}</div>
+      {more > 0 && !all && <button className="strips-more" onClick={() => setAll(true)}>{more} more<Icon n="chevD" size={16} tone={false} /></button>}
+    </>
+  );
+}
+
 /* ---------- the big card ---------- */
 
-function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: RiverBlock[]; tomorrow: RiverBlock[]; onPlay: (id: string) => void; onMenu: (b: RiverBlock) => void; onAdd: (start: string) => void }) {
+function Coach(props: { m: ReturnType<typeof moment>; study: StudyView | null; nowMin: number; blocks: RiverBlock[]; tomorrow: RiverBlock[]; onPlay: (id: string) => void; onMenu: (b: RiverBlock) => void; onAdd: (start: string) => void }) {
   nav.use(); // redraw when a flow closes (the Morning card changes once the Morning is done)
   const { m, nowMin } = props;
   const toast = useToast();
@@ -163,24 +217,26 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
   const onRiver = new Set(props.blocks.filter((b) => b.source_type === "task").map((b) => b.source_id));
   const b = m.now;
   const fit = fitOf(b);
+  const planned = new Set((props.study?.plans ?? []).map((p) => p.taskId)); // a paper with evenings of its own: one tap here would finish the whole thing
   const tasks = useMemo(() => {
     if (!ready) return [] as Task[];
     const { main, overdue } = C.selectToday(data);
     const seen = new Set<string>();
-    const pool = [...overdue, ...main, ...C.selectInbox(data)].filter((t: Task) => C.isOpen(t) && !onRiver.has(t.id) && !seen.has(t.id) && seen.add(t.id));
+    const pool = [...overdue, ...main, ...C.selectInbox(data)].filter((t: Task) => C.isOpen(t) && !(t.due && t.due > (C.today() as string) && !t.when) && !planned.has(t.id) && !onRiver.has(t.id) && !seen.has(t.id) && seen.add(t.id));
     return tasksThatFit(fit, pool, (t) => C.areaOfTask(t, data)?.name ?? "", b ? 2 : 3);
-  }, [data, ready, fit, b, onRiver.size]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, ready, fit, b, onRiver.size, planned.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  async function laterTask(t: Task) { toast("Tomorrow", await updateTask(t.id, { when: C.addDays(C.today(), 1) as string }, { history: "swiped to tomorrow" })); }
   async function doneTask(t: Task) { toast("✓ Done", await completeTask(t.id)); }
   const taskRows = tasks.length > 0 && (
     <div className="now-fits">
       {b && <div className="now-sub">{fit === "drive" ? "On the drive" : fit === "handyman" ? "Jobs" : fit === "study" ? "For class" : "Fits now"}</div>}
       {tasks.map((t) => (
-        <div key={t.id} className="now-row">
-          <button className="sc" aria-label={`Done: ${t.title}`} onClick={() => void doneTask(t)} />
+        <SwipeRow key={t.id} className="now-sw" onDone={() => void doneTask(t)} onLater={() => void laterTask(t)}><div className="now-row">
+          <span className="sc-w"><button className="sc" aria-label={`Done: ${t.title}`} onClick={() => void doneTask(t)} /><Tap onTap={() => void doneTask(t)} /></span>
           <button className="w" onClick={() => openTask(t.id)}><Icon n={taskIcon(t.title)} size={15} tone={false} />{t.title}</button>
           {t.due && <span className="v">{t.due === C.today() ? "today" : t.due < (C.today() as string) ? "late" : shortDue(t.due)}</span>}
-        </div>
+        </div></SwipeRow>
       ))}
     </div>
   );
@@ -194,7 +250,7 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
     const kick = resting ? <span className="now-k">Rest</span> : <><span className="now-k">Free</span>{until != null ? `until ${shortTime(hhmm(until))} · ${dur(until - nowMin)}` : ""}</>;
     const title = m.over ? "Done for today" : resting ? "Sleep well" : empty ? "A clear day" : "Free time";
     return (
-      <section className="now free" style={k("var(--c-rest)")} aria-label="Now">
+      <section key="free" className="now free" style={k("var(--c-rest)")} aria-label="Now">
         <div className="now-kick">{kick}</div>
         <div className="now-top">
           <span className="now-ic"><Icon n={resting ? "sleep" : "compass"} size={26} /></span>
@@ -215,13 +271,14 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
   const shown = n > 4 && cur ? b.steps.slice(Math.max(0, Math.min(b.steps.indexOf(cur), n - 4)), Math.max(0, Math.min(b.steps.indexOf(cur), n - 4)) + 4) : b.steps.slice(0, 4);
   const isShutdown = b.icon === "shutdown";
   const planWeek = isShutdown && dowOf(b.day) === 0; // Sunday's shutdown is Plan your week (Dec 11)
-  const title = planWeek ? "Plan your week" : b.title;
+  const turn = isStudy(b) ? turnFor(props.study, b.day, b.id) : null; // the plan's thing for this evening (Dec 26)
+  const title = planWeek ? "Plan your week" : turn ? turn.p.title : b.title;
   const isMorning = b.icon === "morning";
   const isTask = b.source_type === "task" && n === 0;
   async function tick(id: string) { markJustDone(b!.id); const r = await toggleStep(id); if (r.blockDone) toast("✓ Block done", r.undo); }
   async function finish() { markJustDone(b!.id); toast("✓ Done", await completeBlock(b!.id)); }
   return (
-    <section className="now" style={k(look.color)} aria-label="Now">
+    <section key={b.id} className="now" style={k(look.color)} aria-label="Now">
       <div className="now-kick"><span className="now-k">Now</span>{shortTime(b.start)}{b.end ? `–${shortTime(b.end)}` : ""} · {dur(left)} left</div>
       <div className="now-top">
         <span className="now-ic"><Icon n={look.icon} size={22} /></span>
@@ -229,6 +286,7 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
         <button className="now-more" aria-label={`More for ${b.title}`} onClick={() => props.onMenu(b)}><Icon n="more" size={20} tone={false} /></button>
       </div>
       {b.end && <div className="now-bar" aria-hidden="true"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, (nowMin - startMin(b)) / Math.max(1, endOf(b) - startMin(b)))) * 100)}%` }} /></div>}
+      {turn && <p className="now-p">{turnWords(turn.t, turn.p, b.day)}</p>}
       {n > 0 && (
         <ol className="now-steps">
           {shown.map((st) => (
@@ -245,13 +303,14 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
       {taskRows}
       {isMorning && !morningDone(b.day) && <button className="now-dump now-morning" onClick={() => openOverlay("morning")}><Icon n="today" size={18} tone={false} /><span><b>Start your morning</b><small>Your devotional, prayer, your day, your one thing.</small></span><Icon n="chevR" size={16} tone={false} /></button>}
       {isMorning && morningDone(b.day) && <button className="now-dump" onClick={() => openOverlay("dump")}><Icon n="head" size={18} tone={false} /><span><b>Empty your head</b><small>Talk it out. Perch gives each thing its time.</small></span><Icon n="chevR" size={16} tone={false} /></button>}
+      {turn && n <= 1 && <div className="now-acts"><button className="go" onClick={() => void finish()}><Icon n="tick" size={16} tone={false} />Done</button><button className="sec" onClick={() => openOverlay("study")}>The plan</button></div>}
       {isTask && <div className="now-acts"><button className="go" onClick={() => void finish()}><Icon n="tick" size={16} tone={false} />Done</button></div>}
       {(isShutdown || n > 1) && (
         <div className="now-acts">
           {isShutdown
             ? planWeek
               ? <button className="go" onClick={() => openOverlay("week")}><Icon n="calendar" size={16} tone={false} />Plan your week</button>
-              : <button className="go" onClick={() => openOverlay("shutdown")}><Icon n="shutdown" size={16} tone={false} />Start shutdown</button>
+              : <button className="go" onClick={() => openOverlay("shutdown")}><Icon n="shutdown" size={16} tone={false} />Begin · 2 min</button>
             : <button className="go" onClick={() => props.onPlay(b.id)}><Icon n="play" size={14} />{b.doneCount ? "Keep going" : "Start"}</button>}
           {!isShutdown && b.doneCount < n && <button className="sec" onClick={() => void finish()}><Icon n="tick" size={15} tone={false} />All done</button>}
         </div>
@@ -263,7 +322,10 @@ function Coach(props: { m: ReturnType<typeof moment>; nowMin: number; blocks: Ri
 /** The Now title is big; a long one steps down so it stays to two lines on a phone. */
 const titleSize = (t: string) => (t.length > 30 ? "t-s" : t.length > 16 ? "t-m" : undefined);
 
-function NextLine({ label, b, nowMin, onTap }: { label: string; b: RiverBlock; nowMin: number; onTap: () => void }) {
+/** His Study time, or time he set aside for one plan. */
+const isStudy = (b: RiverBlock) => weekKeyOf(b) === "study" || (b.source_id ?? "").startsWith("study:");
+
+function NextLine({ label, b, what, nowMin, onTap }: { label: string; b: RiverBlock; what?: string; nowMin: number; onTap: () => void }) {
   const look = blockLook(b);
   const inMin = startMin(b) - nowMin;
   return (
@@ -271,7 +333,7 @@ function NextLine({ label, b, nowMin, onTap }: { label: string; b: RiverBlock; n
       <span className="nx-l">{label}</span>
       <span className="nx-t">{shortTime(b.start)}</span>
       <span className="nx-ic"><Icon n={look.icon} size={16} /></span>
-      <b>{b.title}</b>
+      <b>{what ? `Study · ${what}` : b.title}</b>
       {label === "Next" && inMin > 0 && inMin <= 180 && <small>in {dur(inMin)}</small>}
     </button>
   );
@@ -299,7 +361,8 @@ function OneLine({ day }: { day: string }) {
     const undos: (() => Promise<void>)[] = [];
     if (o!.taskId) { const t = await db.tasks.get(o!.taskId); if (t && t.status === "open") undos.push(await completeTask(o!.taskId)); }
     await setOne({ ...o!, done: true });
-    toast("That's the one. Well done.", async () => { for (const u of undos) await u(); await setOne({ ...o!, done: false }); });
+    await markDay(o!.day, { one: true }); // ring 2 (N5)
+    toast("That's the one. Well done.", async () => { for (const u of undos) await u(); await setOne({ ...o!, done: false }); await markDay(o!.day, { one: false }); });
   }
   return (
     <div className={"one" + (o.done ? " done" : "")} role="group" aria-label={`Your one thing: ${o.text}${o.done ? ", done" : ""}`}>
@@ -335,6 +398,36 @@ function PlanWeekLine({ today: day, nowMin }: { today: string; nowMin: number })
       <span className="nx-ic"><Icon n="calendar" size={16} /></span>
       <b>Plan your week</b><small>10 min</small><Icon n="chevR" size={16} tone={false} />
     </button>
+  );
+}
+
+/** Date day (Dec 15): on the day, "Pull a card from It's a date!"; on Monday or Tuesday with nothing picked, which day. */
+function DateDayLine({ today: day }: { today: string }) {
+  const dd = useDateDay();
+  const say = useToast();
+  const [, redraw] = useState(0);
+  const show = dateDayToday(dd, day);
+  if (!show) return null;
+  if (show === "today") return (
+    <div className="nx nx-strip dd-strip" style={k("var(--accent)")}>
+      <span className="nx-l">Date</span><span className="nx-t" />
+      <span className="nx-ic"><Icon n="heart" size={16} /></span>
+      <span className="dd-body"><b>Date day</b><small>Pull a card from It's a date!</small></span>
+      <button className="dd-done" aria-label="Date day done" onClick={() => { markDateDayDone(day); redraw((n) => n + 1); say("Have fun.", async () => { markDateDayDone(day, false); redraw((n) => n + 1); }); }}><Icon n="tick" size={16} tone={false} /></button>
+    </div>
+  );
+  const choices = dateChoices(day);
+  return (
+    <div className="nx nx-strip dd-strip dd-ask" style={k("var(--accent)")}>
+      <span className="nx-l">Date</span><span className="nx-t" />
+      <span className="nx-ic"><Icon n="heart" size={16} /></span>
+      <span className="dd-body"><b>Date day this week?</b>
+        <span className="dd-chips">
+          {choices.map((d) => <button key={d} className="chip" onClick={() => void pickDateDay(day, d)}>{d === day ? "Today" : "Tomorrow"}</button>)}
+          <button className="chip" onClick={() => void pickDateDay(day, null)}>Skip</button>
+        </span>
+      </span>
+    </div>
   );
 }
 
@@ -396,21 +489,6 @@ function SyncLine({ onSettings }: { onSettings: () => void }) {
       <span className="nx-l">Sync</span><span className="nx-t" />
       <span className="nx-ic"><Icon n="sync" size={16} /></span>
       <b>{text}</b><small>{out ? "Sign in" : "Retry"}</small>
-    </button>
-  );
-}
-
-/** One money line: what's left for groceries (a bill due today is its own block). Tap for Money. */
-function MoneyLine({ day }: { day: string }) {
-  const { summary: s } = useMoney();
-  if (!isCurrent(s, day)) return null;
-  const g = s.groceries;
-  const text = g ? `${fmtMoney(g.left, true)} left · groceries` : `${fmtMoney(s.left.total, true)} left this month`;
-  return (
-    <button className="nx tmoney" style={k("var(--c-money)")} onClick={() => goTab("money")} aria-label={`${text}. Open Money`}>
-      <span className="nx-l">Money</span><span className="nx-t" />
-      <span className="nx-ic"><Icon n="coin" size={16} /></span>
-      <b>{text}</b><Icon n="chevR" size={16} tone={false} />
     </button>
   );
 }

@@ -1,5 +1,7 @@
 import { db, nowISO, uid, type Block, type Kind, type Step } from "./db";
+import { joy } from "./joy";
 import { addDays } from "./time";
+import { deviceId } from "./device";
 
 /* The River: a day's blocks, each with numbered steps.
    Every action returns an undo function, so the UI can offer Undo for 10 seconds. */
@@ -29,7 +31,9 @@ export async function loadDay(day: string): Promise<RiverBlock[]> {
   const steps = ids.length ? await db.steps.where("block_id").anyOf(ids).toArray() : [];
   return blocks.map((b) => {
     const s = steps.filter((x) => x.block_id === b.id && !x.deleted_at).sort((x, y) => x.n - y.n);
-    return { ...b, steps: s, doneCount: s.filter((x) => x.done_at).length };
+    // His week was set up when the evening was called Shutdown (Dec 13 it became Close the day): shown by its name now.
+    const title = b.icon === "shutdown" && b.title === "Shutdown" ? "Close the day" : b.title;
+    return { ...b, title, steps: s, doneCount: s.filter((x) => x.done_at).length };
   });
 }
 
@@ -92,7 +96,7 @@ export async function addBlock(input: BlockInput): Promise<{ id: string; undo: U
     icon: input.icon || KIND_ICON[input.kind], title: input.title.trim(), status: allDone ? "done" : "open", done_at: allDone ? t : null,
     created_at: t, updated_at: t, deleted_at: null,
     source_type: input.source_type ?? null, source_id: input.source_id ?? null,
-    ...(input.slot ? { slot: true } : {}),
+    ...(input.slot ? { slot: true } : {}), by: deviceId(), // which device put it there (two-way sync)
   };
   await db.transaction("rw", db.blocks, db.steps, async () => {
     await db.blocks.add(block);
@@ -177,6 +181,7 @@ const doneListeners = new Set<DoneHandler>();
 /** Extra listeners (Body) that hear about every finished block. */
 export function onAnyBlockDone(fn: DoneHandler): () => void { doneListeners.add(fn); return () => { doneListeners.delete(fn); }; }
 async function notifyBlockDone(id: string): Promise<void> {
+  joy("done");
   const b = await db.blocks.get(id);
   if (b && onBlockDone) await onBlockDone(b);
   if (b) for (const fn of doneListeners) { try { await fn(b); } catch { /* a listener never blocks the River */ } }

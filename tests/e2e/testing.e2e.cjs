@@ -7,7 +7,7 @@ const SHOTS = process.env.SHOTS;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
+  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true, extras: true }))); // Money, groceries and the extras are set aside by default (Dec 9, Dec 13); this test checks them
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('nest:theme-mode')) localStorage.setItem('nest:theme-mode', 'light'); } catch (e) {} });
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date('2026-10-21T16:00:00Z') }); // Wed 9:00 AM Pacific
@@ -70,7 +70,7 @@ const SHOTS = process.env.SHOTS;
   assert(await p.locator('.lbl >> text=Reports · 0 open').count() === 1, 'marking fixed updates the count');
 
   // ---- Sheets close with a swipe down ----
-  await p.click('.gear[aria-label="Back to Today"]'); await p.waitForTimeout(300);
+  await p.click('.top [aria-label="Back to Today"]'); await p.waitForTimeout(300);
   await p.click('.whole-t'); await p.waitForTimeout(400);
   await p.click('.tr >> nth=1 >> .bc-main'); await p.waitForTimeout(300);
   const box = await p.locator('.sheet').boundingBox();
@@ -100,11 +100,10 @@ const SHOTS = process.env.SHOTS;
   await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(200);
   await p.fill('textarea.talk-in', 'I\u2019m going to need to pick up the leaves from Sam\u2019s house this upcoming Tuesday. I\u2019m going to need a tarp and ratchet straps and then take it to the dump after give around one hour of loading and dump trip.');
   await p.waitForTimeout(300);
-  assert(await p.locator('.talk-hint', { hasText: 'A few things' }).count() === 1, 'Talk sees several things while he types');
-  await p.keyboard.press('Enter'); await p.waitForTimeout(500);
-  assert(await p.locator('.talk-chips .chip >> text=Sort them').count() === 1, 'and offers to sort them');
-  await p.click('.talk-chips .chip >> text=Sort them'); await p.waitForTimeout(300);
-  await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(300);
+  assert(await p.locator('.talk-hint', { hasText: 'A list' }).count() === 1, 'Talk sees a list while he types');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+  // Dec 14: a list goes straight to the dump, already sorted (no "Sort them?" in between).
+  assert(await p.locator('.talk-in').count() === 0 && await p.locator('textarea.d-in').count() >= 3, 'the dump opens, already sorted');
   const dumped = await p.locator('textarea.d-in').evaluateAll((els) => els.map((e) => e.value));
   assert(dumped.includes("Pick up the leaves from Sam's house") && dumped.includes('Get a tarp and ratchet straps') && dumped.includes('Take the leaves to the dump'), 'dictation sorted into 3 things: ' + dumped.join(' | '));
   await p.click('.flow [aria-label="Close"]'); await p.waitForTimeout(300);

@@ -5,8 +5,9 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, nowISO, uid, type BudgetRow, type Txn } from "./db";
 import type { BankAccount, BankStatus } from "./bank";
-import { billDaysInMonth, budgetMonth, makeCtx, matchHistory, monthBills, nestSummary, paidCheck, payPeriod, planOf, SKIP, sortOf, storeKeyFor, suggestPlan, usualSpend, type Bill, type Envelope, type HistoryEntry, type Label, type Plan, type Setup } from "./money-core.js";
+import { billDaysInMonth, billLike, budgetMonth, makeCtx, matchHistory, monthBills, monthIncome, nestSummary, paidCheck, payMonth, payPeriod, planOf, SKIP, sortOf, storeKeyFor, suggestPlan, usualSpend, type Bill, type Envelope, type HistoryEntry, type Label, type Plan, type Setup } from "./money-core.js";
 import { today } from "./time";
+import { everyday, lookAhead } from "./low";
 
 export { SKIP };
 const live = (r: BudgetRow) => !r.deleted_at;
@@ -75,18 +76,35 @@ export function budgetAccounts(accounts: BankAccount[], picked?: string[] | null
   return new Set((pick.length ? pick : chk.slice(0, 1)).map((a) => a.account_id));
 }
 
+/** What's really in the budget's account(s), when the bank said so in the last day and a half. Holds and pending purchases
+    are already out of "available". */
+const FRESH = 36 * 3600_000;
+export function balanceOf(status: BankStatus | undefined, ids: Set<string>, now = Date.now()): { balance: number; at: number } | null {
+  const mine = (status?.accounts ?? []).filter((a) => ids.has(a.account_id));
+  if (!mine.length) return null;
+  let balance = 0, at = Infinity;
+  for (const a of mine) {
+    const both = [a.available, a.current].filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+    if (!both.length) return null;
+    balance += Math.min(...both);
+    at = Math.min(at, Math.max(a.updated || 0, status?.items.find((i) => i.item_id === a.item_id)?.last_sync || 0));
+  }
+  return now - at <= FRESH ? { balance: Math.round(balance * 100) / 100, at } : null;
+}
+
 interface Loaded {
   envelopes: Envelope[]; plans: Plan[]; bills: Bill[]; labels: Label[]; sorts: Map<string, string>;
   marks: { recurringId: string; month: string; kind: "manual"; amount: number; date: string }[];
   history: HistoryEntry[]; mixed: Record<string, Record<string, number>>;
   groups: { id: string; name: string; isIncome: boolean }[]; prefs: BudgetRow | undefined; accounts: BankAccount[]; budgetIds: Set<string>;
+  bank: { balance: number; at: number } | null; start: string | null;
 }
 async function load(): Promise<Loaded> {
   const rows = (await db.budget.toArray()).filter(live);
   const by = (k: BudgetRow["kind"]) => rows.filter((r) => r.kind === k);
   const prefs = rows.find((r) => r.id === "prefs");
   const status = (await db.bank.get("status"))?.data as BankStatus | undefined;
-  const accounts = status?.accounts ?? [];
+  const accounts = status?.accounts ?? [], budgetIds = budgetAccounts(accounts, prefs?.accounts);
   return {
     envelopes: by("envelope").map((r) => ({ key: r.key!, name: r.name ?? "", group: r.group ?? "", order: r.order ?? 0, archived: !!r.archived,
       keywords: r.keywords ?? [], target: r.target ?? null, priority: r.priority ?? "", rollover: !!r.rollover })).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
@@ -98,7 +116,7 @@ async function load(): Promise<Loaded> {
     marks: by("mark").map((r) => ({ recurringId: r.billId!, month: r.month!, kind: "manual" as const, amount: r.amount ?? 0, date: r.date ?? "" })),
     history: (by("history")[0]?.entries ?? []).map(([date, cents, cat, name]) => ({ date, cents, cat, name })),
     groups: prefs?.groups ?? [], mixed: prefs?.mixed ?? {},
-    prefs, accounts, budgetIds: budgetAccounts(accounts, prefs?.accounts),
+    prefs, accounts, budgetIds, bank: balanceOf(status, budgetIds), start: prefs?.start ?? null,
   };
 }
 
@@ -173,9 +191,10 @@ export function useBudget(month: string = today().slice(0, 7)) {
     const plan = planOf(month, dd, day, sorted);
     const statusOf = paidCheck(d.bills, sorted, d.marks, day);
     const purchases: Purchase[] = sorted.filter((t) => t.month === month).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    const bm = budgetMonth(dd, month, day, sorted, plan, statusOf);
+    if (d.start && month < d.start) bm.toSort = 0; // before the fresh start: kept, not asked about
     return {
-      ...d, month, day, income: ctx.income, plan, purchases,
-      bm: budgetMonth(dd, month, day, sorted, plan, statusOf),
+      ...d, month, day, income: ctx.income, plan, purchases, bm,
       billLines: monthBills(d.bills, month, statusOf),
       usual: usualSpend(sorted, day, ctx.income).by,
       suggestion: suggestPlan(dd, month, day, sorted),
@@ -185,16 +204,72 @@ export function useBudget(month: string = today().slice(0, 7)) {
 }
 export type BudgetView = NonNullable<ReturnType<typeof useBudget>>;
 
-/** Settings → Bank: how Bird Budgeting's history lines up with the bank's copy, over the dates both have. */
-export function useBirdCheck() {
+/* ---------- money in the day (Dec 27: "optimize our finances through our daily setting") ---------- */
+
+/** What tonight asks about: purchases the rules couldn't place (since the fresh start, or this month), and any since payday
+    that look like a bill still waiting for its payment. Newest first. Plus the last two days' that placed themselves. */
+export async function tonight(day: string = today()) {
+  const d = await load();
+  if (!d.envelopes.length) return null;
+  const { ctx, sorted } = sortAll(d, await db.txns.toArray());
+  const from = `${d.start ?? day.slice(0, 7)}-01`;
+  const waiting = await dueBills(day, 6, 14).then((x) => x.filter((b) => !b.paid || b.looks));
+  const billOf = (t: Pick<Txn, "amount" | "date" | "hint">) => waiting.find((b) => billLike(t, b)) ?? null;
+  const since = addDaysISO(day, -14);
+  const catOf = new Map(d.bills.map((b) => [b.id, b.categoryId]));
+  const queue = sorted.filter((t) => !t.cat && t.date <= day && (t.date >= from || (t.date >= since && !!billOf(t)))).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.amount - b.amount))
+    .map((t) => ({ ...t, bill: catOf.get(billOf(t)?.id ?? "") || null }));
+  const placed = sorted.filter((t) => t.cat && t.cat !== SKIP && t.amount < 0 && t.date >= addDaysISO(day, -1) && t.date <= day && t.date >= from).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.amount - b.amount));
+  return { day, queue, placed, start: d.start, envelopes: d.envelopes, groups: d.groups, mixed: d.mixed, purchases: sorted, income: ctx.income };
+}
+export type Tonight = NonNullable<Awaited<ReturnType<typeof tonight>>>;
+
+/** A fresh start (his January): the budget begins with a month. Its plan is written from his bills and usual spending;
+    everything older stays and stops asking to be sorted. Returns undo. */
+export async function startFresh(month: string): Promise<() => Promise<void>> {
+  const before = await db.budget.bulkGet(["prefs", "plan:" + month]);
+  const d = await load(), at = nowISO();
+  const { ctx, sorted } = sortAll(d, await db.txns.toArray());
+  const sg = suggestPlan({ ...d, income: ctx.income }, month, today(), sorted);
+  const [prefs, plan] = before;
+  // A plan he has set himself is left alone; one Perch wrote (or none) is written again from today's numbers.
+  if (!plan || plan.deleted_at || plan.from === "suggested") await db.budget.put({ id: "plan:" + month, kind: "plan", month, amounts: sg.amounts, carry: {}, from: "suggested", updated_at: at });
+  await db.budget.put({ ...(prefs ?? {}), id: "prefs", kind: "prefs", start: month, updated_at: at });
+  await refreshNestMoney();
+  return async () => {
+    const t = nowISO();
+    await db.budget.put(prefs ? { ...prefs, updated_at: t } : { id: "prefs", kind: "prefs", updated_at: t });
+    await db.budget.put(plan ? { ...plan, updated_at: t } : { id: "plan:" + month, kind: "plan", month, updated_at: t, deleted_at: t });
+    await refreshNestMoney();
+  };
+}
+/** The month to begin with: next month in the last week of this one, else this one. */
+export function freshMonth(day: string = today()): string {
+  const [y, m, dd] = day.split("-").map(Number), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if (last - dd > 7) return day.slice(0, 7);
+  const n = new Date(Date.UTC(y, m, 1)); return `${n.getUTCFullYear()}-${String(n.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+/** Older purchases nothing has placed (the last two months): sorting a few makes the first plan truer. */
+export function useOlder(on: boolean): Purchase[] | undefined {
   return useLiveQuery(async () => {
-    const d = await load();
-    if (!d.history.length) return null;
-    const txns = (await db.txns.toArray()).filter((t) => d.budgetIds.has(t.account_id));
-    if (!txns.length) return null;
-    const m = matchHistory(d.history, txns);
-    return { matched: m.matched, total: m.total, from: m.from, to: m.to, onlyBird: m.onlyBird, onlyBank: m.onlyBank };
-  }, []);
+    if (!on) return [];
+    const d = await load(), day = today();
+    return sortAll(d, await db.txns.toArray()).sorted.filter((t) => !t.cat && t.date >= addDaysISO(day, -60) && t.date <= day).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }, [on]);
+}
+/** What a fresh start would look like for a month (nothing is saved). */
+export function useFreshView(month: string) {
+  return useLiveQuery(async () => {
+    const d = await load(), day = today();
+    if (!d.envelopes.length) return null;
+    const { ctx, sorted } = sortAll(d, await db.txns.toArray());
+    const dd = { ...d, income: ctx.income }, sg = suggestPlan(dd, month, day, sorted), inc = monthIncome(d.bills, month, sorted, ctx.income, day, d.envelopes);
+    const sum = (w: (k: string) => boolean) => Math.round(Object.entries(sg.amounts).filter(([k]) => w(k)).reduce((a, [, v]) => a + v, 0) * 100) / 100;
+    const extra = sg.to ? sg.amounts[sg.to] ?? 0 : 0;
+    const old = sorted.filter((t) => !t.cat && t.date >= addDaysISO(day, -60) && t.date <= day);
+    return { month, day, paychecks: inc.paychecks.length, in: inc.total, bills: sum((k) => sg.why[k] === "bill"), everyday: Math.round((sum((k) => sg.why[k] !== "bill") - (sg.to ? extra : 0)) * 100) / 100,
+      extra, to: d.envelopes.find((e) => e.key === sg.to)?.name ?? null, over: sg.over, left: sg.left, old: old.length, hasBank: sorted.length > 0 };
+  }, [month]);
 }
 
 /* ---------- his changes ---------- */
@@ -337,7 +412,8 @@ export function useBudgetAccounts(): Set<string> | undefined {
 
 /* ---------- bills that can't slip (Dec 10) ---------- */
 
-export interface DueBill { id: string; name: string; amount: number; date: string; paid: boolean }
+/** looks: a payment that's surely this bill is in the bank but nobody has placed it yet (it counts as paid; the sheet says "Looks paid"). */
+export interface DueBill { id: string; name: string; amount: number; date: string; paid: boolean; looks?: boolean }
 const addDaysISO = (day: string, n: number) => { const [y, m, d] = day.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n, 12)).toISOString().slice(0, 10); };
 /** His bills from `back` days ago to `ahead` days on, each with paid or not: a payment in the bank sorted to the
     bill's envelope this month, or his own "paid". Works with Money set aside (it only reads). */
@@ -348,9 +424,11 @@ export async function dueBills(day: string = today(), ahead = 9, back = 10): Pro
   const statusOf = paidCheck(d.bills, sorted, d.marks, day);
   const from = addDaysISO(day, -back), to = addDaysISO(day, ahead);
   const months = [...new Set([from.slice(0, 7), day.slice(0, 7), to.slice(0, 7)])];
+  const loose = sorted.filter((t) => !t.cat && t.date <= day), used = new Set<string>();
+  const seen = (l: { amount: number; date: string }) => { const t = loose.find((x) => !used.has(x.id) && billLike(x, l)); if (t) used.add(t.id); return !!t; };
   return months.flatMap((m) => monthBills(d.bills, m, statusOf))
     .filter((l) => l.kind === "bill" && l.date >= from && l.date <= to)
-    .map((l) => ({ id: l.id, name: l.name, amount: l.amount, date: l.date, paid: l.paid }))
+    .map((l) => { const looks = !l.paid && seen(l); return { id: l.id, name: l.name, amount: l.amount, date: l.date, paid: l.paid || looks, ...(looks ? { looks } : {}) }; })
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name)));
 }
 /** "Paid" by his word (the bank may not show it for a day or two). Returns Undo. */
@@ -363,6 +441,10 @@ export async function markBillPaid(b: Pick<DueBill, "id" | "amount" | "date">, p
 /** His bills by name, for "Chase is $120" and "paid Chase". */
 export async function billList(): Promise<{ id: string; name: string; amount: number; dueDay: number }[]> {
   return (await load()).bills.filter((b) => b.type === "expense").map((b) => ({ id: b.id, name: b.name, amount: b.amount, dueDay: b.dueDay }));
+}
+/** His envelopes by name, for "how much is left for groceries?". */
+export async function envelopeNames(): Promise<string[]> {
+  return (await load()).envelopes.filter((e) => !e.archived).map((e) => e.name);
 }
 export async function setBillAmount(id: string, amount: number): Promise<() => Promise<void>> {
   const row = await db.budget.get("bill:" + id);
@@ -383,7 +465,9 @@ export async function moneyNow(day: string = today()) {
   const statusOf = paidCheck(d.bills, sorted, d.marks, day);
   const bm = budgetMonth(dd, month, day, sorted, plan, statusOf);
   const optional = new Set(d.envelopes.filter((e) => e.priority === "payoff").map((e) => e.key));
-  const pp = payPeriod({ bills: d.bills, income: ctx.income, optional }, day, sorted, statusOf);
+  const pp = payPeriod({ bills: d.bills, income: ctx.income, optional, bank: d.bank, marks: d.marks }, day, sorted, statusOf);
   const newest = sorted.reduce((m, t) => (t.date > m ? t.date : m), "");
-  return { day, rows: bm.rows, pp, sorted: sorted.map((t) => ({ date: t.date, amount: t.amount, cat: t.cat })), newest, hasBank: d.budgetIds.size > 0 };
+  const billCats = new Set(d.bills.filter((b) => b.type === "expense" && b.categoryId).map((b) => b.categoryId));
+  const pace = everyday(sorted.filter((t) => t.cat !== SKIP && !ctx.income.has(t.cat ?? "") && !optional.has(t.cat ?? "") && !billCats.has(t.cat ?? "") && !d.bills.some((b) => b.type === "expense" && !t.cat && billLike(t, { amount: b.amount, date: t.date }))), day);
+  return { day, rows: bm.rows, pp, pace, low: pp ? lookAhead(pp, day, pace) : null, sorted: sorted.map((t) => ({ date: t.date, amount: t.amount, cat: t.cat, name: t.merchant || t.name })), newest, hasBank: d.budgetIds.size > 0, bank: d.bank, start: d.start, inc: monthIncome(d.bills, payMonth(pp?.start ?? day), sorted, ctx.income, day, d.envelopes) };
 }

@@ -17,7 +17,7 @@ const budget = [
   { id: 'bill:rent', kind: 'bill', type: 'expense', name: 'Mortgage / Rent', amount: 1670, dueDay: 2, cadence: '', dueMonth: null, anchorDate: '', categoryId: 'rent', updated_at: at },
   { id: 'bill:pay', kind: 'bill', type: 'income', name: 'Payroll', amount: 1573.7, dueDay: 0, cadence: 'biweekly', dueMonth: null, anchorDate: '2026-04-03', categoryId: '', updated_at: at },
   { id: 'label:winco foods', kind: 'label', key: 'winco foods', categoryId: 'groceries', updated_at: at },
-  { id: 'prefs', kind: 'prefs', groups: [], setup_made: at, mixed: { walmart: { groceries: 3, household: 12 } }, updated_at: at },
+  { id: 'prefs', kind: 'prefs', groups: [], start: '2026-10', setup_made: at, mixed: { walmart: { groceries: 3, household: 12 } }, updated_at: at },
   // Bird Budgeting's sorting history: one row has a bank twin (Corner Cafe), one doesn't (cash at a market)
   { id: 'history', kind: 'history', entries: [['2026-10-05', -1234, 'dining-out', 'Corner Cafe'], ['2026-10-07', -5000, 'groceries', 'Farmers market']], updated_at: at },
 ];
@@ -72,8 +72,8 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
     }, { budget, txns, status });
     await p.reload(); await p.waitForTimeout(1200);
 
-    const circle = p.locator('.tmoney', { hasText: '$348 left' });
-    assert(await circle.count() === 1, `${theme}: Today's money line is groceries left, worked out from the bank`);
+    const circle = p.locator('.tmoney', { hasText: '$139 till tomorrow' });
+    assert(await circle.count() === 1, `${theme}: Today says what there is to live on: $300 in the bank, $161 kept for rent`);
     assert(await p.locator('.side-nav >> text=Money').count() === 1 && await p.locator('.side-nav >> text=Claude').count() === 0, 'Money has its own tab where Claude was');
     await circle.click(); await p.waitForTimeout(400);
     assert(await p.locator('.side-i.on', { hasText: 'Money' }).count() === 1, 'the money line opens the Money tab');
@@ -85,7 +85,7 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
     await hero.locator('button.mtx', { hasText: 'In' }).click(); await p.waitForTimeout(200);
     assert(await hero.locator('.mbill', { hasText: 'Oct 2' }).count() === 1 && await hero.locator('.mbill', { hasText: 'Oct 16' }).count() === 1 && await hero.locator('.mbill', { hasText: 'Oct 30' }).count() === 0, 'tap: the two paychecks; Oct 30 counts for November');
     assert(await p.locator('a', { hasText: 'Open Bird Budgeting' }).count() === 0, 'no more Bird Budgeting link');
-    assert(await p.locator('button.mtosort', { hasText: '4 to sort' }).count() === 1, 'four to sort (Pizza Hut ×2, Venmo, Walmart: a store he files two ways); Starbucks sorted itself; Corner Cafe kept its Bird Budgeting envelope');
+    assert(await p.locator('button.mtosort:not(.mlow)', { hasText: '4 to sort' }).count() === 1, 'four to sort (Pizza Hut ×2, Venmo, Walmart: a store he files two ways); Starbucks sorted itself; Corner Cafe kept its Bird Budgeting envelope');
     const row = (name) => p.locator('.money .mrow', { hasText: name }).first();
     assert(await row('Groceries').locator('text=$348').count() === 1 && await row('Groceries').locator('text=of 500').count() === 1, 'Groceries: $348 of 500 left');
     assert(await p.locator('.lbl', { hasText: 'Housing & Utilities' }).count() === 1 && await row('Mortgage / Rent').locator('.mpaid').count() === 1, 'grouped; the mortgage shows ✓ paid');
@@ -99,9 +99,9 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
     await p.click('.seg >> text=Bills'); await p.waitForTimeout(300);
     const pay = p.locator('.mpay');
     assert(await pay.locator('text=Oct 16 – 29').count() === 1 && await pay.locator('text=Last day').count() === 1, 'this paycheck: Oct 16 – 29, last day');
-    assert(await pay.locator('.mpay-hero b', { hasText: '$1,333' }).count() === 1, 'left from this paycheck after everything spent');
+    assert(await pay.locator('.mpay-hero b', { hasText: '$139' }).count() === 1, 'the same number as Today'); assert(/In the bank\s*\$300\s*Kept for Mortgage \/ Rent\s*−\$161/.test(await pay.locator('.mpay-sum').innerText()), 'and where it comes from: ' + (await pay.locator('.mpay-sum').innerText()).replace(/\s+/g, ' '));
     assert(await pay.locator('.mnext', { hasText: 'Short $161' }).count() === 1, 'next paycheck: short $161 (Internet on the 30th + rent on the 2nd)');
-    assert(await pay.locator('text=Keep $161 of this paycheck for Mortgage / Rent on Nov 2.').count() === 1, 'says what to hold back, and for what');
+    assert(await pay.locator('text=Mortgage / Rent on Nov 2 needs $161 from this check.').count() === 1, 'says what is kept back, and for what');
     const bl = p.locator('.lbl', { hasText: 'October bills' }).locator('xpath=following-sibling::div[1]');
     const lines = await bl.locator('.kv').allInnerTexts();
     assert(lines[0].includes('Oct 2') && lines[0].includes('Payday') && lines[1].includes('Mortgage') && lines[2].includes('Oct 16'), 'by date: payday, then the bills it pays');
@@ -141,7 +141,7 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
     await tr.locator('.sheet-x').click(); await p.waitForTimeout(300);
 
     // Sort: one tap each; remembering Pizza Hut sorts the other Pizza Hut too
-    await p.locator('button.mtosort').click(); await p.waitForTimeout(400);
+    await p.locator('button.mtosort:not(.mlow)').click(); await p.waitForTimeout(400);
     const sheet = p.locator('.msheet');
     assert(await sheet.locator('h2', { hasText: 'Pizza Hut' }).count() === 1 && await sheet.locator('text=To sort · 4').count() === 1, 'the sort sheet starts with the newest');
     assert(await sheet.locator('.mremember', { hasText: 'Remember Pizza Hut' }).locator('input:checked').count() === 1, '"Remember Pizza Hut" is on');
@@ -155,7 +155,7 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
     assert((await sheet.locator('.mchip').first().innerText()).includes('Household') && (await sheet.locator('.mchip').nth(1).innerText()).includes('Groceries'), 'his past picks for Walmart come first (Household 12×, Groceries 3×)');
     await sheet.locator('.mchip', { hasText: 'Groceries' }).first().click(); await p.waitForTimeout(600);
     assert(await p.locator('.msheet').count() === 0, 'all sorted: the sheet closes');
-    assert(await p.locator('button.mtosort').count() === 0, 'nothing left to sort: the chip goes');
+    assert(await p.locator('button.mtosort:not(.mlow)').count() === 0, 'nothing left to sort: the chip goes');
 
     // An envelope: change what it gets
     await row('Dining Out').click(); await p.waitForTimeout(400);
@@ -232,12 +232,7 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
       // (Bank card shows only when cloud is on; the phone-only build skips it)
       if (await card.count()) {
         assert(await card.locator('.kv', { hasText: 'Joint Checking' }).locator('.mtag').count() === 1, 'Joint Checking is marked Budget');
-        const bc = card.locator('button', { hasText: 'Bird Budgeting' });
-        assert(await bc.locator('text=1 of 2 matched').count() === 1, 'Bird Budgeting check: 1 of 2 matched over the dates both have');
-        await bc.click(); await p.waitForTimeout(300);
-        assert(await p.locator('.msheet .kv', { hasText: 'Farmers market' }).count() === 1, 'the one only in Bird Budgeting is listed by name');
-        await shot('nest-birdcheck');
-        await p.locator('.msheet .sheet-x').click(); await p.waitForTimeout(200);
+        assert(await card.locator('text=Bird Budgeting').count() === 0, 'nothing about Bird Budgeting on the Bank card (turned off Dec 29)');
       }
     }
     await ctx.close();

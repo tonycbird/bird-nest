@@ -1,11 +1,15 @@
 import { MenuButton } from "../ui/SidePanel";
 import { useState, type CSSProperties } from "react";
 import { useBank } from "../lib/bank";
-import { BUDGET_URL, fmtMoney, useMoney, type MoneyCategory, type MoneySummary } from "../lib/money";
+import { fmtMoney, useMoney, type MoneyCategory, type MoneySummary } from "../lib/money";
 import { useBudget, type BudgetView } from "../lib/budget";
 import { GROUP_NAMES, type BudgetRowOut, type Paycheck } from "../lib/money-core.js";
 import { BillSheet, EnvelopeSheet, PaychecksSheet, PurchasesSheet, SortSheet, SuggestSheet, TrendsSheet } from "./MoneySheets";
-import { goTab } from "../head/useHead";
+import { goTab, openOverlay } from "../head/useHead";
+import { StartFresh } from "./MoneyDay";
+import { DebtRow } from "./Debt";
+import { bigNext, tillMath, useMoneyNow } from "../lib/money-day";
+import { lowTitle } from "../lib/low";
 import { keyLabel, today } from "../lib/time";
 import { I, Icon, type IconName } from "../ui/Icon";
 
@@ -49,17 +53,20 @@ export default function Money() {
 
 function Budget({ s }: { s: MoneySummary }) {
   const now = today().slice(0, 7);
-  const [month, setMonth] = useState(now);
+  const [picked, setMonth] = useState<string | null>(null);
+  const starts = useBudget(now)?.start; // January, before January: it opens on the month he started
+  const month = picked ?? (starts && starts > now ? starts : now);
   const b = useBudget(month);
-  const { status } = useBank();
+  const { status } = useBank(), live = useMoneyNow(today());
   const [view, setView] = useState<"budget" | "bills">("budget");
   const [env, setEnv] = useState<string | null>(null);
-  const [sort, setSort] = useState<{ ids?: string[] } | null>(null);
+  const [sort, setSort] = useState<{ ids?: string[]; older?: boolean } | null>(null);
   const [sheet, setSheet] = useState<"suggest" | "trends" | "list" | "pay" | null>(null);
   const [bill, setBill] = useState<{ id?: string; cat?: string; income?: boolean } | null>(null);
   const [inOpen, setInOpen] = useState(false);
   const [empty, setEmpty] = useState(false);
   if (!b) return null;
+  if (!b.start) return <><StartFresh onSort={() => setSort({ older: true })} />{sort && <SortSheet older onClose={() => setSort(null)} />}</>;
   const bm = b.bm;
   const first = b.months[0] ?? now;
   const canBack = month > first, canFwd = month < addMonth(now, 1);
@@ -91,6 +98,8 @@ function Budget({ s }: { s: MoneySummary }) {
       {bm.toSort > 0 && (
         <button className="mtosort" onClick={() => setSort({})}><I n="sort" /> {bm.toSort} to sort <I n="chevR" /></button>
       )}
+
+      {month === now && live?.low && <button className={"mtosort mlow" + (live.low.low ? " short" : "")} onClick={() => openOverlay("low")}><I n={live.low.low ? "warn" : "coin"} /> {live.low.low ? lowTitle(live.low.low, today()) : "Day by day to payday"} <I n="chevR" /></button>}
 
       <div className="card mhero">
         <button className="kv mtx" aria-expanded={inOpen} onClick={() => setInOpen((o) => !o)}>
@@ -124,9 +133,10 @@ function Budget({ s }: { s: MoneySummary }) {
         return hidden > 0 ? <button className="kv mtx mempty" aria-expanded={empty} onClick={() => setEmpty((e) => !e)}><span className="muted">{empty ? "Hide empty envelopes" : `Empty envelopes · ${hidden}`}</span><I n={empty ? "chevU" : "chevD"} /></button> : null;
       })()}
 
-      {view === "bills" && <Bills b={b} paycheck={month === now ? s.paycheck ?? null : null} onBill={(id) => setBill({ id })} onPay={() => setSheet("pay")} />}
+      {view === "bills" && <Bills b={b} paycheck={month === now || month === b.start ? live?.pp ?? null : null} onBill={(id) => setBill({ id })} onPay={() => setSheet("pay")} />}
 
       <div className="card mmore">
+        <DebtRow />
         {month === now && s.trends && s.trends.rows.some((r) => r.usual > 0) && <button className="kv mtx" onClick={() => setSheet("trends")}><span><I n="layers" /> Compared with usual</span><I n="chevR" /></button>}
         <button className="kv mtx" onClick={() => setSheet("list")}><span><I n="search" /> Purchases</span><span className="muted">{b.purchases.length} <I n="chevR" /></span></button>
       </div>
@@ -213,20 +223,18 @@ function Bills({ b, paycheck, onBill, onPay }: { b: BudgetView; paycheck: Payche
   );
 }
 
-/** This paycheck: what's left after its bills and everything else, per day; and whether the next
-    paycheck covers its own bills, or needs some held back. */
+/** Until payday: the one number to live on, and on a tap where it comes from. The same number Today and Talk say. */
 function PaycheckCard({ p }: { p: Paycheck }) {
   const [open, setOpen] = useState(false);
-  const short_ = -p.next.left;
-  const big = [...p.next.bills].filter((b) => !b.optional).sort((a, b) => b.amount - a.amount)[0];
+  const short_ = -p.next.left, big = bigNext(p);
   return (
     <>
-      <div className="lbl"><I n="calendar" /> This paycheck</div>
+      <div className="lbl"><I n="calendar" /> Until payday</div>
       <div className="card mpay tap" role="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <div className="kv"><span className="muted">{span(p.start, p.end)}</span><span className="muted">{p.daysLeft === 1 ? "Last day" : `${p.daysLeft} days left`}</span></div>
-        <div className="mpay-hero">{p.left < 0 ? <><b className="mneg">{fmtMoney(-p.left, true)}</b> <span className="soft">short</span></> : <><b>{fmtMoney(p.left, true)}</b> <span className="soft">left</span></>}
-          {p.daysLeft > 1 && p.left > 0 && <span className="soft"> · {fmtMoney(p.perDay, true)}/day</span>}</div>
-        <div className="mpay-math">In {fmtMoney(p.in, true)} · Bills {fmtMoney(p.billsTotal, true)} · Spent {fmtMoney(p.spent, true)}</div>
+        <div className="mpay-hero">{p.live < -0.5 ? <><b className="mneg">{fmtMoney(-p.live, true)}</b> <span className="soft">short</span></> : <><b>{fmtMoney(Math.max(0, p.live), true)}</b> <span className="soft">to live on</span></>}
+          {p.daysLeft > 1 && p.live >= p.daysLeft && <span className="soft"> · {fmtMoney(p.liveDay, true)}/day</span>}</div>
+        <div className="mpay-sum">{tillMath(p).map((x) => <div key={x.label} className="kv"><span className="muted">{x.label}</span><span className="mnum">{fmtMoney(x.amount, true)}</span></div>)}</div>
         {open && <div className="mpay-bills">
           {p.bills.map((b) => (
             <div key={b.id + b.date} className={"kv mbill" + (b.optional ? " unseen" : "")}>
@@ -235,9 +243,10 @@ function PaycheckCard({ p }: { p: Paycheck }) {
             </div>
           ))}
         </div>}
-        <div className="kv mnext"><span><I n="calendar" /> Next · {keyLabel(p.next.start)}</span>
+        <div className="kv mnext"><span><I n="coin" /> Payday · {keyLabel(p.next.start)}</span>
           <b className={short_ > 0 ? "mneg" : ""}>{short_ > 0 ? `Short ${fmtMoney(short_, true)}` : `${fmtMoney(p.next.left, true)} after bills`}</b></div>
-        {short_ > 0 && big && <p className="quiet mnote">Keep {fmtMoney(short_, true)} of this paycheck for {big.name} on {short(big.date)}.</p>}
+        {short_ > 0 && big && <p className="quiet mnote">{big.name} on {short(big.date)} needs {fmtMoney(short_, true)} from this check. It's already set aside above.</p>}
+        {p.bank == null && <p className="quiet mnote">Worked out from this paycheck; the bank hasn't sent a fresh balance.</p>}
       </div>
     </>
   );
@@ -299,9 +308,6 @@ function BirdSummary({ s }: { s: MoneySummary }) {
       <div className="card">
         <div className="kv"><span><I n="check" /> Bills paid</span><span className="muted">{s.paid_this_month.count} · {fmtMoney(s.paid_this_month.total, true)}</span></div>
         <div className="kv"><span><I n="sort" /> To sort</span><span className="muted">{s.to_sort}</span></div>
-      </div>
-      <div className="stack" style={{ marginTop: 12 }}>
-        <a className="btn" href={BUDGET_URL} target="_blank" rel="noreferrer"><I n="arrow" /> Open Bird Budgeting</a>
       </div>
       <p className="quiet" style={{ textAlign: "center", marginTop: 14 }}>Updated {at(updated)}</p>
     </div>

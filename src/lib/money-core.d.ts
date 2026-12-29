@@ -14,6 +14,8 @@ export interface PaycheckBill { id: string; name: string; date: string; amount: 
 export interface Paycheck {
   start: string; end: string; in: number; expected: number; landed: number; upside: number;
   bills: PaycheckBill[]; billsTotal: number; extra: number; spent: number; left: number; daysLeft: number; perDay: number;
+  /** The number to live on: what's in the bank (when known), less the bills still to come, less what the next check can't cover. */
+  toCome: number; waiting: { name: string; date: string; amount: number }[]; bank: number | null; coming: number; hold: number; live: number; liveDay: number;
   next: { start: string; end: string; in: number; upside: number; bills: PaycheckBill[]; billsTotal: number; extra: number; left: number };
 }
 export interface SortTxn { id: string; account_id: string; month: string; date: string; amount: number; merchant: string; name: string; hint: string }
@@ -38,8 +40,9 @@ export function mixedFor(t: { merchant: string; name: string }, mixed?: Record<s
 export function matchHistory(entries: HistoryEntry[], bankTxns: { id: string; date: string; amount: number; pending?: boolean }[]): {
   pairs: { txn: string; cat: string; date: string }[]; onlyBird: HistoryEntry[]; onlyBank: any[]; from: string | null; to: string | null; total: number; matched: number;
 };
+export function billLike(t: { amount: number; date: string; hint?: string }, b: { amount: number; date: string }): boolean;
 export function paydays(bills: Bill[], fromISO: string, toISO: string): { date: string; amount: number; upside: number }[];
-export function payPeriod(d: { bills: Bill[]; income?: Set<string>; optional?: Set<string> }, todayISO: string, sorted: any[], statusOf?: (r: Bill, date: string) => boolean): Paycheck | null;
+export function payPeriod(d: { bills: Bill[]; income?: Set<string>; optional?: Set<string>; bank?: { balance: number } | null; marks?: { recurringId: string; date: string }[] }, todayISO: string, sorted: any[], statusOf?: (r: Bill, date: string) => boolean): Paycheck | null;
 export const GROUP_NAMES: Record<string, string>;
 export interface TrendRow { id: string; name: string; now: number; usual: number; byNow: number; ahead: boolean }
 export interface Trends { months: string[]; frac: number; rows: TrendRow[]; total: { now: number; usual: number; byNow: number } }

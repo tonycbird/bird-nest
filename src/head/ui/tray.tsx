@@ -24,13 +24,13 @@ export function HeadTray({ day }: { day: string }) {
       <div className="sec-head">
         <span><I n="head" /></span><span className="grow">Fits today{loose.length ? ` · ${loose.length}` : ""}</span>
         {!planned && <button className="btn sm" onClick={() => openOverlay("plan")}><I n="morning" /> Plan</button>}
-        {loose.length > 1 && <button className="btn sm" onClick={async () => toast("🌊 On the River", await putTasksOnRiver(loose.map((t) => t.id), day))}><I n="river" /> All</button>}
+        {loose.length > 1 && <button className="btn sm" onClick={async () => toast("🌊 On your day", await putTasksOnRiver(loose.map((t) => t.id), day))}><I n="river" /> All</button>}
       </div>
       {loose.map((t) => (
         <div key={t.id} className="task tray-row" role="button" tabIndex={0} onClick={() => openTask(t.id)}>
           <Check on={false} important={t.important} onToggle={() => A.complete(t.id)} />
           <div className="t-body"><div className="t-title">{t.title}</div>{(t.est || t.time) && <div className="t-meta">{t.time && <span><I n="later" /> {C.fmtTime(t.time)}</span>}{t.est && <span><I n="timer" /> {C.fmtMinutes(t.est)}</span>}</div>}</div>
-          <button className="iconbtn" aria-label={"Put on River: " + t.title} onClick={async (e) => { e.stopPropagation(); toast("🌊 On the River", await putTaskOnRiver(t.id, day)); }}><I n="river" /></button>
+          <button className="iconbtn" aria-label={"Give it a time: " + t.title} onClick={async (e) => { e.stopPropagation(); toast("🌊 On your day", await putTaskOnRiver(t.id, day)); }}><I n="river" /></button>
         </div>
       ))}
       <div className="chips" style={{ marginTop: 8 }}>

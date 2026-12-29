@@ -1,5 +1,150 @@
 # Progress
 
+Start every session with ROADMAP.md (the plan and its log); end it by updating that log.
+
+## The top five from the review · Dec 29 (cloud), waiting for his push
+His words: "Let's build the top 5 next." The why and the sketches: https://claude.ai/artifact/PEmr1DfAQLaD1DXdNDHN7L
+
+- [x] 1. Heads up (src/lib/headsup.ts, ahead.ts, src/screens/Ahead.tsx). Anything with a date speaks up 30, 14, 7 and 1 day before, in the Morning and one line on Today; it buzzes only at 7 and 1. "Coming up" holds the next 30 days. A window ("opens May 1, closes June 5") counts from the day it opens. Six dates offered once, none ticked for him (IRS January 15, Idaho draws; Montana and Utah are 2026's dates, marked "Check 2027"). The live calendar now reads five weeks (**0010 changed again: paste the newest**).
+- [x] 2. Low balance (src/lib/low.ts, src/screens/Low.tsx). The first day the bank would run short before payday, why, and one thing to do. It speaks only when bills alone cause it, or the gap is big; a near miss stays quiet. Needs Money on and a fresh balance.
+- [x] 3. Protected time (src/lib/guard.ts). A plan that lands on family time or the morning is still made, then: "Keep it?" with another time or keep both. Invites and Plan your week say it too. "Block off Friday night for Abby." Two rings (One thing, Close), no streak; a missed morning is met with "Nothing to catch up on."
+- [x] 4. One debt plan (src/lib/debt.ts, debt-acts.ts, src/screens/Debt.tsx). "Cards gone by April 2028." Smallest first or highest rate first, what $25 more would do, "I paid $300 on the Visa" (the usual payment is "right on track", an extra moves the date), and once a month one question: "What's the Visa balance?" A linked bank card fills itself in. No rate yet: the usual 22%, and it says so. Loans sit apart, with the forgiveness check first. A want over $100 also says what it would do on the cards. Reached from Money, Bills and Talk. **Starts empty: he hasn't given his balances.**
+- [x] 5. Job money (src/lib/job-money.ts, src/screens/JobMoney.tsx). "Quote the Smith job: 6 hours and $80 in materials" writes the text; "Smith said yes" makes it a job and asks which day; the invoice gets a number (1001 up); paid means "Hold $75 for taxes. Then $135 to cards, $45 to savings, $45 to hunting", set once, ticked off when he's moved it (the cards' share comes off the card). Pots with a goal, what he's made, the next tax day. A quiet quote is asked about after three days, an unpaid job after a week. Perch never moves money.
+- Checks: 1,231 unit tests (Pacific and UTC), every browser walk, Safari's engine, the database steps, and a crawl of every screen including 15 new ones with long names and big numbers. New walks: headsup, guard, debt, jobmoney.
+- Fixed on the way: "by January 8" became a task for that day instead of due; repeating tasks buzzed once; Talk's button said "Claude answered" when it was Perch.
+
+## Soft · Dec 28 (cloud), waiting for his push
+His words: "Let's make this flowey! I really enjoy the soft flow apps. Things that feel streamline and are designed to be airy."
+
+- [x] Movement (src/lib/flow.ts): whatever leaves eases out. Sheets slide away, flows and toasts fade, a dragged sheet leaves from where his finger let go. A flow's pages slide on and back while its frame stays still. The next tap works right away. Off when the iPhone asks for less motion.
+- [x] Lists settle: a finished task leaves and the rest close the gap (useGlide).
+- [x] One scale (tokens.css, soft.css): nine text sizes (was 31), four corners (was 36), three weights, one side margin. tests/scale.test.ts keeps it there.
+- [x] Fills instead of outlines, sentence case instead of CAPITALS, more room between things. Day: a breath off white, and the hard black became midnight blue. Night unchanged, minus the outlines.
+- [x] One loud button a screen, blue in both looks. Talk is quiet now and what scrolls past it fades out.
+- [x] Today: what wants him sits in one soft card, in the same three columns as the rows above. Three rows ahead instead of four.
+- [x] Flows: the next thing is always at the foot, one button at a time. Sort and Place moved there.
+- [x] Close the day opens on the Morning's hills at dusk, with the bird on the wire. "Still open" and "Loose ends" are there only when something is in them: three pages on a clear night, down from five.
+- [x] Important is a row like the others in a task. Heads-up cards at night are midnight with an amber edge. "River" is gone from the words he reads.
+- [x] "Start the Smith job, deck repair" starts the clock and names the job.
+- Fixed on the way: day names in Ahead were centered; time and date fields ran past the edge on the smallest phone; Undo was hard to read on the toast by day. The old bottom bar's leftover styles are gone.
+
+## Money in the day · Dec 27 (cloud), built, switched off, waiting for his push
+His words: "Yes, I want to optimize our finances through our daily setting."
+
+- [x] One number to live on, the same everywhere (money-core payPeriod, src/lib/money-words.ts): what the bank really has, less the bills still to come, less what the next check can't cover, until payday. Right even when nothing is sorted. No bank balance in the last 36 hours: the paycheck's own math. A payment that's surely a bill counts once while it waits to be placed.
+- [x] Today: one line, "$233 till Jan 8 · $21 a day". Short is said in words. (src/screens/MoneyDay.tsx)
+- [x] Payday: a card in the Morning, one buzz at 8, and it points out a month's third paycheck. A bill the bank can't cover yet says so in its own buzz.
+- [x] Close the day: a money page, only when something was bought. The few the rules couldn't place, best guess first, one tap each, eight a night at most (src/ui/SortCard.tsx, budget.ts tonight()).
+- [x] Fresh start: January is planned from his bills and usual spending; older purchases stay put and stop asking. Undo. Perch offers it on Today at the turn of a month, once he's closed four of the last seven days. Or Settings → Coming later → Money.
+- [x] Talk: "how much do we have till payday?", "how much is left for groceries?", "what's in the bank?", "what did we spend at Costco?", "when is payday?", "open the budget". "Read me my day" says payday and today's bills.
+- Fixed on the way: a bill whose payment was in the bank but not placed was called late; an extra payoff he made wasn't counted as spent; a bill that cost more than expected was counted at the old amount.
+- Not testable here: his real numbers (all tests use made-up ones), a real payday landing.
+
+## A real bird · Dec 26, evening (cloud), waiting for his push
+His words: "Could we design the bird to be legit? Making it not just with Claude shapes but very design friendly?"
+
+- [x] He's a mountain bluebird now, Idaho's state bird, the one that sits on wires. Drawn feather by feather (src/ui/feathers.ts, Bird.tsx): blue on top, white below, rows of wing feathers, a slim tail, feet that hold the wire. She's gray with blue wings; the little one is a spotted fledgling.
+- [x] Every outfit redrawn to fit his head (BirdWear.tsx). The hard hat stays home on Date day.
+- [x] The nest and what he brings home redrawn to match (Nest.tsx): real twigs, a dark hollow, and he sits in it. Falling feathers are his own.
+- [x] He moves like a bird: flies in and lands, snaps his head round, flicks his tail, faces the other way, fluffs up, and his bill moves when he talks. At night he sleeps with his bill tucked in his back.
+- [x] Costs nothing you can feel: Today opens just as fast with him as without (measured, slowed-down phone).
+- [x] He fidgets while Anthony is around, then sits still, so a page left open on the Mac costs next to nothing.
+- Fixed on the way: leaving Perch in a Safari tab the moment it opened could lock its storage, so the next Perch couldn't save (src/lib/leave.ts; the home-screen app was never at risk). Plan your week sometimes skipped the Last week page. His wins and Out loud could slide 4 px sideways. "Start a job" broke mid-word on the smallest phone.
+
+## The fun of it · Dec 26, later (cloud), waiting for his push
+His words: "We can build for a solid 4 days before I push. So no activity only building! I want this to be dinamite and so fun to work with."
+
+Built:
+- [x] The bird on the wire (src/ui/Wire.tsx, Bird.tsx, src/lib/birdlife.ts): the three birds of his icon, alive on Today. The wire is the day. He dresses for the block and the weather, the family lands when he's home, two and a heart on Date day, asleep at night. Tap him: he says something true. Every closed day is a twig in his nest; things come home at 3, 7, 14… 365. Settings → Look turns him off.
+- [x] He flies home with the twig at the end of Close the day.
+- [x] Your wins (src/screens/Wins.tsx, src/lib/records.ts): the nest, the month, best run, biggest day. From the nest, the rings, or "my wins". Closed days are now kept two years (were 90 days).
+- [x] Feel (src/ui/SwipeRow.tsx, Tap.tsx, src/lib/joy.ts, sparkle.ts, sound.ts): swipe right done, left tomorrow, far left delete, each with Undo. A tick you can feel on iPhone (its own switch, laid over the check). Sparkles; feathers when all three rings close. Chirps, off until he turns them on.
+- [x] Out loud (src/lib/speak.ts, brief.ts, src/screens/Brief.tsx): "read me my day", "read me tomorrow", a button in the Morning, ?open=brief for a Siri shortcut. The speaker in Talk makes it answer out loud.
+- [x] Photos (src/ui/Photos.tsx): a camera in Talk and in Remembered. The picture comes back with the answer. "Fix this" with a photo is a task with the photo on it. Photos now go to his cloud and his other device.
+- [x] Job cards (src/lib/jobs.ts, src/screens/Jobs.tsx): clock, materials, photos, one price or hourly (nearest quarter hour), a text ready to send, who hasn't paid.
+- [x] A timer that counts down on Today (src/lib/timer.ts). "Text Abby my week" (src/lib/share-week.ts). Jokes.
+
+Tested: 1,004 unit tests (Pacific, UTC, Safari's JavaScript), 321 everyday phrases said and undone for real, all 42 screen test files on Chrome, 69 checks in Safari's engine, two devices sharing a pretend cloud (photos too). Opens about 6% slower than before (measured, slowed-down phone).
+Not testable here: a real iPhone's voice, its tick, its camera, a real text.
+
+## Perch remembers, and the rest of Next · Dec 26 night (cloud), waiting for his push
+His words: "Start on perch remembers. Just keep building and building. It will be some time before I can push and test. So let's take this time and bulletproof this thing!"
+
+Built:
+- [x] X1 Perch remembers (src/lib/remember.ts, src/screens/Remembered.tsx): "remember the PF furnace filter is 20x25x4", then ask. Codes are shown covered in the list. Passwords and card numbers are refused.
+- [x] X2 Checklists (src/lib/lists.ts, src/screens/Lists.tsx): come up when the shift starts or an hour before it ends, start fresh each time, count as a win.
+- [x] X4 Study planner (src/lib/study.ts, src/screens/Study.tsx): a due date and hours become evenings, worked out again every day. "Block 2 hours Friday for the paper" too.
+- [x] X5 Dates to remember (src/lib/dates.ts): a week ahead and on the day, on Today, in the Morning and as a buzz. Last week (src/lib/lookback.ts, src/screens/LookBack.tsx): the first page of Plan your week; what was moved three times gets decided.
+- [x] X6 Sync watch (syncWatch in src/lib/buzz.ts): one buzz two mornings after the last good save.
+- [x] X7 Two-way sync (src/lib/twoway.ts, pullOthers in src/lib/sync.ts, marks.ts, device.ts, safety.ts): only when a second device is in use. Settings shows "Also on". A safety copy is kept first (Settings → Your data).
+- [x] Today: three lines at most, then "2 more".
+- [x] Talk (src/lib/more-words.ts, more-acts.ts): move a task to a day, "my 3 o'clock to 4", got back to me, sent the quote, cancel a plan, didn't finish, I'm done, off work, grocery list, timers, hours this week, dark mode, open bills or settings.
+
+Tested: 895 unit tests (Pacific, UTC, and Safari's JavaScript engine), 282 everyday phrases frozen in tests/everyday.txt and each said and undone for real, two pretend devices over 1,500 random rounds, all 38 screen test files on Chrome, two browsers sharing one pretend cloud, the day in Safari's engine at 9 sizes and with no signal, every database step.
+Not testable here: a real iPhone, a real buzz, his real Google calendar, two real devices on the real Supabase, Firefox.
+
+## Tested on every platform, and what that turned up · Dec 26 (cloud), waiting for his push
+His words: "What else should we build before this push. Please run test on all platforms to insure it is properly working. Then brainstorm all activity to insure this is a fundamental app for productivity and efficiency."
+
+Found and fixed:
+- [x] The rings never filled (a style name left over from a rename: `.ring.on` for `.rg.on`). Everywhere, since Dec 13. The test only checked the label; now it checks the color.
+- [x] "Remind me at 5 to…" made a task and never buzzed. A task with a time now buzzes at that time (taskBuzzes, syncTaskBuzz in src/lib/buzz.ts; Settings → Buzz → Reminders, on by default; the soonest 20 of the next 7 days; taken back when it's done or moved). "In 20 minutes", "when I get to work / home / off work" (from his River), "every Monday". A day with no clock time gets 9:00 (morning 8:00, afternoon 1:00, evening 7:00). Buzz off: it says so.
+- [x] Said 118 everyday things to Talk. "Done with…", "undo that", "close the day", "start my morning" became new tasks; "what did I get done?" answered with what's ahead. Now: check off (asks which when two fit; not on the list = a win for tonight), undo, open Close the day / Morning / the dump, everything to tomorrow, my one thing is…, this week, what I got done, the weather, "my paper is due January 9".
+- [x] "Tomorrow" and "today" in Talk left his tasks out. Now: "4 to do: …".
+- [x] "Chris owes me a quote by Friday" / "waiting on tile from Home Depot": kept, and brought back on the day in Close the day's loose ends (Text · Later · Got it) and on the icon's number.
+- [x] "Every Monday at 6 pm" started today, not Monday (src/head/ranges.ts repeatStart).
+- [x] The helper dropped the next buzzes first when more than 40 were planned; it keeps the soonest 80 (worker/index.ts).
+- [x] "Shutdown" still showed on Today, in Talk and Settings: Close the day everywhere (shown by name; his saved week isn't touched).
+- [x] Smallest iPhone: the big title split a word; the weather button was too small to tap.
+
+Checked:
+- [x] Safari's own engine (WebKitGTK 2.52, tests/webkit/run.sh): the whole day (31), seven Apple sizes × ten screens (9), no signal (5). Every logic test on Safari's JavaScript engine (Bun): 432.
+- [x] Chrome: nine devices × light/dark × ten screens (tests/e2e/devices.e2e.cjs), talk-do.e2e on phone, Android and Mac sizes, all 33 screen files (tests/e2e/run-all.sh).
+- [x] The helper for real (wrangler): courier 34, push 28, bank 30. Database 0001 to 0010 in order, 0010 twice (tests/sql/run.sh). Claude's runs: Day brief, Calendar + Slack and Weekly prep all succeeded on their last run.
+- Not checked here: a real iPhone, a real buzz landing on it, his real calendar feed, Firefox.
+
+## The sunrise wears today's weather · Dec 26 (cloud), waiting for his push
+His words: "Let's continue with everything we had. But on the morning screen I want the image of the sun rising to imitate the weather for that day."
+
+- [x] src/ui/Sky.tsx: the sun comes up behind the hills and pines into today's weather. Clear, partly cloudy, cloudy, fog, drizzle, rain (light to downpour), freezing rain (drops and ice), snow (light to heavy, white hills), storms (a bolt, one soft flash every 7 s). Freezing days frost the hills; 88° and up warms the sky. Night and day looks. Shapes carry it, never color alone.
+- [x] skyOf / skyKind (src/lib/morning.ts): same day code as the weather card, so picture and word always agree; how much sun shows comes from the daylight hours (one shower on a sunny day keeps its sun). No weather or offline: the plain sunrise. No new weather calls.
+- [x] Reduced motion: a still picture. Only whole layers move.
+- [x] "Good morning, Anthony." no longer touches the weather card.
+- [x] Tests: tests/morning.test.ts (every weather code 0 to 99 agrees with the card), e2e sky (15 kinds of day, dark + light). 409 unit (UTC + Pacific), all 31 e2e files, build.
+- The cloud workspace was reset; it was rebuilt from GitHub main + perch-update.tar.gz (nothing lost).
+
+## Date day · Dec 15 (cloud), waiting for his push
+His words: "We are going to add 'date day challenge' into either Monday or Tuesday each week. This will be corresponding with a gift we got called 'it's a date!' Where we select one from the box and we must do it." His picks: choose the day each Sunday, no set time, nothing saved (just remind).
+
+- [x] src/lib/dateday.ts: settings "dateday" {week, day} (synced); Monday or Tuesday of the coming week; done is on this phone only.
+- [x] Sunday: Plan your week opens with Date day (Monday · Tuesday · Not this week).
+- [x] On the day: a 9:00 buzz and a Today line, "Pull a card from It's a date!", with a done check (undo).
+- [x] Sunday skipped: Monday's Today asks "Date day this week?" (Today · Tomorrow · Skip). Tuesday with nothing picked asks too (Today · Skip).
+- [x] Talk: "date day Tuesday", "no date day this week".
+- [x] Tests: tests/dateday.test.ts, e2e dateday (light + dark; the line was squashed at first, fixed). 401 unit (UTC + Pacific), all 30 e2e files, build.
+
+## The dump, bulletproof · Dec 14 (cloud), waiting for his push
+His words: "As you can tell dump is still not working." (his Talk screenshot: a spoken to-do list for tomorrow came back as "What time is this is my to-do list…?") Then: "Take an incredible amount of time today really improving this system… Make this effect bullet proof. This is the bread and butter of this app."
+
+- [x] Why: Talk read "tomorrow" + "breakfast" (in "breakfast sausages") as a calendar plan. Now a list is never a plan: talk-words listStrength (2 = a list: "to-do list"/"my list", 3+ things, 22+ words with 2 things, or 40+ words) → the dump opens with it, already sorting (Talk closes; openDumpSorting). planOf only reads one short line (≤ 20 words, one sentence). Two things in a short line still get the "Sort them?" offer. The hint says "A list · Perch sorts it in the dump".
+- [x] Dictation fixes (src/lib/dictation.ts) before anything reads a dump: spoken Bible references ("first Corinthians 1013" → "1 Corinthians 10:13", "John 316", "Romans chapter 8 verse 28", "Psalm 119" stays a chapter; split by each book's real chapter count; names, phone numbers and addresses left alone unless it's clearly Scripture) and "Wright/rite/right" → "write" only before a verse or something written. Verse colons are protected from the header reader.
+- [x] Phone sorter, from his Dec 14 dump and a generated corpus: "…list for tomorrow" covers every thing; "Today make the sausages. Wrap…" covers the list; "Hey Perch," dropped; leads "first we will / then we will / we will / at some point / wake up and / next / secondly…"; splits at "next + verb", "remind me to / don't forget to / make sure to / oh and", counted lists (first… second…); "after those are smoking" → notes; a piece that's only "I'm gonna" joins the next; "I'm going to replace…" is a task (only build/remodel/… with "going to" offers a project), and a dropped project offer keeps what he said as a task; "first thing" → morning, out of the title; 60 everyday verbs (begin, wrap, smoke, grind, rotate…).
+- [x] AI: his Dec 14 dump is the third worked example; rules for order words and dictation slips; the AI gets the fixed text, and checkAi accepts words dictation meant (so a right answer isn't thrown away).
+- [x] Tests: tests/dump-corpus.test.ts (600 + 800 + 500 generated spoken lists, every thing found once with its day, nothing extra; Talk routes every 3+ thing list to the dump), tests/dictation.test.ts, ai-sort (Dec 14 answer kept), e2e dump-talk (his words in Talk → 10 clean things for Tuesday → put away). 397 unit, 29 e2e files.
+
+## The Now list from ROADMAP.md · Dec 13 (cloud), waiting for his push
+His words after the review: "Let's do this all!"
+
+- [x] N1 Plans reach Google: ADD HIS PLANS switched on in the live Day brief + Slack, Calendar + Slack and Evening runs (prompts = claude/tasks templates; key never shown)
+- [x] N2 Live calendar: worker/ical.ts (iCal parser, RRULE/EXDATE/RECURRENCE-ID, Windows zone names, Google instance ids), Courier keeps the private address, cron reads it every 15 min, migration 0010 (nest_courier gets a 3rd arg; `calendar` action upserts only that calendar's rows, keeps drive times, adopts an existing id for the same meeting, never wipes on an empty read), Settings → Your day → Live calendar (src/screens/LiveCalCard.tsx, src/lib/livecal.ts). Needs: paste 0010, then paste the secret address in Settings.
+- [x] N3 One-press dump: /api/dump (x-perch-key; form, JSON, multipart or text; AI counts it in ≤8 s; reply for the Shortcut's notification), /api/dump/key|take|status, src/lib/onepress.ts (takes on open + when back in front; the dump opens and sorts itself), Settings → One-press dump (key once + Shortcut steps).
+- [x] N4 Close the day (src/screens/CloseDay.tsx): wins, still open (one by one or all to tomorrow), loose ends (invites, confirms with a Text link, Slack/mail asks: tomorrow / done / not mine), tomorrow + its one thing, Day closed (rings, streak, a prayer). All Shutdown doors open it; the buzz says "Close the day"; side panel leads with it after 5 PM; Done goes to Today. Head's quiet screen got a menu button.
+- [x] N5 Rings + calm streak (src/lib/days.ts, src/ui/Rings.tsx): settings "days" (synced, 90 days); Open = Morning finished, One thing = done, Close = closed; rest days (his day off, a swapped day off) keep the streak; tap → this week's strip.
+- [x] N6 Cut pass: focus.extras (Settings → Coming later → Extras, off by default).
+- [x] N7 Icon badge (src/lib/badge.ts): setAppBadge = invites + confirms + bills due/late + asks + a waiting dump; live on task/calendar changes.
+- [x] Tests: 385 unit (UTC + Pacific), SQL incl. live-calendar.test.sql, worker tsc, helper 34/34 (calendar + dump routes), all 28 e2e incl. closeday (27 checks), audit (Settings, Close the day) clean.
+
+
 ## The Morning, a prayer list, and the keyboard · Dec 12 (cloud), waiting for his push
 His words: "Let's build something beautiful overnight. Build a feature that you know I will use." Then: "Absolutely prayer list and morning devo… after run deep tests and design + code bug fixes. Please fix the way the keyboard interacts… in talk it covers the bottom messages." In the morning: "I want to remove all biblical verse of the day / bible info. I ordered a 365 devotional book and I think it would be a good reminder to hit that first instead of being fed something different. One concept I think is key, is an ever going prayer list. Something that I add in prayers, and add notes for specifics." And: "I don't like how the head notification bubble is sitting inside the talk button."
 

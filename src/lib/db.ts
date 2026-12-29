@@ -25,6 +25,7 @@ export interface Block extends Row {
   source_id?: string | null;    // task id; grocery task ids joined by ","; "YYYY-MM-DD|warm|main|cool|…" for Body; the calendar event id; "YYYY-MM-DD|<key>" for the week
   slot?: boolean;               // a task Perch gave a time to (morning dump); it slides to the next open time if it runs over
   cal_sig?: string | null;      // a calendar block: "start|end|title" as the calendar last had it. Same as the block → he hasn't changed it, so it follows the calendar
+  by?: string;                  // the device that put it here (src/lib/twoway.ts)
   shift?: { start: string; end: string | null; sig: string; for?: string | null } | null; // gym/study/a drive Perch moved around a meeting: its own time, and "start|end" as Perch left it (src/lib/fit-around.ts)
 }
 
@@ -98,6 +99,7 @@ export interface BudgetRow {
   entries?: [string, number, string, string][];
   // prefs: the accounts that count as the budget, and where the setup came from
   accounts?: string[]; setup_made?: string; setup_v?: number; groups?: { id: string; name: string; isIncome: boolean }[];
+  start?: string; // the month the budget starts fresh (Dec 27): older purchases stop asking to be sorted
   mixed?: Record<string, Record<string, number>>; // stores he files more than one way: {store key: {envelope: times}}
 }
 

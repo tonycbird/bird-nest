@@ -45,7 +45,7 @@ const PROBE = `(() => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
   await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' })); // the Morning's weather (Dec 12): no network here
-  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
+  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true, extras: true }))); // Money, groceries and the extras are set aside by default (Dec 9, Dec 13); this test checks them
   const p = await ctx.newPage();
   await p.clock.install({ time: new Date('2026-10-15T15:00:00Z') }); // Thursday 8:00 AM Pacific, a gym day
   const errs = []; p.on('pageerror', (e) => errs.push('PAGE ' + e.message));
@@ -98,8 +98,9 @@ const PROBE = `(() => {
   assert(await p.evaluate(() => getComputedStyle(document.querySelector('iframe.bodyframe')).display) === 'none', 'off the Body tab the frame is not displayed at all (iPhone white-screen fix)');
   await p.click('.whole-t'); await p.waitForTimeout(300);
   // His quiet blocks (Morning, Study, Shutdown, Wind down) may or may not be on the day yet, by the real clock: count the workout's.
-  const titles = (await p.locator('.tr .bc-main b').allInnerTexts()).filter((t) => !/^(Morning|Shutdown|Study|Wind down|Plan your week)$/.test(t));
-  assert(titles.includes('Warm-up') && titles.includes('Cool-down') && titles.length === 3, 'the workout landed on the River by itself: ' + titles.join(' · '));
+  const titles = (await p.locator('.tr .bc-main b').allInnerTexts()).filter((t) => !/^(Morning|Close the day|Study|Wind down|Plan your week|Home · Abby \+ baby)$/.test(t));
+  const wk = titles.slice(titles.indexOf('Warm-up'), titles.indexOf('Cool-down') + 1);
+  assert(titles.includes('Warm-up') && titles.includes('Cool-down') && wk.length === 3, 'the workout landed on the River by itself: ' + titles.join(' · '));
   // Taken off, it stays off; Undo brings it back.
   await p.locator('.tr', { hasText: 'Warm-up' }).locator('.bc-main').click(); await p.waitForTimeout(250);
   await p.click('.menu >> text=Delete'); await p.waitForTimeout(600);

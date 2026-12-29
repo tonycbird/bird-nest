@@ -1,15 +1,15 @@
 /* Perch skin for the Fitness screens: Crisp by day, Crisp dark at night (the app sets data-theme on this frame),
    Perch's fonts, and Perch's one accent (blue) for actions and picks alike. Only tokens and a few shapes change; the old app's rules stay. */
 :root:root{
-  --bg:#FFFFFF; --card:#FFFFFF; --ink:#0B0C0F; --ink2:#4E535E; --ink3:#6C717D; --line:#ECEEF2; --pill:#F0F1F4; --pill-ink:#4E535E;
+  --bg:#F7F9FD; --card:#FFFFFF; --ink:#161D2E; --ink2:#48506A; --ink3:#626B84; --line:#E8ECF5; --pill:#E8EDF7; --pill-ink:#48506A;
   --coral:#2F5BFF; --coral-press:#1F45D6; --coral-soft:#E6ECFF; --coral-2:#9DB2FF;
   --blue:#2F5BFF; --blue-soft:#E6ECFF; --blue-2:#9DB2FF;
   --green:#1F8A55; --green-soft:#E1F4EA; --amber:#E19A1B; --amber-soft:#FCF1DC; --danger:#E0683D; --danger-soft:#FCE8E0;
   --c1:#2F5BFF; --c2:#00A896;
   --mus:#D9DCE2; --mus-2:#E6E8EC; --hi-1:#5B7DFF; --hi-2:#2F5BFF;
-  --shadow:0 0 0 1.5px #ECEEF2;
-  --shadow-2:0 0 0 1.5px #E4E6EB,0 14px 30px rgba(11,12,15,.10);
-  --tab-bg:rgba(255,255,255,.94); --overlay:rgba(11,12,15,.38);
+  --shadow:0 1px 2px rgba(22,29,46,.04),0 6px 22px rgba(22,29,46,.045);
+  --shadow-2:0 2px 6px rgba(22,29,46,.05),0 16px 40px rgba(22,29,46,.10);
+  --tab-bg:rgba(255,255,255,.94); --overlay:rgba(22,29,46,.32);
   --num:"Space Grotesk Variable","Inter Variable",-apple-system,system-ui,sans-serif;
   --ui:"Inter Variable",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --on-fill:#FFFFFF;
@@ -22,17 +22,16 @@
   --green:#86CF8E; --green-soft:#22382A; --amber:#F3CB6B; --amber-soft:#3A3220; --danger:#F2A07B; --danger-soft:#3D2A24;
   --c1:#7C9BFF; --c2:#6FD6C1;
   --mus:#3A4562; --mus-2:#2E3850; --hi-1:#9AB2FF; --hi-2:#7C9BFF;
-  --shadow:0 0 0 1px rgba(255,255,255,.08); --shadow-2:0 0 0 1px rgba(255,255,255,.1),0 14px 30px rgba(6,9,18,.45);
+  --shadow:none; --shadow-2:0 16px 40px rgba(6,9,18,.42);
   --tab-bg:rgba(31,40,64,.94); --overlay:rgba(6,9,18,.6);
   --on-fill:#161D2E;
   color-scheme:dark;
 }
 body{font-feature-settings:"tnum" 1; transition:background-color .4s ease, color .4s ease}
-/* Filled buttons: Crisp corners, and dark text on the light blue at night. */
-.btn,.btn2{border-radius:14px}
-.btn-sm{border-radius:12px}
+/* Filled buttons: soft ends (Dec 28), and dark text on the light blue at night. */
+.btn,.btn2,.btn-sm{border-radius:999px}
 .btn,.btn-sm:not(.ghost):not(.alt),.chip.on,.wday.on,.optbtn.on,.daychip.on{color:var(--on-fill)}
-.card{border-radius:16px}
+.card{border-radius:20px}
 
 /* Nest shows the four sections as chips above this frame, so the old tab bar hides
    and everything that sat above it drops to the bottom. */

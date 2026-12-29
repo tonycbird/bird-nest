@@ -2,6 +2,7 @@
    Same functions, same rules (history, reschedule counting, repeat rollover, trash groups, templates),
    but every write lands in the phone's IndexedDB instead of the artifact database.
    Each action returns an undo function, like Clearhead did. */
+import { joy } from "../lib/joy";
 import { db } from "../lib/db";
 import * as C from "./core/clearhead.js";
 import type { Area, ChecklistItem, HeadData, HeadSettings, Photo, Project, Task, Template, TrashEntry } from "./types";
@@ -190,7 +191,7 @@ export async function createTask(fields: Partial<Task>): Promise<Task> {
     const p = await db.projects.get(f.projectId);
     if (p) f.areaId = p.areaId || f.areaId || null;
   }
-  const t = C.newTask(f);
+  const t: Task = { ...C.newTask(f), ...(f.opens ? { opens: f.opens } : {}) };
   await put("tasks", t);
   return t;
 }
@@ -232,6 +233,7 @@ export async function completeTask(id: string): Promise<Undo> {
   if (!t || !C.isOpen(t)) return noop;
   const now = Date.now();
   await patch("tasks", id, { status: "done", doneAt: now, updatedAt: now, history: withHistory(t, "completed") });
+  joy("done");
   let nextId: string | null = null;
   if (t.repeat) {
     const { when, due } = C.nextInstanceDates(t, C.today());
@@ -400,27 +402,32 @@ async function compressPhoto(file: File) {
   return { data: out.data, thumb, w: out.w, h: out.h };
 }
 
-export async function addPhoto(owner: { kind: "task" | "project"; id: string }, file: File): Promise<string | undefined> {
-  const x = owner.kind === "project" ? await db.projects.get(owner.id) : await db.tasks.get(owner.id);
-  if (!x) return;
+export type PhotoOwner = { kind: "task" | "project" | "fact" | "job"; id: string };
+/** What the photo is on: its list of photos now, and how to save a new one. (Facts and job cards keep theirs in settings rows, Dec 26.) */
+async function photosOf(o: PhotoOwner): Promise<{ list: string[]; save: (l: string[]) => Promise<unknown> } | null> {
+  if (o.kind === "project") { const x = await db.projects.get(o.id); return x ? { list: x.photos || [], save: (photos) => patch("projects", x.id, { photos }) } : null; }
+  if (o.kind === "task") { const x = await db.tasks.get(o.id); return x ? { list: x.photos || [], save: (photos) => updateTask(x.id, { photos }) } : null; }
+  const { itemStore } = await import("../lib/items");
+  const st = itemStore<{ id: string; photos?: string[] }>(o.kind), x = await st.get(o.id);
+  return x ? { list: x.photos || [], save: (photos) => st.save({ ...x, photos }) } : null;
+}
+export async function addPhoto(owner: PhotoOwner, file: File): Promise<string | undefined> {
+  if (!(await photosOf(owner))) return;
   const p = await compressPhoto(file);
   const id = C.uid("ph");
   await db.photos.put({ id, ...p, owner: owner.id, at: Date.now() } as Photo);
-  const photos = [...(x.photos || []), id];
-  if (owner.kind === "project") await patch("projects", x.id, { photos });
-  else await updateTask(x.id, { photos });
+  const x = await photosOf(owner); // read again: two photos picked at once
+  if (x) await x.save([...x.list, id]);
   return id;
 }
 
 export async function getPhoto(id: string): Promise<Photo | undefined> { return db.photos.get(id); }
 
-export async function removePhoto(owner: { kind: "task" | "project"; id: string }, photoId: string): Promise<Undo> {
-  const x = owner.kind === "project" ? await db.projects.get(owner.id) : await db.tasks.get(owner.id);
+export async function removePhoto(owner: PhotoOwner, photoId: string): Promise<Undo> {
+  const x = await photosOf(owner);
   if (!x) return noop;
-  const photos = (x.photos || []).filter((p) => p !== photoId);
-  const set = (list: string[]) => (owner.kind === "project" ? patch("projects", x.id, { photos: list }) : updateTask(x.id, { photos: list }).then(() => {}));
-  await set(photos);
-  return () => set([...photos, photoId]);
+  await x.save(x.list.filter((p) => p !== photoId));
+  return async () => { const y = await photosOf(owner); if (y) await y.save([...y.list.filter((p) => p !== photoId), photoId]); };
 }
 
 /* ---------- templates ---------- */

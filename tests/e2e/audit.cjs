@@ -162,6 +162,14 @@ async function seed(p) {
         { id: 'w', name: 'Water & Sewer', date: '2026-10-28', amount: 60, late: false, unseen: false }] },
       bank_through: '2026-10-09', overdue: 1, unseen: 1, due_today: [{ id: 'n', name: 'Internet', amount: 65 }], paid_this_month: { count: 7, total: 2156.05 }, to_sort: 3 } });
     await put('mail', { id: 'm1', received: now, sender: 'Dave Smith', subject: 'Quote for the bathroom', ask: 'Send the quote', due: null, link: 'https://mail.google.com/y', created_at: now, dismissed_at: null });
+    // Dec 29: debts, jobs at every stage, pots, with long names and big numbers.
+    const S = (key, value) => new Promise((ok) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key, value, updated_at: new Date().toISOString() }); tx.oncomplete = ok; }), day = new Date().toISOString().slice(0, 10), T = Date.now(), D = 864e5;
+    const debt = (id, name, balance, rate, min, kind = 'card', x = {}) => S('debt:' + id, { id, name, kind, balance, rate, min, at: day, made: 1, start: balance * 1.3, log: [{ day, balance }], ...x });
+    await debt('d1', 'Idaho Central Credit Union Visa Platinum', 14860.55, 17.99, 420); await debt('d2', 'Chase', 2140, null, null, 'card', { at: '2026-01-01', log: [{ day: '2026-01-01', balance: 2140 }] }); await debt('d3', 'Student loans (Mohela)', 50250, 5.5, 195, 'loan'); await debt('d4', 'Discover', 0, 20, 25);
+    await S('debtplan', { method: 'snowball', monthly: 1250 }); await S('potgoals', { hunting: { name: 'Bow kit and a very long list of things', cents: 400000 } });
+    const job = (id, x) => S('job:' + id, { id, client: 'Montgomery-Fitzgerald', what: 'Deck repair, stairs and a new railing', rate: 5000, clock: [], parts: [{ id: 'p', name: 'Pressure-treated two by sixes and deck screws', cents: 123456 }], day, made: T, ...x });
+    await job('j1', { parts: [], quote: { hours: 12.5, materials: 123400, day, sentAt: T - 5 * D } }); await job('j2', { quote: { hours: 12.5, materials: 100000, day, yesAt: T }, clock: [{ from: T - 9 * 36e5, to: T - 36e5 }] }); await job('j3', { flat: 98765, doneAt: T - 9 * D, no: 1001 });
+    await job('j4', { flat: 98765, doneAt: T, paidAt: T, no: 1002, split: { labor: 98765, back: 123456, day, cents: { tax: 24700, cards: 44465, savings: 14800, hunting: 14800 }, moved: { hunting: T } } });
     db.close();
   });
   await p.reload(); await p.waitForTimeout(1200);
@@ -175,8 +183,9 @@ async function seed(p) {
   await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(200);
   await p.fill('textarea.talk-in', LONG);
   await p.keyboard.press('Enter'); await p.waitForTimeout(400);
-  await p.click('.talk-chips .chip >> text=Keep as one task'); await p.waitForTimeout(300);
-  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  const one = p.locator('.talk-chips .chip', { hasText: 'Keep as one task' }); // since Dec 14 a long line goes straight to the dump
+  if (await one.count()) await one.first().click(); else await p.evaluate(() => localStorage.removeItem('nest-dump-draft'));
+  await p.waitForTimeout(300); await p.reload(); await p.waitForTimeout(900);
 }
 const LONG = 'I\u2019m going to need to pick up the leaves from Sam\u2019s house this upcoming Tuesday. I\u2019m going to need a tarp and ratchet straps and then take it to the dump after give around one hour of loading and dump trip.';
 
@@ -186,7 +195,7 @@ const go = async (p, tab) => { await p.goto(URL); await p.waitForTimeout(650); i
 const headMore = async (p, item) => { await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250); await p.click(`.menu >> text=${item}`); await p.waitForTimeout(300); };
 const headView = async (p, v) => { await go(p, 'Head'); if (['Inbox','Today','Ahead','Projects'].includes(v)) await p.click(`.hn >> text=${v}`); else await headMore(p, v); await p.waitForTimeout(300); };
 /* Head's flows: Process from the Inbox, Plan from Today, the rest from Today's ⋯ menu. */
-const MENU = { Dump: 'Brain dump', Now: 'What can I do now?', Ramble: 'Ramble about a project', Review: 'Weekly review', Shutdown: 'Shutdown' };
+const MENU = { Dump: 'Brain dump', Now: 'What can I do now?', Ramble: 'Ramble about a project', Review: 'Weekly review', Shutdown: 'Close the day' };
 const openFlow = async (p, r) => {
   if (r === 'Process') { await headView(p, 'Inbox'); await p.click('.top-actions >> text=Process'); return; }
   await headView(p, 'Today');
@@ -208,7 +217,7 @@ const STEPS = [
   ['talk-typing', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Smith tomorrow 3pm @Phone ~15m'); await p.waitForTimeout(400); }],
   ['talk-thread', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); for (const t of ["what's next?", 'push study to 8:30', 'Can you find time to call my dad this week?']) { await p.fill('textarea.talk-in', t); await p.keyboard.press('Enter'); await p.waitForTimeout(500); } }],
   ['talk-many', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); }],
-  ['dump-real', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await p.click('.talk-chips .chip >> text=Sort them'); await p.waitForTimeout(300); await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(200); }],
+  ['dump-real', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); const c = p.locator('.talk-chips .chip', { hasText: 'Sort them' }); if (await c.count()) { await c.first().click(); await p.waitForTimeout(300); } const s = p.locator('.flow-foot .btn', { hasText: /^\s*Sort/ }); if (await s.count()) await s.first().click(); await p.waitForTimeout(400); }],
   ['today-night', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr', { hasText: 'Night shift' }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(150); }],
   ['dump-write', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); }],
   ['dump-sorted', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); }],
@@ -239,6 +248,11 @@ const STEPS = [
   ['side', async (p) => { await go(p); await p.click('[aria-label="Open menu"]'); await p.waitForTimeout(450); }], // the side panel (Dec 12)
   ...['week', 'morning', 'prayers'].map((f) => [f, async (p) => { await p.goto(URL + '?open=' + f); await p.waitForTimeout(900); }]),
   ...['week', 'morning'].map((f) => [f + '-steps', async (p) => { await p.goto(URL + '?open=' + f); await p.waitForTimeout(900); for (let i = 0; i < 6; i++) { const b = p.locator('.flow-foot .btn').last(); if (!(await b.count()) || !(await b.isEnabled())) break; await b.click(); await p.waitForTimeout(300); if (!(await p.locator('.flow').count())) break; } }]),
+  // Dec 29: Coming up, the debt plan, job money.
+  ['ahead', async (p) => { await p.goto(URL + '?open=ahead'); await p.waitForTimeout(900); }],
+  ['bills', async (p) => { await p.goto(URL + '?open=bills'); await p.waitForTimeout(900); }],
+  ...[['debt', null], ['debt-bottom', 'end'], ['debt-pay', 'text=I paid some'], ['debt-add', 'text=Add one'], ['debt-edit', '.db-row']].map(([n, c]) => [n, async (p) => { await p.goto(URL + '?open=bills'); await p.waitForTimeout(900); await p.click('.db-link button'); await p.waitForTimeout(500); if (c === 'end') await p.locator('.sheet.debt').evaluate((e) => { e.scrollTop = 99999; }); else if (c) { await p.locator(`.sheet.debt >> ${c}`).first().click(); await p.waitForTimeout(400); } }]),
+  ...[['jobs', null], ['jobs-bottom', 'end'], ['pot', '.db-row >> nth=2'], ['split-set', 'text=How job money splits'], ['job-quote', '.rm-list:below(:text("Waiting on a yes")) >> .rm-row >> nth=0'], ['job-open', '.rm-list:below(:text("Going")) >> .rm-row >> nth=0'], ['job-owed', '.rm-list:below(:text("Not paid yet")) >> .rm-row >> nth=0'], ['job-split', '.rm-list:below(:text("Money to move")) >> .rm-row >> nth=0']].map(([n, c]) => [n, async (p) => { await go(p); await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Jobs'); await p.waitForTimeout(500); if (c === 'end') await p.locator('.sheet.jobs').evaluate((e) => { e.scrollTop = 99999; }); else if (c) { await p.locator(`.sheet.jobs >> ${c}`).first().click(); await p.waitForTimeout(500); } }]),
   ['focus', async (p) => { await headView(p, 'Today'); await p.locator('.task').first().click(); await p.click('[aria-label="Focus"]'); }],
   ['body-workout', async (p) => { await go(p, 'Body'); await p.waitForTimeout(2500); }],
   ['body-workout-bottom', async (p) => { await go(p, 'Body'); await p.waitForTimeout(2500); await p.frameLocator('iframe.bodyframe').locator('body').evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(300); }],
@@ -271,7 +285,7 @@ async function monkey(p, n, log) {
   for (const [w, h] of SIZES) for (const theme of THEMES) {
     const tag = `${w}-${theme}`;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles', hasTouch: true, acceptDownloads: true });
-    await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
+    await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true, extras: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
     await ctx.addInitScript((t) => { try { localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, theme);
     // The Morning's weather (Dec 12): snow on the way, so the heads-up shows too.
     await ctx.route('https://api.open-meteo.com/**', (r) => { const d = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); const ds = [d, ...Array.from({ length: 14 }, (_, i) => '2026-10-' + String(15 + i).padStart(2, '0'))]; /* the page's clock is Oct 21, Node's isn't */ const all = (v) => ds.map(() => v); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ daily: { time: ds, weather_code: all(73), temperature_2m_max: all(31), temperature_2m_min: all(22), precipitation_probability_max: all(80), snowfall_sum: all(1.5), sunrise: ds.map((x) => x + 'T07:32'), sunset: ds.map((x) => x + 'T15:57') }, hourly: { time: [], temperature_2m: [], weather_code: [], precipitation_probability: [], snowfall: [] } }) }); });

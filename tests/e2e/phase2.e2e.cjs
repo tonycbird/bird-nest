@@ -8,17 +8,19 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport:{width:390,height:844}, serviceWorkers:'block', timezoneId:'America/Los_Angeles' });
+  await ctx.addInitScript(() => { try { const f = JSON.parse(localStorage.getItem('nest:focus') || '{}'); localStorage.setItem('nest:focus', JSON.stringify({ ...f, extras: true })); } catch (e) {} }); // Body, Plan tomorrow etc. wait under Extras (Dec 13)
   const p = await ctx.newPage();
   await p.clock.setFixedTime(new Date('2026-10-15T15:00:00Z'));
   const errs=[]; p.on('pageerror', e=>errs.push('PAGE '+e.message));
   await p.goto((process.env.URL || 'http://localhost:4180/')); await p.waitForTimeout(700);
+  await p.waitForTimeout(2300); // let it finish laying out the usual day (Body's workout lands last), then clear it all
   // These checks start from an empty River: keep the workout from landing on it by itself (that's tested in phase3).
-  await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null, week: false }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); const all = await new Promise((res) => { const q = db.transaction('blocks').objectStore('blocks').getAll(); q.onsuccess = () => res(q.result); }); await new Promise((res) => { const tx = db.transaction('blocks', 'readwrite'); for (const x of all) if (x.source_type === 'week') tx.objectStore('blocks').delete(x.id); tx.oncomplete = res; }); });
+  await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction(['settings', 'blocks', 'steps'], 'readwrite'); tx.objectStore('blocks').clear(); tx.objectStore('steps').clear(); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null, week: false }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); const all = await new Promise((res) => { const q = db.transaction('blocks').objectStore('blocks').getAll(); q.onsuccess = () => res(q.result); }); await new Promise((res) => { const tx = db.transaction('blocks', 'readwrite'); for (const x of all) if (x.source_type === 'week') tx.objectStore('blocks').delete(x.id); tx.oncomplete = res; }); });
   await p.reload(); await p.waitForTimeout(700);
   // Talk (the ＋) from Today: a task said first thing lands today and the sheet steps aside
   await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Smith ~15m'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   assert(await p.locator('.now-fits >> text=Call Smith').count() === 1, 'quick add from Today shows up in the Now card (free time)');
-  await p.click('.now-fits >> text=Call Smith'); await p.click('[aria-label="More actions"]'); await p.click(".menu >> text=Put on today's River"); await p.waitForTimeout(500); await p.mouse.click(195, 30); await p.waitForTimeout(300);
+  await p.click('.now-fits >> text=Call Smith'); await p.click('[aria-label="More actions"]'); await p.click(".menu >> text=Give it a time today"); await p.waitForTimeout(500); await p.mouse.click(195, 30); await p.waitForTimeout(300);
   assert(await p.locator('.now h2 >> text=Call Smith').count() === 1, "the task goes on the River and is what's now");
   // finish the block → task done
   for (let i=0;i<3;i++){ const c = p.locator('.now-steps .now-row:not(.ok)'); if (await c.count()) { await c.first().click(); await p.waitForTimeout(250); } }
@@ -43,15 +45,14 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   // Day planner tomorrow → put on tomorrow's River
   await p.click('.hn >> text=Today'); await p.click('[aria-label=More]'); await p.click('.menu >> text=Plan tomorrow'); await p.waitForTimeout(300);
   await p.fill('.day-planner input', 'Pick up trailer'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
-  await p.click("text=Put on tomorrow's River"); await p.waitForTimeout(500);
+  await p.click("text=Put on tomorrow's day"); await p.waitForTimeout(500);
   await p.click('.flow-foot >> text=Done');
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.click('.whole-t'); await p.click('.whole-day >> text=Tomorrow'); await p.waitForTimeout(400);
   assert(await p.locator('.tr >> text=Pick up trailer').count() === 1, "tomorrow's River got the block");
   // Shutdown in the evening → quiet screen on Head
   await p.clock.setFixedTime(new Date('2026-10-16T02:30:00Z')); // 7:30 PM PT Oct 15
-  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('.hn >> text=Today'); await p.click('.top-actions [aria-label=More]'); await p.waitForTimeout(250); await p.click('.sheet >> text=Shutdown'); await p.waitForTimeout(300);
-  for (let i=0;i<3;i++){ const nx = await p.$('.flow-foot .btn'); if (nx) { await nx.click(); await p.waitForTimeout(300);} }
-  await p.click('text=Shut down'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('.hn >> text=Today'); await p.click('.top-actions [aria-label=More]'); await p.waitForTimeout(250); await p.click('.sheet >> text=Close the day'); await p.waitForTimeout(300);
+  for (let i=0;i<5;i++){ const nx = await p.$('.flow-foot .btn.primary'); if (nx) { await nx.click(); await p.waitForTimeout(350);} } // Close the day (Dec 13): Begin, Next, Next, Skip, Done
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(400);
   assert(await p.locator('text=Off for the night').count() === 1, 'after shutdown, Head shows the quiet screen');
   await p.click('text=Open Head anyway'); await p.waitForTimeout(300);

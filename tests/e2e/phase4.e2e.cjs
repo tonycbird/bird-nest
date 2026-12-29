@@ -133,12 +133,12 @@ async function fakeSupabase(route) {
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   Object.assign(asked, { reply: 'Sunday after 5 is open. I can add a call to Dad for tomorrow.', act: [{ type: 'task', title: 'Call Dad', when: '2026-10-18' }, { type: 'wipe_everything' }], replied_at: '2026-10-17T12:10:00Z' });
   await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1800);
-  assert(await p.locator('[aria-label="Talk to Perch, Claude answered"]').count() === 1, 'the ＋ shows Claude answered');
+  assert(await p.locator('[aria-label="Talk to Perch, new message"]').count() === 1, 'the ＋ shows Claude answered');
   assert(!!asked.seen_at, 'the answer is marked seen');
-  await p.click('[aria-label="Talk to Perch, Claude answered"]'); await p.waitForTimeout(600);
+  await p.click('[aria-label="Talk to Perch, new message"]'); await p.waitForTimeout(600);
   assert(await p.locator('.tb.nest', { hasText: 'Sunday after 5 is open' }).locator('.tb-from >> text=Claude').count() === 1, "Claude's answer, labeled");
   assert(await p.locator('.tb-wait').count() === 0, 'no longer waiting');
-  assert(await p.locator('[aria-label="Talk to Perch, Claude answered"]').count() === 0, 'read: the dot is gone');
+  assert(await p.locator('[aria-label="Talk to Perch, new message"]').count() === 0, 'read: the dot is gone');
   await shot(p, '43-talk-claude');
   await p.click('.talk-chips .chip >> text=Do it'); await p.waitForTimeout(800);
   assert(/^Added: Call Dad · /.test(await lastNest()), 'Do it adds the task: ' + await lastNest());

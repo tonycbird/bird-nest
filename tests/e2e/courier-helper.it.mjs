@@ -120,6 +120,35 @@ try {
   await cron("*/5 * * * *"); await sleep(600);
   ok(takes === t1 + 1, "no phones linked → Supabase isn't asked");
 
+  // Live calendar (0010): signed in only, a Google private address only, never handed back.
+  const cal = async (op, body = {}, token) => {
+    const r = await fetch(`${BASE}/api/cal/${op}`, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) });
+    return { status: r.status, body: await r.json().catch(() => null) };
+  };
+  ok((await cal("status")).status === 401, "calendar: sign in first");
+  ok((await cal("link", { url: "https://evil.example/calendar/ical/a%40b.c/private-0a1b/basic.ics" }, ME)).body?.why === "NOT_PRIVATE_ADDRESS", "calendar: only a Google private address");
+  const priv = "https://calendar.google.com/calendar/ical/anthony%40theheart.online/private-0a1b2c3d/basic.ics";
+  const lk = await cal("link", { url: priv }, ME);
+  ok(lk.body?.linked === true && lk.body?.calendar === "anthony@theheart.online", "calendar: linked to his calendar (" + (lk.body?.err || "read ok") + ")");
+  const cst = await cal("status", {}, ME);
+  ok(cst.body?.linked === true && !JSON.stringify(cst.body).includes("private-0a1b2c3d"), "calendar: status never hands the address back");
+  await cal("unlink", {}, ME);
+  ok((await cal("status", {}, ME)).body?.linked === false, "calendar: unlinked");
+
+  // One-press dump (N3): a key from the signed-in phone, a dump from the Shortcut, taken once by the phone.
+  const dp = async (path, init) => { const r = await fetch(`${BASE}/api/dump${path}`, { method: "POST", ...init }); return { status: r.status, text: await r.text() }; };
+  ok((await dp("", { headers: { "x-perch-key": "pk_nope" }, body: "text=hi" })).status === 401, "dump: an unknown key is refused");
+  ok((await dp("/key", {})).status === 401, "dump: a key needs sign-in");
+  const dk = JSON.parse((await dp("/key", { headers: { authorization: "Bearer " + ME } })).text).key;
+  ok(/^pk_/.test(dk), "dump: a key for the Shortcut");
+  const said = await dp("", { headers: { "x-perch-key": dk, "content-type": "application/x-www-form-urlencoded" }, body: "text=" + encodeURIComponent("call Chris about the leak and empty the baptismal") });
+  ok(said.status === 200 && /^Got /.test(said.text), "dump: the Shortcut gets a short answer (" + said.text + ")");
+  const tk = JSON.parse((await dp("/take", { headers: { authorization: "Bearer " + ME } })).text);
+  ok(tk.dumps?.length === 1 && tk.dumps[0].text === "call Chris about the leak and empty the baptismal", "dump: the phone takes what he said");
+  ok(JSON.parse((await dp("/take", { headers: { authorization: "Bearer " + ME } })).text).dumps.length === 0, "dump: taken once");
+  const dk2 = JSON.parse((await dp("/key", { headers: { authorization: "Bearer " + ME } })).text).key;
+  ok((await dp("", { headers: { "x-perch-key": dk }, body: "old key" })).status === 401 && dk2 !== dk, "dump: a new key stops the old one");
+
   // Link again, then turn buzzing off: that unlinks too.
   await post("link", {}, { token: ME });
   await post("off");

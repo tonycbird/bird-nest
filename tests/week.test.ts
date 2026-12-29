@@ -38,7 +38,7 @@ describe("his usual week", () => {
 
   it("lands on the River once; the gym drive waits for Body; what he takes off stays off", async () => {
     expect(await fillWeek(WED, undefined)).toBe(8); // Body not ready yet: everything but the gym drive
-    expect(await titles(WED)).toEqual(["04:30 Morning", "07:40 Drive to work", "08:00 Work", "16:30 Drive home", "17:00 Home · Abby + baby", "19:00 Shutdown", "19:30 Study", "20:30 Wind down"]);
+    expect(await titles(WED)).toEqual(["04:30 Morning", "07:40 Drive to work", "08:00 Work", "16:30 Drive home", "17:00 Home · Abby + baby", "19:00 Close the day", "19:30 Study", "20:30 Wind down"]);
     expect(await fillWeek(WED, "06:15")).toBe(1); // ends when Body's workout starts
     expect((await titles(WED))[1]).toBe("05:55 Drive to the gym");
     expect(await fillWeek(WED, "06:00")).toBe(0);
@@ -177,7 +177,7 @@ describe("lighter days (Dec 10: only what's real)", () => {
     await fillWeek(WED, "06:00");
     const day = await loadDay(WED);
     const steps = (t: string) => day.find((b) => b.title === t)?.steps.length;
-    expect([steps("Morning"), steps("Study"), steps("Wind down"), steps("Shutdown")]).toEqual([0, 0, 0, 0]);
+    expect([steps("Morning"), steps("Study"), steps("Wind down"), steps("Close the day")]).toEqual([0, 0, 0, 0]);
     expect(day.map((b) => b.title)).toContain("Drive to work");
   });
 });

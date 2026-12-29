@@ -37,6 +37,11 @@ function parseOne(s: string): Said | null { return saidTime(s.trim())?.t ?? null
 export function planOf(raw: string, today: string): Plan | null {
   const said = raw.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
   if (!said || /\?$/.test(said)) return null;
+  // A plan is one short line. A long one is a list or a story (Dec 14: "…breakfast sausages… tomorrow" was taken for a plan).
+  if (said.split(/\s+/).length > 20 || (said.match(/[.;!]\s+\S/g) || []).length >= 2) return null;
+  // "Lunch is at noon tomorrow", "the meeting will be at 3 Friday": the plan is "Lunch", not "Lunch is" (Dec 26).
+  const joined = said.replace(/^(.{2,60}?)(?:\s+(?:is|are|will be|starts|begins)|'s)\s+(?=(?:at|on|in|this|next|tomorrow|today|tonight|noon|\d|(?:sun|mon|tue|wed|thu|fri|sat)))/i, "$1 ");
+  if (joined !== said) return planOf(joined, today);
   const explicit = EXPLICIT.test(said);
   if (!explicit && TODO.test(said)) return null;
   const d = dayRef(said.toLowerCase(), today);
@@ -72,8 +77,9 @@ export function planOf(raw: string, today: string): Plan | null {
   const w = WITH.exec(title);
   const who = w && !/^the/i.test(w[1] ?? "") ? capName(w[2].replace(/'s$/, "")) : null;
   if (!explicit && !APPT.test(title) && !w) return null;
-  if (w) title = title.slice(0, w.index) + title.slice(w.index).replace(w[2], capName(w[2]));
+  if (w && !/^(?:guys|team|family|kids|boys|girls|youth|elders|staff|neighbors|crew|group|ladies|men|women|board|band|couple|parents|pastors?|leaders?)$/i.test(w[2])) title = title.slice(0, w.index) + title.slice(w.index).replace(w[2], capName(w[2]));
   title = title.replace(/\b(abby|abigail|marty|mom|dad)\b/gi, (m) => capName(m.toLowerCase()));
+  title = title.replace(/^(?:the|my|our)\s+(?=\S)/i, "");
   title = title.charAt(0).toUpperCase() + title.slice(1);
   return { title, day: d.day, start: start == null ? null : hhmm(start), end: end == null ? null : hhmm(end), place, who: who && !/^(the|a|an|my|our|some)$/i.test(who) ? who : null };
 }

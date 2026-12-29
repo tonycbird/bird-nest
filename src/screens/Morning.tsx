@@ -1,6 +1,6 @@
 /* The Morning (Dec 12): his own 4:30 routine, one calm step at a time. "Water + coffee, Bible + prayer, look over
    today", and the brain dump he likes to do each morning. About five minutes past his devotional and prayer.
-   1. Good morning: the day, sunrise, the weather and what it means for the walks.
+   1. Good morning: the day, a sunrise wearing today's weather (Sky.tsx), and what the weather means for the walks.
    2. Your devotional: a reminder to open his 365-day book first (Perch shows no Scripture of its own; his words).
    3. Pray: his ever-going list (all of it, with notes; see Prayers.tsx), answered ones remembered.
    4. Your day: what's on it, and what needs him.
@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type CalEvent } from "../lib/db";
-import { minutes, nowHHMM, shortTime, today as todayKey } from "../lib/time";
+import { addDays, minutes, nowHHMM, shortTime, today as todayKey } from "../lib/time";
 import { loadDay, toggleStep, type RiverBlock } from "../lib/river";
 import { endOf, startMin } from "../lib/coach";
 import { dayPrefs, pickedCalendars, calendarNames } from "../lib/autofill";
@@ -17,17 +17,23 @@ import { toAnswer } from "../lib/answers";
 import { toConfirm } from "../lib/adds";
 import { dueBills } from "../lib/budget";
 import { focusNow } from "../lib/focus";
-import { answeredList, dayOfYear, devoRead, headsUp, hello, markMorningDone, openPrayers, setDevoRead, setOne, usePrayers, weather, wxLook, cachedWx, type Wx } from "../lib/morning";
+import { useMoneyNow } from "../lib/money-day";
+import { PaydayCard, ShortRow } from "./MoneyDay";
+import { answeredList, dayOfYear, devoRead, headsUp, hello, lastMorning, markMorningDone, openPrayers, setDevoRead, setOne, skyOf, usePrayers, weather, wxLook, cachedWx, type Wx } from "../lib/morning";
 import { AnsweredRows, PrayerAdd, PrayerRows } from "./Prayers";
 import { FlowShell } from "../head/ui/flows";
 import { DumpInline } from "../head/ui/dump";
-import { closeOverlay, useHeadData } from "../head/useHead";
+import { openOverlay, closeOverlay, useHeadData } from "../head/useHead";
 import * as H from "../head/store";
+import { canSpeak, prime } from "../lib/speak";
 import { toast } from "../lib/toast";
 import { I, Icon } from "../ui/Icon";
+import { Sky } from "../ui/Sky";
 import { blockLook } from "../ui/colors";
 import { openAnswers } from "./Answers";
 import { WEEKDAY, dowOf } from "../lib/week";
+import { comingUp, nameOf, useDates, whenIn } from "../lib/dates";
+import { HeadsRows } from "./Ahead";
 
 const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const k = (c: string) => ({ ["--k" as string]: c }) as CSSProperties;
@@ -59,6 +65,9 @@ export function MorningFlow() {
   return <OneThing day={day} onBack={() => go(4)} />;
 }
 
+/** Yesterday's Morning didn't happen, but he's done them before. No count, no score: the day just starts here (Dec 29). */
+const missed = (day: string) => { const last = lastMorning(); return !!last && last < addDays(day, -1); };
+
 /* ---------- 1. Good morning ---------- */
 function Cover({ day, wx }: { day: string; wx: Wx | null }) {
   const h = +nowHHMM().slice(0, 2);
@@ -72,7 +81,7 @@ function Cover({ day, wx }: { day: string; wx: Wx | null }) {
   }
   return (
     <div className="mo-cover">
-      <div className="mo-sky" aria-hidden="true"><span className="mo-sun" /></div>
+      <Sky look={skyOf(wx)} />
       <p className="mo-date">{WEEKDAY[dowOf(day)]}, {MON[+day.slice(5, 7) - 1]} {+day.slice(8)}</p>
       <h2 className="mo-hello">{hello(h)},<br />Anthony.</h2>
       {wx && look && (
@@ -92,7 +101,8 @@ function Cover({ day, wx }: { day: string; wx: Wx | null }) {
             : <button className="btn sm" onClick={() => void addTask(u.task!)}><I n="plus" /> {u.task}</button>)}
         </div>
       ))}
-      <p className="mo-lede">Your devotional, prayer, your day, and the one thing that matters most.</p>
+      {canSpeak() && <button className="btn mo-listen" onClick={() => { prime(); openOverlay("brief", { auto: true }); }}><I n="play" tone={false} /> Read me my day</button>}
+      <p className="mo-lede">{missed(day) ? "It's here when you're ready. Nothing to catch up on." : "Your devotional, prayer, your day, and the one thing that matters most."}</p>
     </div>
   );
 }
@@ -149,10 +159,13 @@ function YourDay({ day }: { day: string }) {
   const confirms = toConfirm(events ?? [], day, now).filter((c) => c.day === day);
   const tasks = useMemo(() => [...data.tasks.values()].filter((t) => t.status === "open" && !t.grocery && !!t.when && t.when <= day), [data, day]);
   const needs = invites.length + confirms.length + bills.length;
+  const cash = useMoneyNow(day);
+  const special = comingUp(useDates(), day); // birthdays and the like, today or within the week
   return (
     <>
       <h2>Your day</h2>
-      <p className="lede">{rows.length ? `${rows.length} ${rows.length === 1 ? "thing" : "things"} on the River${tasks.length ? ` · ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} for today` : ""}` : "A clear day."}</p>
+      <p className="lede">{rows.length ? `${rows.length} ${rows.length === 1 ? "thing" : "things"} planned${tasks.length ? ` · ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} for today` : ""}` : "A clear day."}</p>
+      <PaydayCard day={day} m={cash} />
       {rows.length > 0 && (
         <div className="mo-day">
           {rows.slice(0, 8).map((b) => {
@@ -168,9 +181,12 @@ function YourDay({ day }: { day: string }) {
           {rows.length > 8 && <div className="quiet mo-note">and {rows.length - 8} more</div>}
         </div>
       )}
-      {needs > 0 && (
+      {special.map((x) => <div key={x.d.id} className="mo-need mo-date-up"><Icon n="gift" size={16} /> <span className="grow">{nameOf(x.d)} is {whenIn(x)}</span></div>)}
+      <HeadsRows today={day} />
+      {(needs > 0 || !!cash?.low?.low || (!!cash?.pp && cash.pp.start !== day && cash.pp.live < -0.5)) && (
         <div className="mo-needs">
           <div className="lbl">Needs you</div>
+          <ShortRow day={day} m={cash} />
           {invites.length > 0 && <button className="mo-need" onClick={() => openAnswers()}><Icon n="calendar" size={16} /> <span className="grow">{invites.length} {invites.length === 1 ? "invite" : "invites"} to answer</span><Icon n="chevR" size={15} tone={false} /></button>}
           {confirms.map((c) => <div key={c.key} className="mo-need"><Icon n="talk" size={16} /> <span className="grow">Confirm with {c.who ?? "them"}{c.start ? ` · ${shortTime(c.start)}` : ""}</span></div>)}
           {bills.map((b) => <div key={b.name} className="mo-need"><Icon n="bill" size={16} /> <span className="grow">{b.name} ${Math.round(b.amount)} {b.late ? "is late" : "is due today"}</span></div>)}

@@ -263,7 +263,7 @@ export function GroceryList({ area, data }: { area: Area } & Pick<ViewProps, "da
       <div className="row" style={{ justifyContent: "space-between", margin: "10px 0" }}>
         <Seg label="Group by" value={by} onChange={setBy} options={[{ id: "aisle", name: "Aisle" }, { id: "store", name: "Store" }]} />
         <div className="row" style={{ gap: 6 }}>
-          {open.length > 0 && <button className="btn sm" onClick={async () => { const u = await putGroceriesOnRiver(area.id); if (u) toast("🌊 Shopping block on the River", u); }}><I n="river" /> River</button>}
+          {open.length > 0 && <button className="btn sm" onClick={async () => { const u = await putGroceriesOnRiver(area.id); if (u) toast("🌊 Shopping is on your day", u); }}><I n="river" /> Add to my day</button>}
           {checked.length > 0 && <button className="btn sm" onClick={async () => {
             const ids = checked.map((t) => t.id);
             for (const tid of ids) { const t = data.tasks.get(tid)!; await H.updateTask(tid, { grocery: { ...t.grocery!, cleared: true } as never }); }

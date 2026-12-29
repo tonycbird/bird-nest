@@ -4,21 +4,28 @@
 :root{
   --sans:"Inter Variable", -apple-system, "Segoe UI", system-ui, sans-serif;
   --display:"Space Grotesk Variable", "Inter Variable", -apple-system, system-ui, sans-serif;
-  --r:16px;
+  /* One scale (Dec 28, "make this flowey… airy"). Eight text sizes, four corners, one side margin, one easing. */
+  --t1:11px; --t2:13px; --t3:15px; --t4:17px; --t5:22px; --t6:28px; --t7:34px; --t8:44px; --t9:60px;
+  --r-s:14px; --r:20px; --r-l:32px; --full:999px;
+  --gut:20px;
+  --ease:cubic-bezier(.22,.8,.24,1);       /* things arrive and settle */
+  --ease-out:cubic-bezier(.4,0,.6,1);      /* things leave */
 
-  /* Crisp (day) */
-  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F4F5F7; --tint:#F0F1F4; --line:rgba(11,12,15,.09); --rail:#D9DCE2;
-  --ink:#0B0C0F; --ink-2:#4E535E; --ink-3:#6C717D; --ink-4:#AEB2BB;
+  /* Day (Dec 28: the hard black became the midnight blue of the night look, the page a breath off white) */
+  --bg:#F7F9FD; --surface:#FFFFFF; --surface-2:#EDF1F9; --tint:#E8EDF7; --line:rgba(22,29,46,.07); --rail:#CBD3E4;
+  --ink:#161D2E; --ink-2:#48506A; --ink-3:#626B84; --ink-4:#A3ABBF;
   --accent:#2F5BFF; --on-accent:#FFFFFF; --accent-ink:#2F5BFF;
   --c-body:#00A896; --c-stretch:#4C8DF6; --c-warm:#F2795F; --c-head:#8366F2; --c-money:#CA8F00;
   --c-people:#3FB572; --c-home:#EC5F93; --c-rest:#5B67E8; --c-cal:#A3A9B6;
-  --glyph:#FFFFFF;
+  --glyph:#FFFFFF; --pri:#2F5BFF; --on-pri:#FFFFFF;
   --good:var(--accent); --warn:#E0683D; --warn-ink:#C05128;
   --body:var(--c-body); --head:var(--c-head); --money:var(--c-money);
-  --shadow:0 0 0 1.5px #ECEEF2;
-  --shadow-lift:0 0 0 1.5px #E4E6EB, 0 14px 30px rgba(11,12,15,.08);
-  --scrim:rgba(11,12,15,.38);
-  --strip:#0B0C0F; --on-strip:#FFFFFF; --on-strip-2:#B9BDC7;
+  --shadow:0 1px 2px rgba(22,29,46,.04), 0 6px 22px rgba(22,29,46,.045);
+  --shadow-lift:0 2px 6px rgba(22,29,46,.05), 0 16px 40px rgba(22,29,46,.10);
+  --scrim:rgba(22,29,46,.32);
+  --strip:#EAF0FF; --on-strip:var(--ink); --on-strip-2:var(--ink-2); /* a quiet wash, never a slab */
+  --amber:#FFF4DC; --amber-line:#E0A100;
+  --b-bill:#232B3E; --b-bill-2:#4A556F; --b-leg:#333C52; --b-vent:#D5E6F4; /* the bird: his bill, his feet, his shaded side */
   color-scheme:light;
 }
 
@@ -27,27 +34,31 @@
    a light desaturated blue (blue is the hue red-green color blindness changes least), amber for "look at this"
    instead of red (blue and amber are the pair he tells apart best; red also reads as failure). */
 :root[data-theme="dark"]{
-  --bg:#161D2E; --surface:#1F2840; --surface-2:#28324B; --tint:#2C3650; --line:rgba(255,255,255,.08); --rail:#46516E;
+  --bg:#161D2E; --surface:#1F2840; --surface-2:#28324B; --tint:#2C3650; --line:rgba(255,255,255,.07); --rail:#46516E;
   --ink:#EAEEF6; --ink-2:#B3BBCE; --ink-3:#8F98AE; --ink-4:#616B84;
   --accent:#7C9BFF; --on-accent:#161D2E; --accent-ink:#8FAAFF;
   --c-body:#6FD6C1; --c-stretch:#7FB2F5; --c-warm:#F5A38C; --c-head:#A99BF5; --c-money:#F3CB6B;
   --c-people:#86CF8E; --c-home:#F290B2; --c-rest:#8C95F7; --c-cal:#8A92A6;
-  --glyph:#161D2E;
+  --glyph:#161D2E; --pri:#7C9BFF; --on-pri:#121A2C;
   --warn:#F4B860; --warn-ink:#F4B860;
-  --shadow:0 0 0 1px rgba(255,255,255,.08);
-  --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(6,9,18,.45);
+  --shadow:none;
+  --shadow-lift:0 16px 40px rgba(6,9,18,.42);
   --scrim:rgba(6,9,18,.6);
-  --strip:#EAEEF6; --on-strip:#161D2E; --on-strip-2:#4E5670;
+  --strip:#22304F; --on-strip:var(--ink); --on-strip-2:var(--ink-2);
+  --amber:#33322F; --amber-line:#F4B860;
+  --b-bill:#4C5975; --b-bill-2:#8593AF; --b-leg:#7683A0; --b-vent:#F6FAFD;
   color-scheme:dark;
 }
 /* Before the script runs (or if it can't), follow the phone. */
 @media (prefers-color-scheme: dark){ :root:not([data-theme]){
-  --bg:#161D2E; --surface:#1F2840; --surface-2:#28324B; --tint:#2C3650; --line:rgba(255,255,255,.08); --rail:#46516E;
+  --bg:#161D2E; --surface:#1F2840; --surface-2:#28324B; --tint:#2C3650; --line:rgba(255,255,255,.07); --rail:#46516E;
   --ink:#EAEEF6; --ink-2:#B3BBCE; --ink-3:#8F98AE; --ink-4:#616B84;
   --accent:#7C9BFF; --on-accent:#161D2E; --accent-ink:#8FAAFF;
   --c-body:#6FD6C1; --c-stretch:#7FB2F5; --c-warm:#F5A38C; --c-head:#A99BF5; --c-money:#F3CB6B;
   --c-people:#86CF8E; --c-home:#F290B2; --c-rest:#8C95F7; --c-cal:#8A92A6;
-  --glyph:#161D2E; --warn:#F4B860; --warn-ink:#F4B860;
-  --shadow:0 0 0 1px rgba(255,255,255,.08); --shadow-lift:0 0 0 1px rgba(255,255,255,.1), 0 14px 30px rgba(6,9,18,.45); --scrim:rgba(6,9,18,.6);
-  --strip:#EAEEF6; --on-strip:#161D2E; --on-strip-2:#4E5670;
+  --glyph:#161D2E; --pri:#7C9BFF; --on-pri:#121A2C; --warn:#F4B860; --warn-ink:#F4B860;
+  --shadow:none; --shadow-lift:0 16px 40px rgba(6,9,18,.42); --scrim:rgba(6,9,18,.6);
+  --strip:#22304F; --on-strip:var(--ink); --on-strip-2:var(--ink-2);
+  --amber:#33322F; --amber-line:#F4B860;
+  --b-bill:#4C5975; --b-bill-2:#8593AF; --b-leg:#7683A0; --b-vent:#F6FAFD;
   color-scheme:dark; } }

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import * as C from "../core/clearhead.js";
 import type { Area, HeadData, Project, Task } from "../types";
 import { multi, openTask, toggleMulti } from "../useHead";
 import { I, Icon } from "../../ui/Icon";
+import { SwipeRow } from "../../ui/SwipeRow";
+import { Tap } from "../../ui/Tap";
 
 /* Clearhead used Lucide icon names. Perch shows them as emoji (no icon font to load offline). */
 const EMOJI: Record<string, string> = {
@@ -18,12 +20,13 @@ export function areaIcon(a: Area | null | undefined) { return a ? ic(a.icon) : "
 
 /** Round check; square for checklist items. Important tasks get a brass ring. */
 export function Check(props: { on: boolean; onToggle: (v: boolean) => void; important?: boolean; square?: boolean; label?: string }) {
+  const flip = () => props.onToggle(!props.on);
   return (
-    <button type="button" className={"ck" + (props.on ? " on" : "") + (props.square ? " sq" : "") + (props.important ? " imp" : "")}
+    <span className="ck-w"><button type="button" className={"ck" + (props.on ? " on" : "") + (props.square ? " sq" : "") + (props.important ? " imp" : "")}
       aria-pressed={props.on} aria-label={props.label ?? (props.on ? "Mark not done" : "Complete")}
       onClick={(e) => { e.stopPropagation(); if (!props.on) e.currentTarget.setAttribute("data-pop", ""); props.onToggle(!props.on); }}>
       {props.on ? "✓" : ""}
-    </button>
+    </button><Tap onTap={flip} /></span>
   );
 }
 
@@ -96,36 +99,6 @@ export function metaFor(t: Task, data: HeadData, opts: { showWhen?: boolean; sho
   return out;
 }
 
-/* Swipe a row left to delete it (Undo in the toast). Vertical scrolling wins if the finger moves up or down first. */
-function useSwipeDelete(onDelete: () => void, enabled: boolean) {
-  const [dx, setDx] = useState(0);
-  const [gone, setGone] = useState(false);
-  const st = useRef<{ x: number; y: number; lock: "h" | "v" | null } | null>(null);
-  const swiped = useRef(false);
-  const cur = useRef(0); // the latest offset, readable on touchend even before React re-renders
-  const CUT = -96;
-  return {
-    dx, gone, swiped,
-    handlers: !enabled ? {} : {
-      onTouchStart: (e: TouchEvent) => { st.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, lock: null }; swiped.current = false; },
-      onTouchMove: (e: TouchEvent) => {
-        const s = st.current; if (!s) return;
-        const ddx = e.touches[0].clientX - s.x, ddy = e.touches[0].clientY - s.y;
-        if (!s.lock && (Math.abs(ddx) > 8 || Math.abs(ddy) > 8)) s.lock = Math.abs(ddx) > Math.abs(ddy) ? "h" : "v";
-        if (s.lock === "h") { swiped.current = true; cur.current = Math.min(0, Math.max(-220, ddx)); setDx(cur.current); }
-      },
-      onTouchEnd: () => {
-        const s = st.current; st.current = null;
-        if (!s || s.lock !== "h") return;
-        if (cur.current <= CUT) { setGone(true); setDx(-400); window.setTimeout(onDelete, 160); }
-        else setDx(0);
-        cur.current = 0;
-        window.setTimeout(() => { swiped.current = false; }, 50);
-      },
-    },
-  };
-}
-
 export function TaskRow(props: {
   task: Task; data: HeadData; onToggle: (t: Task) => void; showWhen?: boolean; showHome?: boolean; right?: ReactNode;
 }) {
@@ -134,14 +107,14 @@ export function TaskRow(props: {
   const meta = metaFor(t, props.data, { showWhen: props.showWhen, showHome: props.showHome });
   const m = multi.use();
   const picked = m.ids.includes(t.id);
-  const sw = useSwipeDelete(() => void import("./actions").then((A) => A.remove(t.id)), !m.on);
-  const open = () => { if (sw.swiped.current) return; if (m.on) toggleMulti(t.id); else openTask(t.id); };
+  const open = () => { if (m.on) toggleMulti(t.id); else openTask(t.id); };
+  const act = (f: (A: typeof import("./actions")) => unknown) => void import("./actions").then(f);
+  // Tomorrow, unless it's already there: then it comes to today.
+  const tmrw = C.addDays(C.today(), 1) as string, toToday = !!t.when && t.when >= tmrw;
   return (
-    <div className={"swipe" + (sw.gone ? " gone" : "")}>
-      <div className="swipe-bg" aria-hidden="true" style={{ opacity: Math.min(1, -sw.dx / 60) }}><Icon n="trash" size={20} />{sw.dx <= -96 ? "Let go to delete" : "Delete"}</div>
+    <SwipeRow enabled={!m.on} laterWord={toToday ? "Today" : "Tomorrow"} onDone={done ? undefined : () => props.onToggle(t)} onLater={done ? undefined : () => act((A) => A.moveTo(t.id, toToday ? (C.today() as string) : tmrw))} onDelete={() => act((A) => A.remove(t.id))}>
       <div className={"task" + (done ? " done" : "") + (picked ? " picked" : "")} role="button" tabIndex={0}
-        style={sw.dx ? { transform: `translateX(${sw.dx}px)`, transition: sw.gone ? "transform .16s ease" : "none" } : { transition: "transform .2s ease" }}
-        onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }} {...sw.handlers}>
+        onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}>
         {m.on
           ? <Check square on={picked} onToggle={() => toggleMulti(t.id)} label={picked ? "Unselect" : "Select"} />
           : <Check on={done} important={t.important} onToggle={() => props.onToggle(t)} />}
@@ -151,7 +124,7 @@ export function TaskRow(props: {
         </div>
         {props.right}
       </div>
-    </div>
+    </SwipeRow>
   );
 }
 

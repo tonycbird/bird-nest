@@ -110,11 +110,29 @@ describe("AI first, the phone underneath", () => {
 });
 
 describe("the helper's side", () => {
-  it("the prompt: rules, two worked examples, then his dump", () => {
+  it("the prompt: rules, three worked examples (his Dec 11 and Dec 14 dumps), then his dump", () => {
     const m = sortMessages({ text: "call bob", today: FRI, weekday: "Friday", areas: ["Home"], projects: [] });
-    expect(m.map((x) => x.role)).toEqual(["system", "user", "assistant", "user", "assistant", "user"]);
-    expect(m[5].content).toContain('"""\ncall bob\n"""');
+    expect(m.map((x) => x.role)).toEqual(["system", "user", "assistant", "user", "assistant", "user", "assistant", "user"]);
+    expect(m[7].content).toContain('"""\ncall bob\n"""');
     expect(JSON.parse(m[2].content).items.length).toBe(5);
+    expect(JSON.parse(m[6].content)).toMatchObject({ when: "tomorrow", items: expect.arrayContaining([expect.objectContaining({ title: "Write 1 Corinthians 10:13" })]) });
+  });
+  it("a right answer that fixes his dictation is kept (Dec 14)", () => {
+    const DEC14 = "This is my to-do list for tomorrow first we will wake up and check the meat and get it ready to be filled. Then we will clean the smoker and begin smoking the sticks after those are smoking. We are going to make the breakfast sausages and fill those casings once the snack sticks are done. We will rotate to the sausages at some point we will need to buy letters from the store that I can write Bible verses in we will wrap Thomas's gift and Wright first Corinthians 1013.";
+    const ai = { when: "tomorrow", where: "", items: [
+      { title: "Check the meat and get it ready to be filled", when: "", where: "", kind: "task" as const },
+      { title: "Clean the smoker", when: "", where: "", kind: "task" as const },
+      { title: "Begin smoking the snack sticks", when: "", where: "", kind: "task" as const },
+      { title: "Make the breakfast sausages", when: "", where: "", kind: "task" as const },
+      { title: "Fill the sausage casings", when: "", where: "", kind: "task" as const },
+      { title: "Buy letters from the store for writing Bible verses", when: "", where: "", kind: "task" as const },
+      { title: "Wrap Thomas's gift", when: "", where: "", kind: "task" as const },
+      { title: "Write 1 Corinthians 10:13", when: "", where: "", kind: "task" as const },
+    ] };
+    const ok = checkAi(DEC14, ai, local(DEC14));
+    expect(ok?.items.map((i) => i.title)).toContain("Write 1 Corinthians 10:13");
+    expect(ok?.items.length).toBe(8);
+    expect(ok?.when).toBe("tomorrow");
   });
   it("the answer is cleaned whatever shape it comes in", () => {
     const obj = { response: { when: "today", where: "", items: [{ title: "Fix the door.", when: "", where: "", kind: "chore" }, { title: "" }] } };

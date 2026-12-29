@@ -9,6 +9,7 @@ import { addDays, keyLabel, shortTime } from "../lib/time";
 import { useToast } from "../lib/toast";
 import { Layer } from "../ui/Layer";
 import { Icon } from "../ui/Icon";
+import { useOver } from "../lib/guard";
 
 /* Open from anywhere (a buzz: /?open=answers). */
 let open = false;
@@ -63,7 +64,7 @@ function AnswersSheet({ today, invites, doubles, onClose }: { today: string; inv
     const u2 = go.rsvp === "needsAction" ? await answer(go, "accepted") : null;
     toast(`Going to ${go.title}. Claude will decline ${skip.title}.`, async () => { await u1(); await u2?.(); });
   };
-  const empty = !invites.length && !doubles.length;
+  const empty = !invites.length && !doubles.length, over = useOver(invites);
   return (
     <Layer><div className="scrim" onClick={onClose}>
       <div className="sheet has-x" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Answer your calendar">
@@ -87,6 +88,7 @@ function AnswersSheet({ today, invites, doubles, onClose }: { today: string; inv
           <section key={e.id} className="ans">
             <b className="ans-t">{e.title}</b>
             <small className="ans-w">{when(e, today)}{place(e) ? ` · ${place(e)}` : ""}</small>
+            {over.has(e.id) && <span className="over"><Icon n="heart" size={14} tone={false} /> {over.get(e.id)!.replace(/^./, (c) => c.toUpperCase())}</span>}
             <div className="ans-b" role="group" aria-label={`Answer ${e.title}`}>
               <button className="btn" onClick={() => void say(e, "accepted")}>Yes</button>
               <button className="btn" onClick={() => void say(e, "tentative")}>Maybe</button>

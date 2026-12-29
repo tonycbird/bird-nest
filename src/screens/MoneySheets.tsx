@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { removeBill, saveBill, setPlanAmount, SKIP, sortPurchase, useBudget, usePlan, type Purchase } from "../lib/budget";
+import { removeBill, saveBill, setPlanAmount, SKIP, useBudget, useOlder, usePlan, type Purchase } from "../lib/budget";
+import { amt, SortCard, titleOf } from "../ui/SortCard";
 import { fmtMoney } from "../lib/money";
-import { GROUP_NAMES, mixedFor, storeKeyFor, tidyPayee, type Bill, type Trends, type Why } from "../lib/money-core.js";
+import { GROUP_NAMES, type Bill, type Trends, type Why } from "../lib/money-core.js";
 import { addDays as addDay, today } from "../lib/time";
 import { useToast } from "../lib/toast";
 import { I, Icon } from "../ui/Icon";
@@ -12,15 +13,6 @@ import { Layer } from "../ui/Layer";
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-/** A purchase's name, cut at a word (with …) when it's long. */
-export const titleOf = (p: Pick<Purchase, "merchant" | "name">) => {
-  const t = (p.merchant || tidyPayee(p.name) || p.name || "Purchase").trim();
-  if (t.length <= 32) return t;
-  const cut = t.slice(0, 32), sp = cut.lastIndexOf(" ");
-  return (sp > 16 ? cut.slice(0, sp) : cut).replace(/[\s,.-]+$/, "") + "…";
-};
-const amt = (n: number) => (n > 0 ? "+" : "") + fmtMoney(Math.abs(n));
-
 function Frame(props: { label: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <Layer><div className="scrim" onClick={props.onClose}>
@@ -33,53 +25,17 @@ function Frame(props: { label: string; onClose: () => void; children: React.Reac
 }
 
 /** Sort purchases with one tap each. `ids` = just these (re-sorting); otherwise everything still unsorted, newest first. */
-export function SortSheet(props: { month?: string; ids?: string[]; onClose: () => void }) {
-  const b = useBudget(props.month);
-  const toast = useToast();
-  const [more, setMore] = useState(false);
-  const [remember, setRemember] = useState(true);
+export function SortSheet(props: { month?: string; ids?: string[]; older?: boolean; onClose: () => void }) {
+  const b = useBudget(props.month), all = useOlder(!!props.older); // older: the last two months, before a fresh start
   const [done, setDone] = useState<string[]>([]);
-  const queue = !b ? [] : props.ids ? b.purchases.filter((p) => props.ids!.includes(p.id) && !done.includes(p.id)) : b.purchases.filter((p) => !p.cat && !done.includes(p.id));
+  const queue = !b ? [] : props.older ? all ?? [] : props.ids ? b.purchases.filter((p) => props.ids!.includes(p.id) && !done.includes(p.id)) : b.purchases.filter((p) => !p.cat);
   const p = queue[0];
-  // A store he files more than one way (Walmart…) isn't remembered unless he says so, and his past picks come first.
-  const mix = b && p ? mixedFor(p, b.mixed) : null;
-  useEffect(() => { if (b && !p) props.onClose(); }, [b, p]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setMore(false); setRemember(!mix); }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (b && !p && (!props.older || all)) props.onClose(); }, [b, p, all]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!b || !p) return null;
-
-  const incomeGroups = new Set(["income", ...b.groups.filter((g) => g.isIncome).map((g) => g.id)]);
-  const pool = b.envelopes.filter((e) => !e.archived && (p.amount > 0 ? true : !incomeGroups.has(e.group)));
-  const use = new Map<string, number>();
-  for (const x of b.purchases) if (x.cat && x.cat !== SKIP) use.set(x.cat, (use.get(x.cat) ?? 0) + 1);
-  const past = (k: string) => (mix?.[k] ?? 0);
-  const ranked = [...pool].sort((a, c) => past(c.key) - past(a.key) || (use.get(c.key) ?? 0) - (use.get(a.key) ?? 0) || a.order - c.order);
-  const first = p.cat && p.cat !== SKIP ? pool.find((e) => e.key === p.cat) : undefined;
-  const top = [...(first ? [first] : []), ...ranked.filter((e) => e !== first)].slice(0, 6);
-  const rest = pool.filter((e) => !top.includes(e)).sort((a, c) => a.name.localeCompare(c.name));
-  const store = storeKeyFor(p);
-
-  async function pick(key: string, name: string) {
-    const undo = await sortPurchase(p, key, remember && !!store);
-    setDone((d) => [...d, p.id]);
-    toast(key === SKIP ? "✓ Not spending" : `✓ ${name}`, undo);
-  }
-
   return (
     <Frame label="Sort purchases" onClose={props.onClose}>
       <div className="date">{props.ids ? "Sort" : `To sort · ${queue.length}`}</div>
-      <div className="msort">
-        <div className="muted">{short(p.date)}{p.pending ? " · pending" : ""}</div>
-        <h2>{titleOf(p)}</h2>
-        <div className={"mbig" + (p.amount > 0 ? " in" : "")}>{amt(p.amount)}</div>
-      </div>
-      <div className="mchips">
-        {top.map((e) => <button key={e.key} className={"mchip" + (e === first ? " on" : "")} onClick={() => void pick(e.key, e.name)}>{e.name}</button>)}
-        {more && rest.map((e) => <button key={e.key} className="mchip" onClick={() => void pick(e.key, e.name)}>{e.name}</button>)}
-        {!more && rest.length > 0 && <button className="mchip ghost" onClick={() => setMore(true)}>More <I n="chevD" /></button>}
-        <button className="mchip ghost" onClick={() => void pick(SKIP, "")}>Not spending</button>
-      </div>
-      {store && <label className="kv mremember"><span>{mix ? `Always this for ${titleOf(p)}` : `Remember ${titleOf(p)}`}</span><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /></label>}
-      {mix && <p className="quiet" style={{ textAlign: "center", marginTop: 6 }}>You've sorted this store more than one way.</p>}
+      <SortCard p={p} v={b} onPicked={(id) => setDone((d) => [...d, id])} />
     </Frame>
   );
 }
@@ -338,26 +294,6 @@ export function PaychecksSheet(props: { onClose: () => void; onBill: (id?: strin
         </button>
       ))}
       <button className="btn sm madd" onClick={() => props.onBill(undefined)}><I n="plus" tone={false} /> Paycheck</button>
-    </Frame>
-  );
-}
-
-/** Settings → Bank: Bird Budgeting's rows next to the bank's, over the dates both have. */
-export function BirdCheckSheet(props: { check: { matched: number; total: number; from: string | null; to: string | null; onlyBird: { date: string; cents: number; name: string }[]; onlyBank: { date: string; amount: number; merchant: string; name: string }[] }; onClose: () => void }) {
-  const c = props.check;
-  return (
-    <Frame label="Bird Budgeting check" onClose={props.onClose}>
-      <h2>Bird Budgeting check</h2>
-      <p className="quiet">{c.from && c.to ? `${short(c.from)} – ${short(c.to)}` : ""}: {c.matched} of {c.total} matched by date and exact amount. Matched ones kept your envelope.</p>
-      {c.onlyBird.length > 0 && <>
-        <div className="lbl">Only in Bird Budgeting · {c.onlyBird.length}</div>
-        {c.onlyBird.map((e, i) => <div key={i} className="kv"><span><span className="mday">{short(e.date)}</span>{e.name || "—"}</span><span className="mnum">{amt(e.cents / 100)}</span></div>)}
-      </>}
-      {c.onlyBank.length > 0 && <>
-        <div className="lbl">Only in the bank · {c.onlyBank.length}</div>
-        {c.onlyBank.map((t, i) => <div key={i} className="kv"><span><span className="mday">{short(t.date)}</span>{titleOf(t)}</span><span className="mnum">{amt(t.amount)}</span></div>)}
-      </>}
-      {c.onlyBird.length === 0 && c.onlyBank.length === 0 && <p className="quiet" style={{ marginTop: 10 }}><I n="check" /> Every purchase lines up.</p>}
     </Frame>
   );
 }

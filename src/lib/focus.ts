@@ -7,8 +7,11 @@ import { db } from "./db";
 
 /** money: the budget screens. grocery: the list. bills: bill reminders (Dec 10: on while Money waits). lighter: Morning, Study,
     Shutdown and Wind down without step lists (Dec 10, "only what's real"). */
-export interface Focus { money: boolean; grocery: boolean; bills: boolean; lighter: boolean } // true = shown / on
-export const FOCUS_DEFAULTS: Focus = { money: false, grocery: false, bills: true, lighter: true };
+/** extras (Dec 13, ROADMAP N6 cut pass): Body, What now, Ramble, Plan my day, Weekly review, Process inbox, Anytime,
+    Someday and the extra task fields (contexts, energy, estimate, priority). Hidden, nothing deleted. */
+/** bird: the wire on Today. sounds: small chirps when something gets done. speak: Talk answers out loud (the speaker at the top of Talk). */
+export interface Focus { money: boolean; grocery: boolean; bills: boolean; lighter: boolean; extras: boolean; bird: boolean; sounds: boolean; speak: boolean } // true = shown / on
+export const FOCUS_DEFAULTS: Focus = { money: false, grocery: false, bills: true, lighter: true, extras: false, bird: true, sounds: false, speak: false };
 const LS = "nest:focus";
 
 function load(): Focus {
@@ -20,6 +23,7 @@ const subs = new Set<() => void>();
 export const focusNow = () => cur;
 export const moneyOn = () => cur.money;
 export const groceryOn = () => cur.grocery;
+export const extrasOn = () => cur.extras;
 export function setFocus(p: Partial<Focus>): void {
   cur = { ...cur, ...p };
   try { localStorage.setItem(LS, JSON.stringify(cur)); } catch { /* storage blocked */ }

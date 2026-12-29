@@ -52,7 +52,7 @@ export function BuzzCard() {
         {support === "install" && <p className="quiet">Open Perch from your Home Screen to turn this on.</p>}
         {support === "browser" && <p className="quiet">This browser can't buzz.</p>}
         {support === "ok" && !p.on && <>
-          <p className="quiet" style={{ marginBottom: 10 }}>Your day brief, meeting changes, rest timer and shutdown, even when your phone is locked.</p>
+          <p className="quiet" style={{ marginBottom: 10 }}>Your day brief, reminders, meeting changes and Close the day, even when your phone is locked.</p>
           <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => void on()}><I n="bell" /> {busy ? "Turning on…" : "Turn on buzzing"}</button>
           {why && <p className="quiet" style={{ marginTop: 8, color: "var(--warn-ink)" }}>{why}</p>}
         </>}
@@ -64,7 +64,8 @@ export function BuzzCard() {
           {p.brief === false && <label className="kv"><span><I n="morning" /> Morning{wake ? ` · ${shortTime(wake)}` : ""}</span><input type="checkbox" checked={p.morning !== false} onChange={(e) => setPushPrefs({ morning: e.target.checked })} /></label>}
           <label className="kv"><span><I n="bill" /> Bills · 2 days before and the day</span><input type="checkbox" checked={focus.bills} onChange={(e) => setFocus({ bills: e.target.checked })} /></label>
           <label className="kv"><span><I n="timer" /> Rest timer done</span><input type="checkbox" checked={p.rest} onChange={(e) => setPushPrefs({ rest: e.target.checked })} /></label>
-          <label className="kv"><span><I n="shutdown" /> Shutdown · {shortTime(head.shutdownTime)}</span><input type="checkbox" checked={p.shutdown} onChange={(e) => setPushPrefs({ shutdown: e.target.checked })} /></label>
+          <label className="kv"><span><I n="bell" /> Reminders · at a task's time</span><input type="checkbox" checked={p.tasks !== false} onChange={(e) => setPushPrefs({ tasks: e.target.checked })} /></label>
+          <label className="kv"><span><I n="shutdown" /> Close the day · {shortTime(head.shutdownTime)}</span><input type="checkbox" checked={p.shutdown} onChange={(e) => setPushPrefs({ shutdown: e.target.checked })} /></label>
           {ready === "nokey" && <p className="quiet" style={{ marginTop: 8, color: "var(--warn-ink)" }}>Almost: the push helper isn't ready yet.</p>}
           {ready === "mismatch" && <p className="quiet" style={{ marginTop: 8, color: "var(--warn-ink)" }}>Something's off with the push key. Tell Claude.</p>}
           <div className="sheet-actions" style={{ marginTop: 10 }}>

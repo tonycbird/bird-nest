@@ -9,8 +9,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 import { appNav, createStore, goTab, multi, nav, openOverlay, type AppTab } from "../head/useHead";
 import { useFocus } from "../lib/focus";
+import { useDays } from "../lib/days";
 import { morningDone, openPrayers, usePrayers } from "../lib/morning";
 import { useUnread } from "../lib/talk";
+import { useFacts } from "../lib/remember";
+import { useLists } from "../lib/lists";
+import { useDates } from "../lib/dates";
+import { owed, useJobs } from "../lib/jobs";
+import { activePlans } from "../lib/study";
 import { today as todayKey } from "../lib/time";
 import * as C from "../head/core/clearhead.js";
 import { openTalk } from "../screens/Talk";
@@ -28,7 +34,7 @@ export function MenuButton() {
 }
 
 /** Something already covers the screen (a sheet, a flow, Talk, the step player): the panel waits. */
-const covered = () => !!document.querySelector(".flow, .scrim:not(.side-scrim), .player, .sheet");
+const covered = () => !!document.querySelector(".flow:not(.leaving), .scrim:not(.side-scrim):not(.leaving), .player:not(.leaving)");
 const EDGE = 24;
 
 export function SidePanel() {
@@ -36,7 +42,7 @@ export function SidePanel() {
   const tab = appNav.use().tab;
   const focus = useFocus();
   const prayers = usePrayers();
-  const inbox = useLiveQuery(() => db.tasks.filter((t) => t.status === "open" && !t.areaId && !t.projectId && !t.list && !t.someday).count(), [], 0);
+  const inbox = useLiveQuery(() => db.tasks.filter((t) => t.status === "open" && !t.areaId && !t.projectId && !t.list && !t.someday && !(t.due && !t.when)).count(), [], 0);
   const box = useRef<HTMLElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const day = todayKey();
@@ -121,7 +127,14 @@ export function SidePanel() {
     </button>
   );
   const praying = openPrayers(prayers).length;
+  const plans = useLiveQuery(async () => { await db.tasks.where("status").equals("open").count(); return (await db.settings.where("key").startsWith("study:").count()) ? (await activePlans()).length : 0; }, [], 0);
+  const jobs = useJobs();
+  const kept = useDates().length;
+  const facts = useFacts().length, lists = useLists().length;
   const morningMeta = morningDone(day) ? "Done" : undefined;
+  const days = useDays();
+  const evening = new Date().getHours() >= 17; // after 5 PM, Close the day leads (N4)
+  const closeDay = rhythm("close", "shutdown", "Close the day", () => { goTab("today"); openOverlay("shutdown"); }, days[day]?.close ? "Done" : undefined);
 
   return (
     <>
@@ -135,13 +148,19 @@ export function SidePanel() {
         <nav className="side-nav" aria-label="Places">
           {place("today", "today", "Today")}
           {place("head", "head", "Head", inbox || undefined)}
-          {place("body", "body", "Body")}
+          {(focus.extras || tab === "body") && place("body", "body", "Body")}
           {focus.money && place("money", "coin", "Money")}
         </nav>
         <div className="side-line" />
         <nav className="side-nav" aria-label="Rhythms">
+          {evening && closeDay}
           {rhythm("morning", "today", "Morning", () => { goTab("today"); openOverlay("morning"); }, morningMeta)}
+          {!evening && closeDay}
           {rhythm("prayers", "pray", "Prayer list", () => openOverlay("prayers"), praying || undefined)}
+          {rhythm("jobs", "job", "Jobs", () => openOverlay("jobs"), owed(jobs).length || undefined)}
+          {rhythm("lists", "tick", "Checklists", () => openOverlay("lists"), lists || undefined)}
+          {plans > 0 && rhythm("study", "study", "Study plan", () => openOverlay("study"), plans)}
+          {facts + kept > 0 && rhythm("remembered", "idea", "Remembered", () => openOverlay("remembered"), facts + kept)}
           {rhythm("week", "calendar", "Plan your week", () => { goTab("today"); openOverlay("week"); })}
           {rhythm("bills", "bill", "Bills", () => { goTab("today"); void import("../screens/Bills").then((m) => m.openBills()); })}
         </nav>
@@ -162,7 +181,7 @@ export function TalkButton() {
   const unread = useUnread();
   if (selecting || overlay) return null;
   return (
-    <button className="talk-fab" aria-label={unread ? "Talk to Perch, Claude answered" : "Talk to Perch"}
+    <button className="talk-fab" aria-label={unread ? "Talk to Perch, new message" : "Talk to Perch"}
       onClick={() => openTalk(tab === "today" ? { defaults: { when: C.today() } } : tab === "head" ? { route: true } : {})}>
       <Icon n="talk" size={24} tone={false} />
       {unread > 0 && <span className="add-dot" aria-hidden="true" />}

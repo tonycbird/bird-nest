@@ -5,6 +5,7 @@ import "@fontsource-variable/space-grotesk";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/head.css";
+import "./styles/soft.css";
 import App from "./App";
 import { installRiverBridge } from "./head/river-bridge";
 import { installBody } from "./body/install";
@@ -14,6 +15,8 @@ import { installTesting } from "./lib/testing";
 import { installSheetSwipe } from "./lib/sheet-swipe";
 import { installUpdates } from "./lib/update";
 import { installKeyboard } from "./lib/keyboard";
+import { letGoOnLeave } from "./lib/leave";
+import { installFlow } from "./lib/flow";
 
 /** If a screen throws, show the error and the way out instead of an empty page. */
 class Rescue extends Component<{ children: ReactNode }, { err: string | null }> {
@@ -27,11 +30,13 @@ class Rescue extends Component<{ children: ReactNode }, { err: string | null }> 
   render() { return this.state.err ? <div className="app" /> : this.props.children; }
 }
 
+letGoOnLeave(); // before the first save
 // Register updates before anything else, so even a screen that crashes still gets the next fix.
 try { installUpdates(); } catch (e) { console.error(e); }
 
 try { installTesting(); } catch (e) { console.error(e); }
 try { installTheme(); } catch (e) { console.error(e); }
+try { installFlow(); } catch (e) { console.error(e); } // what leaves eases out (Dec 28)
 try { installSheetSwipe(); } catch (e) { console.error(e); }
 try { installKeyboard(); } catch (e) { console.error(e); } // the iPhone keyboard never covers what he is typing (Dec 12)
 try { installRiverBridge(); } catch (e) { console.error(e); }

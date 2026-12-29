@@ -152,7 +152,7 @@ export function BodyTray({ day }: { day: string }) {
         <span><I n="lift" /></span>
         <span className="grow">{plan.workout ? `${plan.workout} day` : "Rest day · stretch"}{main ? ` · ${main.steps.length} lifts` : ""}</span>
         <button className="btn sm" onClick={() => { goTab("body"); if (main?.wid) fitApi()?.openWorkout(day, main.wid); else fitApi()?.openToday(day); }}><I n="lift" /> Open</button>
-        <button className="btn sm" onClick={async () => { const u = await putPlanOnRiver(plan); setMissing(0); toast("🌊 On the River", u); }}><I n="river" /> Add</button>
+        <button className="btn sm" onClick={async () => { const u = await putPlanOnRiver(plan); setMissing(0); toast("🌊 On your day", u); }}><I n="river" /> Add</button>
       </div>
       <div className="detail tray-note">{plan.blocks.map((b) => `${b.icon} ${b.title}`).join(" · ")}</div>
     </section>

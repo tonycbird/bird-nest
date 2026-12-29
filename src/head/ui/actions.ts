@@ -142,6 +142,11 @@ export async function toggleImportant(ids: string | string[]) {
   if (list.length > 1) toast(on ? "⚑ Flagged" : "Unflagged", join(undos));
 }
 
+/** Swiped: to tomorrow, or back to today. */
+export async function moveTo(id: string, when: string) {
+  toast(when === C.today() ? "Today" : "Tomorrow", await H.updateTask(id, { when, someday: false }, { history: "swiped" }));
+}
+
 export async function remove(ids: string | string[]) {
   const list = ([] as string[]).concat(ids);
   const undos: H.Undo[] = [];

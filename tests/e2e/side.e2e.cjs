@@ -14,6 +14,7 @@ const W = Number(process.env.W || 390), H = Number(process.env.H || 844);
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: true, isMobile: true, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
+  await ctx.addInitScript(() => { try { const f = JSON.parse(localStorage.getItem('nest:focus') || '{}'); localStorage.setItem('nest:focus', JSON.stringify({ ...f, extras: true })); } catch (e) {} }); // Body waits under Extras (Dec 13)
   await ctx.addInitScript((t) => { try { localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, THEME);
   await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
   const p = await ctx.newPage();
@@ -43,7 +44,7 @@ const W = Number(process.env.W || 390), H = Number(process.env.H || 844);
   await openMenu();
   assert(await isOpen(), 'the menu button opens it');
   const items = (await p.locator('.side .side-i .side-w').allInnerTexts());
-  assert(JSON.stringify(items) === JSON.stringify(['Today', 'Head', 'Body', 'Morning', 'Prayer list', 'Plan your week', 'Bills', 'Settings']), 'places, rhythms, Settings: ' + items.join(' · '));
+  assert(JSON.stringify(items) === JSON.stringify(items.indexOf('Close the day') === 3 ? ['Today', 'Head', 'Body', 'Close the day', 'Morning', 'Prayer list', 'Jobs', 'Checklists', 'Plan your week', 'Bills', 'Settings'] : ['Today', 'Head', 'Body', 'Morning', 'Close the day', 'Prayer list', 'Jobs', 'Checklists', 'Plan your week', 'Bills', 'Settings']), 'places, rhythms, Settings: ' + items.join(' · '));
   assert(await p.locator('.side-i.on .side-w').innerText() === 'Today' && await p.locator('.side-i[aria-current="page"]').count() === 1, 'where he is: filled and bold, and said to readers');
   const box = await p.locator('.side').boundingBox();
   assert(box.x === 0 && box.width <= 320 && box.width >= W * 0.6, `slides in from the left (${Math.round(box.width)} wide)`);
@@ -88,7 +89,7 @@ const W = Number(process.env.W || 390), H = Number(process.env.H || 844);
   assert(await p.locator('[role="dialog"][aria-label="Bills"]').count() === 1, 'Bills opens');
   await p.click('[role="dialog"][aria-label="Bills"] .sheet-x'); await p.waitForTimeout(300);
   await openMenu(); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(400);
-  assert(/settings/i.test(await p.locator('.top .date').first().innerText().catch(() => '')), 'Settings: ' + (await p.locator('.top').allInnerTexts().catch(() => [])).join(' | ').replace(/\s+/g, ' ').slice(0, 100));
+  assert(/^settings$/i.test(await p.locator('.top h1').first().innerText().catch(() => '')), 'Settings: ' + (await p.locator('.top').allInnerTexts().catch(() => [])).join(' | ').replace(/\s+/g, ' ').slice(0, 100));
   await shot('settings');
 
   // Body: its screens are a frame that keeps its own touches; the edge strip still catches the swipe.

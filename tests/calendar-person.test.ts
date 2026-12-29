@@ -97,6 +97,6 @@ describe("Plan your week", () => {
     const b = shutdownBuzzes({}, "2026-12-13", Date.parse("2026-12-13T12:00:00Z"), 7, defaultWeek());
     const sun = b.find((x) => x.id === "shutdown:2026-12-13")!;
     expect(sun).toMatchObject({ title: "Plan your week", url: "/?open=week" });
-    expect(b.find((x) => x.id === "shutdown:2026-12-16")!.title).toBe("Shutdown");
+    expect(b.find((x) => x.id === "shutdown:2026-12-16")!.title).toBe("Close the day");
   });
 });

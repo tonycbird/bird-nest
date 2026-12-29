@@ -4,6 +4,7 @@
    to tomorrow, and he's told. A slotted task that runs over slides to the next open time in the same window. */
 import { db, nowISO, type Block, type Kind } from "./db";
 import { addBlock, softDelete, type RiverBlock, type Undo } from "./river";
+import { markNow, setMark } from "./marks";
 import { addDays, minutes } from "./time";
 import { taskIcon } from "../ui/colors";
 import { cut } from "./text";
@@ -197,8 +198,7 @@ export async function slideUnfinished(day: string, nowMin: number): Promise<numb
 /** The morning of a day he dumped things for ahead of time ("these are the tasks for Tuesday"): the first time Perch
     opens that day, those things get their times too. Once a day; what doesn't fit stays on today's list. */
 export async function slotToday(day: string, nowMin: number): Promise<number> {
-  const key = "nest:slotted:" + day;
-  try { if (localStorage.getItem(key)) return 0; } catch { /* storage blocked: still once per open below */ }
+  if ((await markNow("slotted")) === day) return 0;
   const blocks = (await db.blocks.where("day").equals(day).toArray()).filter((b) => !b.deleted_at);
   const windows = windowsOf(blocks, blocks.some((b) => weekKeyOf(b) === "handyman"));
   if (!windows.some((w) => w.to > nowMin)) return 0; // the day's work is over: nothing to place
@@ -207,7 +207,7 @@ export async function slotToday(day: string, nowMin: number): Promise<number> {
   const todays = (await db.tasks.where("when").equals(day).toArray())
     .filter((t) => t.status === "open" && !t.time && !t.someday && !t.grocery && !onRiver.has(t.id))
     .sort((a, b) => (a.todayOrder ?? a.order) - (b.todayOrder ?? b.order) || a.createdAt - b.createdAt);
-  try { localStorage.setItem(key, "1"); } catch { /* ok */ }
+  setMark("slotted", day);
   if (!todays.length) return 0;
   const names = (t: Task) => ({ area: (t.areaId && data.areas.get(t.areaId)?.name) || "", project: (t.projectId && data.projects.get(t.projectId)?.name) || "" });
   return (await slotTasks(todays.map((t) => t.id), day, nowMin, names, "leave")).placed.length;

@@ -5,6 +5,7 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Los_Angeles' });
+  await ctx.addInitScript(() => { try { const f = JSON.parse(localStorage.getItem('nest:focus') || '{}'); localStorage.setItem('nest:focus', JSON.stringify({ ...f, extras: true })); } catch (e) {} }); // Body, Plan tomorrow etc. wait under Extras (Dec 13)
   const p = await ctx.newPage();
   await p.goto(process.env.URL || 'http://localhost:4180/');
   await p.evaluate(async () => { await navigator.serviceWorker.ready; });

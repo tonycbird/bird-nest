@@ -186,3 +186,53 @@
 | 2026-12-12 | Today's header is the menu, the date and the weather | Prayer list and Settings moved into the panel; less on the screen. |
 | 2026-12-12 | Prayers are ordered by his hand: hold and move, or Move to the top | His words: "hold prayers and move them up in priority." The order is the priority; no separate priority field to manage. |
 | 2026-12-12 | The app icon is his picture (birds on a wire at sunset), full-bleed | His ask. iOS rounds icons itself, so the file is a full square with the sky carried into the corners; the old round-bird glyph stays only as a small in-app mark. |
+| 2026-12-13 | Plans said in Perch go to Google through the live runs (ADD HIS PLANS on Day brief + Slack, Calendar + Slack, Evening) | His yes ("Let's do this all!") to the review. Only his own plans, on his own calendar, no guests. |
+| 2026-12-13 | Live calendar = his calendar's private iCal address, read by the Worker every 15 minutes (0010) | Free, no Google Cloud project, works any day (Saturdays too) and keeps working if a Claude run fails. The address lives only in the Courier Durable Object; the phone never gets it back. Only that calendar's rows change; Claude still copies the others and adds drive times (kept while place and time stay). A meeting already copied under another id (title + times) keeps its id: never two copies. An empty read never wipes the week. |
+| 2026-12-13 | One-press dump = an iPhone Shortcut (Dictate Text → POST /api/dump with his capture key → Show Notification) | Captures without opening Perch (Todoist Ramble's idea, free). The key is kept hashed; a new key stops the old Shortcut. Perch takes waiting dumps on open and sorts them by itself. |
+| 2026-12-13 | Close the day replaces Shutdown everywhere (buzz, Now card, Head, Talk) | One evening bookend to match the Morning: wins, still open, loose ends, tomorrow's one thing, "Day closed." Under two minutes. The old Shutdown flow stays in the code. |
+| 2026-12-13 | Three rings (Open, One thing, Close) and a streak where a day off is rest | Reward for opening and closing the day (Duolingo/Apple rings). Rest days never break or add to the streak (his Monday). Shape, not color, shows done (red-green). |
+| 2026-12-13 | Cut pass: extras hidden behind Settings → Coming later → Extras | Body, What now, Ramble, Plan my day, Weekly review, Process, Anytime, Someday and extra task fields; nothing deleted. A field he already set still shows. |
+| 2026-12-13 | The icon's number counts only what needs him today | Invites, confirms, bills due, Slack/mail asks, a waiting dump. A number means something's waiting; none means clear. |
+| 2026-12-14 | A list said in Talk goes straight to the dump, already sorting; a plan is one short line | His Dec 14 screenshot: a spoken to-do list was taken for a calendar plan ("breakfast" + "tomorrow"). The dump is "the bread and butter of this app" (his words). |
+| 2026-12-14 | Dictation is fixed before sorting: Bible references by real chapter counts, write/Wright only before something written | "Wright first Corinthians 1013" must be "Write 1 Corinthians 10:13". Names, phone numbers and addresses are left alone unless it's clearly Scripture. |
+| 2026-12-14 | The phone sorter is held to a generated corpus of 1,900 spoken lists | Bulletproof means every way he talks splits into the right things, every time, even when the AI can't answer. |
+| 2026-12-15 | Date day: Monday or Tuesday, picked each Sunday in Plan your week; a reminder only, no set time | Their It's a date! gift box: pull a card, go do it. He picked "Pick it each Sunday", "No set time", "Nothing, just remind". If Sunday is skipped, Monday asks. |
+| 2026-12-26 | The Morning's sunrise wears today's weather, drawn in the app (no photos, no new weather calls) | His words: "I want the image of the sun rising to imitate the weather for that day." The sun always rises; the weather decides what it rises into. Same code as the weather card, so the two never disagree. |
+| 2026-12-26 | A task with a time buzzes at that time; times Perch picked by itself stay quiet | A reminder that doesn't remind breaks trust. Only a time he said is a promise; slots Perch fills are River blocks, not alarms. |
+| 2026-12-26 | "Done with…" never makes a new thing to do | It checks off the match, asks when two fit, and counts it as a win when it wasn't on the list. Undo by voice covers a wrong guess. |
+| 2026-12-26 | "Shutdown" is shown as Close the day at read time; his saved week isn't rewritten | One name everywhere, with no change to synced data. |
+| 2026-12-26 | Safari's engine is part of testing (tests/webkit) | He uses an iPhone. Chrome alone can't show an iPhone-only bug. |
+| 2026-12-26 | Facts, checklists, study plans and dates are each their own saved row; a fact in a dump is kept back from the sorting AI | One can't overwrite another, and they sync and back up like everything else. Door codes stay on his devices and his own cloud. |
+| 2026-12-26 | A study plan is worked out again every day; the deadline is a task | A missed evening just moves along. When it won't fit, it says so early. |
+| 2026-12-26 | The sync watch is the phone's own alarm: each good save sets one buzz two mornings out and takes back the last | No new helper, no change to Claude's runs, and it can only go off when saving has stopped. |
+| 2026-12-26 | Two-way sync: the newer edit wins, row by row; rings, prayers and Body's logs are joined | Simple to reason about and it can't lose a day. A safety copy is kept on the device first, and with one device none of it runs. |
+| 2026-12-26 | Perch waits (six seconds at most) for the other device's changes before laying out a day by itself | Otherwise a Mac waking up lays out the same day twice. |
+| 2026-12-26 | Today shows three lines under the day at most, most pressing first | Less is more: ten kinds of line could stack up. |
+| 2026-12-26 | Talk never moves or cancels a Google event; it says so and offers a reminder | His rule: "never my Google events". Plans he made in Perch that aren't on Google yet can be moved or canceled. |
+| 2026-12-26 | The reward is a bird and his nest, and twigs are never taken away | His name, his icon, his family of three. A missed day costs nothing: no guilt, only more nest. |
+| 2026-12-26 | The bird only says true things about his day, and never scolds | A cute lie gets old in a week. True and short stays useful. |
+| 2026-12-26 | Swipe left is now tomorrow; delete is all the way left | Tomorrow is what he does most. Every swipe has an Undo. |
+| 2026-12-26 | Sounds are off, and Talk is quiet, until he turns them on | He works in a church. |
+| 2026-12-26 | The phone's own voice, not a cloud voice | Free, works with no signal, and his day never leaves the phone to be read. |
+| 2026-12-26 | Photos now sync (each shrunk under 240 KB) | He'd snap it on the phone and want it on the Mac. Supabase's free space holds roughly 2,000. |
+| 2026-12-26 | Job totals: nearest quarter hour, his $50 rate, both his to change; Perch never texts by itself | He looks at the words and presses send. |
+| 2026-12-26 | The bird is a mountain bluebird, drawn from the real one | It's Idaho's state bird, it really does sit on wires, and blue is the color he sees best. The app icon stays his own picture. |
+| 2026-12-26 | He's drawn in code, not a picture file | Sharp at any size, right in light and dark, every part can move, and nothing to download. |
+| 2026-12-27 | Money comes to him in the Morning, on Today and in Close the day; the Money screen is for a deeper look | "Optimize our finances through our daily setting." A place to go is a chore; a line in the day isn't. |
+| 2026-12-27 | The number to live on starts from the bank's real balance, not from the budget | It stays true when nothing is sorted, and it's what stops an overdraft. The budget still says where money goes. |
+| 2026-12-27 | Perch offers the fresh start only after he's closed four of seven days | His rule: scheduling first, until it's healthy. The switch in Settings works any time. |
+| 2026-12-27 | Older purchases stop asking after a fresh start | A backlog from November would end it on the first night. |
+| 2026-12-28 | Crisp became Soft: same colors, type and layout; no outlines, no capitals, more room | "I really enjoy the soft flow apps… streamline… airy." He picked Crisp on Dec 11 for its bold type and one strong blue, and both stay. |
+| 2026-12-28 | One place makes everything leave softly, instead of each screen doing it | 25 sheets and flows, and every new one gets it for free. |
+| 2026-12-28 | The main button is blue in both looks | A black slab by day and a white one by night were the heaviest things on the page. |
+| 2026-12-28 | An empty page in a flow isn't shown | Closing the day should take less time on a good day. |
+| 2026-12-29 | A heads up buzzes at 7 and 1 day only; 30 and 14 are just said in the Morning | Four buzzes for one thing is nagging. |
+| 2026-12-29 | The low-balance warning keeps quiet about near misses | $20 short ten days out is a guess. A warning he learns to ignore is worse than none. |
+| 2026-12-29 | A plan over family time is made first, then questioned | He said it, so it's his call. Perch says what it costs. |
+| 2026-12-29 | The Morning is not a ring, and there is no streak | Time with God isn't a score, and a broken streak is a reason to quit. |
+| 2026-12-29 | Snowball by default, avalanche one tap away with the difference in dollars | He drops things without early wins. The toggle shows only when the two really differ. |
+| 2026-12-29 | The payoff day assumes the usual payment, spread over the month; only an extra moves it | Otherwise the date would drift a day every day and every payment would look like a win. |
+| 2026-12-29 | No made-up balances; an unknown rate uses the national average and says so | A guess that looks like a fact is worse than a blank. |
+| 2026-12-29 | Job splits are in whole dollars, taxes rounded up, 25% to start | Nobody transfers $123.75. The percent is his to change. |
+| 2026-12-29 | "Put $20 on the card" is spending, not a payment | The other reading would shrink a debt he just grew. |
+| 2026-12-29 | Bird Budgeting is off: both scheduled tasks stopped, its button and its comparison row are out of Perch | "Turn off all bird budgeting." What it taught Perch (envelopes, store rules, history) stays, and its own data is untouched. |

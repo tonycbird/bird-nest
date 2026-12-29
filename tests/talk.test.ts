@@ -80,8 +80,8 @@ describe("Talk to Nest does everyday things itself", () => {
 
   it("answers what's next and what's left", async () => {
     await fillWeek(TODAY, null);
-    expect((await say("what's next?")).reply.text).toBe("Home · Abby + baby is now, until 7:00. Then Shutdown at 7:00.");
-    expect((await say("what do I have today?")).reply.text).toBe("Still ahead today: Home · Abby + baby at 5:00, Shutdown at 7:00, Study at 7:30 and Wind down at 8:30.");
+    expect((await say("what's next?")).reply.text).toBe("Home · Abby + baby is now, until 7:00. Then Close the day at 7:00.");
+    expect((await say("what do I have today?")).reply.text).toBe("Still ahead today: Home · Abby + baby at 5:00, Close the day at 7:00, Study at 7:30 and Wind down at 8:30.");
   });
 
   it("anything else waits for Claude (signed out here: says so, offers a task)", async () => {
@@ -126,7 +126,7 @@ describe("Claude's side", () => {
   });
   it("says a task's day from Nest's own today, whatever zone the device is in", () => {
     expect([whenLabel(TODAY, TODAY), whenLabel(TOM, TODAY), whenLabel("2026-12-14", TODAY), whenLabel("2026-12-24", TODAY), whenLabel("2027-01-02", TODAY)])
-      .toEqual(["today", "Tomorrow", "Mon", "Dec 24", "Jan 2, 2027"]);
+      .toEqual(["today", "Tomorrow", "Mon", "Dec 24", "Jan 2"]);
   });
   it("takes only changes the phone knows", () => {
     expect(fromAct({ type: "move", day: TOM, block: "Study", start: "19:00" })).toEqual({ k: "move", day: TOM, what: "study", to: { h: 19, m: 0, ap: "pm" } });

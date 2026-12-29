@@ -11,6 +11,8 @@ import { appNav, goTab, openOverlay } from "./head/useHead";
 import BodyScreen, { BodyFrame, TimerPill } from "./body/BodyScreen";
 import { TestFlag } from "./screens/Testing";
 import { setTestingOn } from "./lib/testing";
+import { startMarks } from "./lib/marks";
+import { startSparkle } from "./lib/sparkle";
 import { startBuzz } from "./lib/buzz";
 import { moneyOn, useFocus } from "./lib/focus";
 import { TalkHost, openTalk } from "./screens/Talk";
@@ -39,9 +41,12 @@ export default function App() {
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, []);
 
+  const [, marksChanged] = useState(0);
   // Buzzes: plan them (rest timer, shutdown), and open the right place when one is tapped.
   useEffect(() => {
     startBuzz();
+    startSparkle(); // a finished thing feels finished (Dec 26)
+    startMarks(() => marksChanged((n) => n + 1)); // the Morning done on the phone is done on the Mac
     void import("./lib/bill-buzz").then((m) => m.startBills()).catch(() => undefined); // bills that can't slip
     void import("./lib/autofill").then((m) => m.startAutofill()).catch(() => undefined); // the day fills itself
     if (moneyOn()) void import("./lib/budget").then((m) => m.startMoney()).catch(() => undefined); // a new day: this month's numbers
@@ -50,17 +55,27 @@ export default function App() {
       await m.clearClaudeGroceries().catch(() => 0); // once: Claude's grocery items go to Trash (Dec 9)
     }), 4000);
     void import("./head/store").then((m) => m.tidyTitles()).catch(() => undefined); // no emoji at the start of a title
+    void import("./lib/onepress").then((m) => m.startOnePress()).catch(() => undefined); // what he said on the Action button (N3)
+    void import("./lib/study").then((m) => m.startStudy()).catch(() => undefined); // a finished Study time counts (Dec 26)
+    void import("./lib/badge").then((m) => m.startBadge()).catch(() => undefined); // the number on the icon: only what needs him today (N7)
     const open = (href: string) => {
       const what = new URL(href, location.origin).searchParams.get("open");
       if (what === "body") goTab("body");
       else if (what === "today") goTab("today");
       else if (what === "bills") { goTab("today"); void import("./screens/Bills").then((m) => m.openBills()); } // a bill buzz
+      else if (what === "money") goTab("money"); // the payday buzz (Dec 27)
       else if (what === "talk") { goTab("today"); openTalk(); } // Claude answered (Dec 10)
       else if (what === "answers") { goTab("today"); void import("./screens/Answers").then((m) => m.openAnswers()); } // a double-booking buzz
-      else if (what === "shutdown") { goTab("head"); openOverlay("shutdown"); }
+      else if (what === "shutdown") { goTab("today"); openOverlay("shutdown"); } // Close the day (N4)
+      else if (what === "brief") { goTab("today"); openOverlay("brief", { day: new URL(href, location.origin).searchParams.get("day") ?? undefined }); } // "Hey Siri, Perch my day"
+      else if (what === "low") { goTab("today"); openOverlay("low"); } // the low-balance buzz (Dec 29)
+      else if (what === "ahead") { goTab("today"); openOverlay("ahead"); } // a heads up's buzz (Dec 29)
+      else if (what === "wins") { goTab("today"); openOverlay("wins"); }
       else if (what === "week") { goTab("today"); openOverlay("week"); } // Sunday: Plan your week (Dec 11)
       else if (what === "morning") { goTab("today"); openOverlay("morning"); } // the Morning (Dec 12)
+      else if (what === "list") { goTab("today"); const id = new URL(href, location.origin).searchParams.get("id"); openOverlay(id ? "list" : "lists", id ? { id } : {}); } // a checklist's buzz (Dec 26)
       else if (what === "prayers") { goTab("today"); openOverlay("prayers"); } // his prayer list (Dec 12)
+      else if (what === "dump") { goTab("today"); openOverlay("dump"); } // the brain dump
     };
     if (location.search.includes("open=")) { open(location.href); history.replaceState(null, "", location.pathname); }
     const msg = (e: MessageEvent) => { const d = e.data as { type?: string; url?: string } | null; if (d?.type === "nest-open" && d.url) open(d.url); };

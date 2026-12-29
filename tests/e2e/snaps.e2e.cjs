@@ -1,0 +1,40 @@
+/* Photos (Dec 26): snap it in Talk with a few words and it's remembered with them; ask later and the picture comes back;
+   "fix this" makes a task with the photo; the Remembered screen takes one too.   Run:  URL=http://localhost:4181/ node tests/e2e/snaps.e2e.cjs */
+const { chromium } = require('playwright');
+const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
+const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
+  await ctx.addInitScript((t) => { try { localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, THEME);
+  await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 503, body: '' }));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/sn-${n}-${THEME}.png` }); };
+  await p.clock.install({ time: new Date('2026-12-29T18:00:00Z') }); await p.goto(URL0); await p.waitForTimeout(1500);
+  // A made-up filter label, bigger than a phone photo needs to be.
+  const png = Buffer.from((await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const g = c.getContext('2d'); for (let i = 0; i < 400; i++) { g.fillStyle = `hsl(${i * 7} 30% ${40 + (i % 5) * 8}%)`; g.fillRect((i % 20) * 150, Math.floor(i / 20) * 100, 150, 100); } g.fillStyle = '#fff'; g.fillRect(500, 700, 2000, 600); g.fillStyle = '#111'; g.font = 'bold 260px sans-serif'; g.fillText('20 x 25 x 4', 760, 1090); return c.toDataURL('image/png').split(',')[1]; })), 'base64');
+  const file = { name: 'IMG_1.png', mimeType: 'image/png', buffer: png };
+  const rows = (t) => p.evaluate(async (t) => { const h = await new Promise((ok) => { const q = indexedDB.open('bird-nest'); q.onsuccess = () => ok(q.result); }); const a = await new Promise((ok) => { h.transaction(t).objectStore(t).getAll().onsuccess = (e) => ok(e.target.result); }); h.close(); return a; }, t);
+  await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300);
+  await p.setInputFiles('.talk input[type=file]', file); await p.waitForTimeout(300);
+  assert(await p.locator('.talk-pic img').count() === 1 && await p.locator('[aria-label="Send"]').isEnabled(), 'the photo waits by the box');
+  await p.fill('textarea.talk-in', 'this is the PF furnace filter'); await shot('waiting'); await p.click('[aria-label="Send"]'); await p.waitForTimeout(1500);
+  const said = await p.locator('.tb.nest .tb-x').last().innerText(); assert(/^Got it, with the photo: the PF furnace filter\.$/i.test(said), 'remembered: ' + said);
+  const ph = (await rows('photos'))[0]; assert(ph && ph.data.startsWith('data:image/jpeg') && ph.data.length < 240e3 && ph.w <= 1600, `kept small: ${Math.round(ph.data.length / 1000)} KB, ${ph.w} wide`);
+  await p.fill('textarea.talk-in', 'what is the PF furnace filter?'); await p.click('[aria-label="Send"]'); await p.waitForTimeout(900);
+  assert(await p.locator('.tb.nest .tb-pics .snap img').count() === 1, 'asked later: the picture comes back with the answer'); await shot('answer');
+  await p.locator('.tb.nest .tb-pics .snap').click(); await p.waitForTimeout(300); assert(await p.locator('.lightbox img').count() === 1, 'tap: big'); await p.click('.lightbox [aria-label="Close"]'); await p.waitForTimeout(300);
+  await p.setInputFiles('.talk input[type=file]', file); await p.fill('textarea.talk-in', 'fix this gate latch today'); await p.click('[aria-label="Send"]'); await p.waitForTimeout(1500);
+  const task = (await rows('tasks')).find((t) => /latch/.test(t.title)); assert(task && (task.photos || []).length === 1, 'something to do, with its photo: ' + (task && task.title));
+  await p.setInputFiles('.talk input[type=file]', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') }); await p.click('[aria-label="Send"]'); await p.waitForTimeout(900);
+  assert(/could not be read|couldn't read/.test(await p.locator('.tb.nest .tb-x').last().innerText()), 'a broken file: it says so');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await p.click('[aria-label="Open menu"]'); await p.waitForTimeout(300); await p.click('.side-nav >> text=Remembered'); await p.waitForTimeout(500);
+  assert(await p.locator('.rm-row .snap img').count() >= 1, 'a small picture in the list');
+  await p.setInputFiles('.remembered input[type=file]', file); await p.waitForTimeout(1500);
+  assert(await p.locator('.rm-text').count() === 1 && await p.locator('.photos.big img').count() === 1, 'snapped there: the photo, and "What is it?"');
+  await p.fill('.rm-text', 'Breaker panel behind the stage'); await shot('name'); await p.locator('.sheet-actions >> text=Done').last().click(); await p.waitForTimeout(500);
+  assert(await p.locator('.rm-row', { hasText: 'Breaker panel behind the stage' }).locator('.snap').count() === 1, 'named and kept');
+  assert(errs.length === 0, 'no page errors ' + errs.join(' | '));
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });

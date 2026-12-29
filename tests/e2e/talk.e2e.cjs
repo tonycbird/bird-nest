@@ -51,7 +51,7 @@ const SHOTS = process.env.SHOTS;
   assert((await block('Study')).status === 'skipped', 'study is skipped on the River');
 
   await talk("what's next?");
-  assert(/Home · Abby \+ baby is now, until 7:00\. Then Shutdown at 7:00\./.test(await last()), 'what is next');
+  assert(/Home · Abby \+ baby is now, until 7:00\. Then Close the day at 7:00\./.test(await last()), 'what is next');
   await talk("How's tomorrow?");
   assert(await last() === 'Tomorrow: Morning at 4:30, the workout at 5:00, Work 8:00–4:30, Home · Abby + baby at 5:00, and 3 more.', 'tomorrow, in a line: ' + await last());
 

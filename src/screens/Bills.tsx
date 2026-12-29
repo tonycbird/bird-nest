@@ -9,6 +9,7 @@ import { addDays, keyLabel } from "../lib/time";
 import { useToast } from "../lib/toast";
 import { Layer } from "../ui/Layer";
 import { Icon } from "../ui/Icon";
+import { DebtRow } from "./Debt";
 
 let open = false;
 const subs = new Set<() => void>();
@@ -18,6 +19,7 @@ const useOpen = () => useSyncExternalStore((cb) => { subs.add(cb); return () => 
 const k = (c: string) => ({ "--k": c } as React.CSSProperties);
 const short = (day: string) => keyLabel(day).split(" · ")[0];
 export function whenWords(b: DueBill, today: string): string {
+  if (b.looks) return "Looks paid · it's in the bank";
   if (b.paid) return "Paid";
   if (b.date < today) return `Late · was due ${keyLabel(b.date).split(" · ")[1]}`;
   if (b.date === today) return "Due today";
@@ -67,7 +69,7 @@ function BillsSheet({ today, bills, onClose }: { today: string; bills: DueBill[]
     <div key={b.id + b.date} className="bill-r">
       <div className="bill-t"><b>{b.name}</b><small>{whenWords(b, today)}</small></div>
       <span className="bill-a">{fmtMoney(b.amount, true)}</span>
-      {!b.paid ? <button className="btn" onClick={() => void paidIt(b)} aria-label={`Mark ${b.name} paid`}>Mark paid</button> : <span className="bill-ok"><Icon n="check" size={16} tone={false} /> Paid</span>}
+      {!b.paid || b.looks ? <button className="btn" onClick={() => void paidIt(b)} aria-label={`Mark ${b.name} paid`}>Mark paid</button> : <span className="bill-ok"><Icon n="check" size={16} tone={false} /> Paid</span>}
     </div>
   );
   return (
@@ -79,6 +81,7 @@ function BillsSheet({ today, bills, onClose }: { today: string; bills: DueBill[]
         <div className="lbl" style={{ marginTop: late.length ? 16 : 0 }}>Coming up</div>
         {soon.length ? soon.map(row) : <p className="quiet">Nothing due in the next two weeks.</p>}
         {paid.length > 0 && <><div className="lbl" style={{ marginTop: 16 }}>Paid lately</div>{paid.map(row)}</>}
+        <div className="card db-link" onClick={onClose}><DebtRow /></div>
         <p className="quiet" style={{ marginTop: 14 }}>Perch checks the bank a few times a day and marks bills paid by itself. It buzzes two days before and the morning a bill is due.</p>
       </div>
     </div></Layer>

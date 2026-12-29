@@ -1,8 +1,12 @@
-/* What buzzes, and when. Three things, picked by Anthony:
+/* What buzzes, and when. Picked by Anthony:
    1. Morning (Nov 19) — once, when his day starts: the day's shape and the first step.
    2. Rest timer done (Body) — so the phone can be locked between sets.
    3. Shutdown — once each evening at his week's shutdown time (Head's time if the week is off),
-      skipping off days, days with no shutdown (Saturday: he works till 8) and nights already shut down. */
+      skipping off days, days with no shutdown (Saturday: he works till 8) and nights already shut down.
+   4. Reminders (Dec 26) — a task with a time buzzes at that time. One that repeats, every time.
+   6. Heads up (Dec 29) — anything with a due date, 7 days and 1 day before, at 8.
+   5. Sync watch (Dec 26) — every good save sets one buzz two mornings out and takes back the last one. It only ever goes
+      off when saving has stopped, once per stall. No helper needed: the phone sets its own alarm. */
 import { liveQuery } from "dexie";
 import * as C from "../head/core/clearhead.js";
 import { db } from "./db";
@@ -10,6 +14,14 @@ import { HEAD_DEFAULTS } from "../head/store";
 import { fitApi, fitState } from "../body/host";
 import { cancelBuzz, onPushPrefs, pushPrefs, refreshPush, scheduleBuzz, type Buzz } from "./push";
 import { blocksFor, dayShape, dowOf, loadWeek, type Week } from "./week";
+import { dateDayBuzz, loadDateDay } from "./dateday";
+import { shortTime } from "./time";
+import { listBuzzes } from "./lists";
+import { dateBuzzes, dateStore } from "./dates";
+import { upBuzzes, upStore } from "./headsup";
+import { cloud } from "./sync";
+import { CLOUD } from "./supabase";
+import type { Task } from "../head/types";
 
 interface ShutdownSettings { shutdownTime?: string; offDays?: number[]; lastShutdown?: string | null }
 
@@ -28,7 +40,7 @@ export function shutdownBuzzes(s: ShutdownSettings, today: string, now: number, 
     // Sunday's is Plan your week (Dec 11): 10 minutes, and Perch sets up the week.
     out.push(dowOf(d) === 0
       ? { id: `shutdown:${d}`, at, title: "Plan your week", body: "10 minutes. Perch sets up your week.", tag: "shutdown", url: "/?open=week", ttl: 3600 }
-      : { id: `shutdown:${d}`, at, title: "Shutdown", body: "Close out today, then rest.", tag: "shutdown", url: "/?open=shutdown", ttl: 1800 });
+      : { id: `shutdown:${d}`, at, title: "Close the day", body: "Two minutes: what got done, what's next, then rest.", tag: "shutdown", url: "/?open=shutdown", ttl: 1800 });
   }
   return out;
 }
@@ -52,6 +64,32 @@ export function restBuzz(t: { on: boolean; end: number; label: string } | null, 
   if (!t || !t.on || t.label === "Hold" || t.end - now < 12_000) return null;
   const label = t.label || "Rest";
   return { id: "rest", at: t.end, title: `${label} done — go`, body: label === "Rest" ? "Time for your next set." : undefined, tag: "rest", url: "/?open=body", ttl: 120 };
+}
+
+/** A task with a time buzzes at that time (Dec 26: "remind me to salt the walks at 5" only made a task). The next week's,
+    soonest first. Times Perch picked by itself are River blocks, not task times, so those stay quiet. (Pure, for tests.) */
+export function taskBuzzes(tasks: (Pick<Task, "id" | "title" | "notes" | "when" | "time" | "status" | "grocery" | "someday"> & { repeat?: Task["repeat"] })[], today: string, now: number, max = 20): Buzz[] {
+  const last = C.addDays(today, 7) as string;
+  // One that repeats buzzes each time, even if he never ticked yesterday's (Dec 29: "every morning at 5" went quiet after the first).
+  const daysOf = (t: (typeof tasks)[number]): string[] => t.repeat && t.repeat.freq !== "after" ? [...new Set([...(t.when! >= today ? [t.when!] : []), ...C.occurrencesBetween(t.repeat, t.when! > today ? t.when! : C.addDays(today, -1) as string, last, 5)])].sort().slice(0, 5) : [t.when!];
+  return tasks.filter((t) => t.status === "open" && !t.grocery && !t.someday && !!t.when && (t.when >= today || !!t.repeat) && t.when <= last && /^\d{2}:\d{2}$/.test(t.time || ""))
+    .flatMap((t) => daysOf(t).filter((d) => d >= today && d <= last).map((day) => ({ t, day, at: new Date(`${day}T${t.time}:00`).getTime() })))
+    .filter((x) => x.at > now + 5_000)
+    .sort((a, b) => a.at - b.at).slice(0, max)
+    .map(({ t, day, at }) => {
+      const note = (t.notes || "").split("\n").find((l) => l.trim() && !/https?:\/\//.test(l))?.trim() ?? "";
+      return { id: day === t.when ? `task:${t.id}` : `task:${t.id}:${day}`.slice(0, 64), at, title: t.title.length > 58 ? t.title.slice(0, 56).replace(/\s+\S*$/, "") + "…" : t.title, body: note ? note.slice(0, 150) : `${shortTime(t.time!)}. You asked me to remind you.`, tag: `t${t.id}`.slice(0, 40), url: "/?open=today", ttl: 3600 };
+    });
+}
+
+/** Two mornings after the last good save, at 9. (Pure, for tests.) */
+export function syncBuzz(lastSync: string, now: number): Buzz[] {
+  const t = Date.parse(lastSync);
+  if (!Number.isFinite(t)) return [];
+  const d = new Date(t), at = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2, 9).getTime();
+  if (at <= now + 60_000) return [];
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return [{ id: `sync:${day}`, at, title: `Perch hasn't saved since ${d.toLocaleDateString("en-US", { weekday: "long" })}`, body: "Open it for a second so your day is backed up and Claude can see it.", tag: "sync", url: "/?open=today", ttl: 14_400 }];
 }
 
 const readSig = (k: string) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -93,6 +131,28 @@ export async function syncShutdown(force = false): Promise<void> {
   const today = C.today() as string, now = Date.now();
   await plan("shutdown", p.shutdown ? shutdownBuzzes(s, today, now, 7, week) : [], force);
   await plan("morning", p.morning !== false && week ? morningBuzzes(week, today, now, workoutOf) : [], force);
+  await plan("dateday", dateDayBuzz(await loadDateDay(), today, now), force); // Date day, 9:00 that morning (Dec 15)
+}
+
+/** The reminders: planned again whenever a task's time, day or name changes, or it's checked off. */
+export async function syncTaskBuzz(force = false): Promise<void> {
+  const p = pushPrefs();
+  if (!p.on) return;
+  const tasks = p.tasks === false ? [] : await db.tasks.where("status").equals("open").filter((t) => !!t.time && !!t.when).toArray();
+  await plan("task", taskBuzzes(tasks, C.today() as string, Date.now()), force);
+  await plan("dates", dateBuzzes(await dateStore.all(), C.today() as string, Date.now()), force); // birthdays: a week ahead, and the day
+  const due = await db.tasks.where("status").equals("open").filter((t) => !!t.due && !t.grocery && !t.someday).toArray(), projects = await db.projects.filter((x) => x.status === "active" && !!x.deadline).toArray();
+  await plan("up", upBuzzes([...due, ...projects.map((x) => ({ id: x.id, title: x.name, due: x.deadline, when: null, createdAt: x.createdAt }))], C.today() as string, Date.now(), await upStore.all()), force); // heads up: 7 days and 1 day before (Dec 29)
+  await plan("list", await listBuzzes(C.today() as string, Date.now()), force); // checklists, when they come up
+}
+
+/** The sync watch. A stall must not cancel its own alarm, so an old save plans nothing and leaves what's set alone. */
+export async function syncWatch(force = false): Promise<void> {
+  const p = pushPrefs(), c = cloud.get();
+  if (!CLOUD || !p.on || !c.checked) return;
+  if (!c.signedIn) { if (!c.lastSync) await plan("sync", [], force); return; }
+  const items = syncBuzz(c.lastSync, Date.now());
+  if (items.length) await plan("sync", items, force);
 }
 
 let started = false;
@@ -124,9 +184,20 @@ export function startBuzz(): void {
     next: (row) => { lastHead = { ...HEAD_DEFAULTS, ...((row?.value as ShutdownSettings | undefined) ?? {}) }; void syncShutdown(); },
     error: () => { /* keep going */ },
   });
-  liveQuery(() => Promise.all([db.settings.get("week"), db.settings.get("day")])).subscribe({ next: () => void syncShutdown(), error: () => undefined });
-  onPushPrefs(() => { void syncShutdown(true); if (!pushPrefs().rest) void cancelBuzz(["rest"]); });
-  const opened = () => { if (document.visibilityState === "visible") { void refreshPush(); void syncShutdown(); } };
+  liveQuery(() => Promise.all([db.settings.get("week"), db.settings.get("day"), db.settings.get("dateday")])).subscribe({ next: () => void syncShutdown(), error: () => undefined });
+  let taskDeb = 0;
+  liveQuery(() => db.tasks.where("status").equals("open").filter((t) => !!t.time && !!t.when).toArray()).subscribe({
+    next: () => { window.clearTimeout(taskDeb); taskDeb = window.setTimeout(() => void syncTaskBuzz(), 400); }, error: () => undefined });
+  liveQuery(() => db.settings.where("key").startsWith("date:").toArray()).subscribe({
+    next: () => { window.clearTimeout(taskDeb); taskDeb = window.setTimeout(() => void syncTaskBuzz(), 400); }, error: () => undefined });
+  liveQuery(async () => [await db.tasks.where("status").equals("open").filter((t) => !!t.due).toArray(), await db.projects.filter((x) => !!x.deadline).toArray(), await upStore.all()]).subscribe({
+    next: () => { window.clearTimeout(taskDeb); taskDeb = window.setTimeout(() => void syncTaskBuzz(), 400); }, error: () => undefined });
+  liveQuery(() => db.settings.where("key").startsWith("list:").toArray()).subscribe({
+    next: () => { window.clearTimeout(taskDeb); taskDeb = window.setTimeout(() => void syncTaskBuzz(), 400); }, error: () => undefined });
+  let savedAt = "";
+  cloud.subscribe(() => { const c = cloud.get(); if (c.checked && c.lastSync !== savedAt) { savedAt = c.lastSync; void syncWatch(); } });
+  onPushPrefs(() => { void syncShutdown(true); void syncTaskBuzz(true); void syncWatch(true); if (!pushPrefs().rest) void cancelBuzz(["rest"]); });
+  const opened = () => { if (document.visibilityState === "visible") { void refreshPush(); void syncShutdown(); void syncTaskBuzz(); } };
   document.addEventListener("visibilitychange", opened);
   window.setTimeout(opened, 2500);
 }

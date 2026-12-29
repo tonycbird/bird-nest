@@ -64,6 +64,9 @@ const SHOTS = process.env.SHOTS;
   assert(await p.locator('.now h2').innerText() === 'Dance rehearsal', '6:10 PM: Now is the rehearsal');
   await shot('rehearsal');
 
+  // The rehearsal lands on family time, so Perch asks about it in Talk (Dec 29).
+  await p.click('[aria-label="Talk to Perch, new message"]'); await p.waitForTimeout(500);
+  assert(/That's over time with|is over time with|over time with/.test(await p.locator('.tb.nest .tb-x').last().innerText()), 'the dump says what the rehearsal lands on'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   // A thrown-at-me thing, said with its time: quick add reads "6-7" as a time and a length.
   await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Pick up costumes tomorrow 5-5:30'); await p.waitForTimeout(500);
   assert(await p.locator('.talk-hint', { hasText: '5–5:30pm' }).count() === 1, 'Talk says the range it read (5–5:30pm)');

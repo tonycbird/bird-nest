@@ -24,6 +24,8 @@ Rules:
 6. when: the exact words he used for that item's day or time ("tomorrow", "Friday at 3", "tonight", "every Monday"), else "". If one day covers the whole dump ("today", "for Tuesday"), put it in the top-level "when" and leave the items' "when" empty.
 7. where: if he says what the whole dump is for ("for work", "at church", "home"), put it in the top-level "where", using the matching name from his areas or projects when one fits. Use an item's own "where" only when that item belongs somewhere else. Else "".
 8. kind: "task" for things to do; "shop" for things to buy, with the title just the thing ("Milk"); "thought" for feelings or notes that are not actions (his words, shortened); "someday" for maybe-someday ideas.
+9. Order and timing words are not part of a title: "first", "then", "we will", "we are going to", "wake up and", "at some point", "after those are done", "once the sticks are done".
+10. Fix dictation slips: sound-alikes ("Wright" means "Write") and spoken Bible references ("first Corinthians 1013" is "1 Corinthians 10:13", "John 316" is "John 3:16").
 Reply with JSON only.`;
 
 const EX1_DUMP = "We are gonna go through and make sure that all this is done this is going to be my work to do list so everything that I need to do today for work I need to go around and make sure all the garbage are clean make sure that all the bathrooms are clean make sure that the kids ministry area is presentable and clean then I need to Do the floors in the lobby and reset the coffee and the hot water Then I believe that is all";
@@ -49,6 +51,20 @@ const EX2: SortResult = {
   ],
 };
 
+const EX3_DUMP = "This is my to-do list for tomorrow first we will wake up and check the meat and get it ready to be filled. Then we will clean the smoker and begin smoking the sticks after those are smoking. We are going to make the breakfast sausages and fill those casings once the snack sticks are done. We will rotate to the sausages at some point we will need to buy letters from the store that I can write Bible verses in we will wrap Thomas's gift and Write 1 Corinthians 10:13.";
+const EX3: SortResult = {
+  when: "tomorrow", where: "", items: [
+    { title: "Check the meat and get it ready to be filled", when: "", where: "", kind: "task" },
+    { title: "Clean the smoker", when: "", where: "", kind: "task" },
+    { title: "Begin smoking the snack sticks", when: "", where: "", kind: "task" },
+    { title: "Make the breakfast sausages", when: "", where: "", kind: "task" },
+    { title: "Fill the sausage casings", when: "", where: "", kind: "task" },
+    { title: "Buy letters from the store for writing Bible verses", when: "", where: "", kind: "task" },
+    { title: "Wrap Thomas's gift", when: "", where: "", kind: "task" },
+    { title: "Write 1 Corinthians 10:13", when: "", where: "", kind: "task" },
+  ],
+};
+
 const ask = (dump: string, today: string, weekday: string, areas: string[], projects: string[]) =>
   `Today is ${weekday}, ${today}.\nHis areas: ${areas.join(", ") || "none"}\nHis projects: ${projects.join(", ") || "none"}\nDump:\n"""\n${dump}\n"""`;
 
@@ -69,7 +85,7 @@ export const SORT_SCHEMA = {
   required: ["when", "where", "items"],
 };
 
-/** The messages for the model: the rules, two worked examples (his real Dec 11 dump first), then his dump. */
+/** The messages for the model: the rules, three worked examples (his real Dec 11 and Dec 14 dumps), then his dump. */
 export function sortMessages(i: SortInput) {
   return [
     { role: "system", content: SORT_SYSTEM },
@@ -77,6 +93,8 @@ export function sortMessages(i: SortInput) {
     { role: "assistant", content: JSON.stringify(EX1) },
     { role: "user", content: ask(EX2_DUMP, "2026-12-11", "Friday", ["Work @ Church", "Home", "Handyman"], ["Smith deck"]) },
     { role: "assistant", content: JSON.stringify(EX2) },
+    { role: "user", content: ask(EX3_DUMP, "2026-12-14", "Monday", ["Work @ Church", "Home", "Handyman"], []) },
+    { role: "assistant", content: JSON.stringify(EX3) },
     { role: "user", content: ask(i.text, i.today, i.weekday, i.areas, i.projects) },
   ];
 }

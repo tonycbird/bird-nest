@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Perch" />
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#F7F9FD" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161D2E" media="(prefers-color-scheme: dark)" />
     <!-- Light by day, dark at night: start in the look the app last used, so there's no flash. -->
     <script>try{var m=localStorage.getItem("nest:theme-mode")||localStorage.getItem("nest:theme-now");if(m==="light"||m==="dark")document.documentElement.dataset.theme=m;}catch(e){}</script>
@@ -37,12 +37,12 @@
           if (document.getElementById("rescue")) return;
           var d = document.createElement("div");
           d.id = "rescue";
-          d.style.cssText = "position:fixed;inset:0;z-index:99;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px 24px;background:#FFFFFF;color:#0B0C0F;font:15px/1.45 -apple-system,system-ui,sans-serif";
+          d.style.cssText = "position:fixed;inset:0;z-index:99;overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px 24px;background:#F7F9FD;color:#161D2E;font:15px/1.45 -apple-system,system-ui,sans-serif";
           var list = errs.length ? errs.map(function (x) { return "<li style='margin:6px 0;word-break:break-word'>" + x.replace(/</g, "&lt;") + "</li>"; }).join("") : "<li>No error message was caught.</li>";
           d.innerHTML = "<h2 style='margin:0 0 6px'>Perch didn't start</h2><p style='margin:0 0 10px'>" + (why || "") + " Take a screenshot of this for Claude.</p><ol style='padding-left:20px;font:12px/1.4 ui-monospace,Menlo,monospace'>" + list + "</ol>" +
             "<p style='font-size:12px;color:#646B7D'>" + navigator.userAgent + "</p>" +
-            "<button id='rs1' style='display:block;width:100%;margin:14px 0 8px;padding:14px;border:0;border-radius:100px;background:#0B0C0F;color:#fff;font-size:16px;font-weight:700'>Reload</button>" +
-            "<button id='rs2' style='display:block;width:100%;padding:14px;border:0;border-radius:14px;background:#F0F1F4;color:#0B0C0F;font-size:16px;font-weight:700'>Reset app files (keeps your data · needs internet)</button>";
+            "<button id='rs1' style='display:block;width:100%;margin:14px 0 8px;padding:14px;border:0;border-radius:100px;background:#161D2E;color:#fff;font-size:16px;font-weight:700'>Reload</button>" +
+            "<button id='rs2' style='display:block;width:100%;padding:14px;border:0;border-radius:14px;background:#F0F1F4;color:#161D2E;font-size:16px;font-weight:700'>Reset app files (keeps your data · needs internet)</button>";
           document.body.appendChild(d);
           document.getElementById("rs1").onclick = function () { if (window.__nestReload) window.__nestReload(); else location.reload(); };
           document.getElementById("rs2").onclick = reset;

@@ -5,6 +5,7 @@ import { saveBlob } from "../lib/backup";
 import * as H from "../head/store";
 import { createStore } from "../head/useHead";
 import { groceryOn } from "../lib/focus";
+import { both } from "../lib/twoway";
 
 export const LS_PREFIX = "birdfit:v1:";
 const DOC_KEYS = ["settings", "program", "body", "meals", "notes"];
@@ -14,8 +15,37 @@ const DOC_KEYS = ["settings", "program", "body", "meals", "notes"];
 const plain = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 export async function fitPut(path: string, value: Record<string, unknown>): Promise<void> {
-  const v = plain(value);
+  let v = plain(value);
+  // His other device's change came in while this one was saving: keep both (month logs, day by day), then show Body the result.
+  const other = landed.get(path);
+  if (other) {
+    landed.delete(path);
+    if (path.startsWith("logs/")) { v = { ...both(other, v, 2), _u: Math.max(Date.now(), Number(v._u) || 0) }; window.setTimeout(() => tellFrame([{ key: path, value: v }]), 50); }
+  }
   await db.fit.put({ key: path, value: v, _u: Number(v._u) || 0, updated_at: nowISO() });
+}
+
+interface FitSnap { docChanges(): { type: "modified"; doc: { id: string; data(): Record<string, unknown>; metadata: object } }[] }
+const snaps = new Map<string, Set<(snap: FitSnap) => void>>();
+const landed = new Map<string, Record<string, unknown>>();
+function tellFrame(rows: { key: string; value: Record<string, unknown> }[]) {
+  for (const [name, subs] of snaps) {
+    const mine = rows.filter((r) => r.key.startsWith(name + "/"));
+    if (!mine.length) continue;
+    const changes = mine.map((r) => ({ type: "modified" as const, doc: { id: r.key.slice(name.length + 1), data: () => plain(r.value), metadata: {} } }));
+    for (const cb of subs) { try { cb({ docChanges: () => changes }); } catch { subs.delete(cb); } } // a frame that's gone
+  }
+}
+/** Changes from his other device, already in the database: hand them to Body. One it's in the middle of saving is kept and joined. */
+export function landFit(rows: { key: string; value: Record<string, unknown> }[]): void {
+  if (!frameWin || !fitState.get().ready) return; // Body reads the database when it starts
+  tellFrame(rows);
+  const now = (fitApi()?.exportAll() ?? {}) as { docs?: Record<string, { _u?: number }>; logs?: Record<string, { _u?: number }> };
+  for (const r of rows) {
+    const id = r.key.split("/")[1], has = (r.key.startsWith("logs/") ? now.logs?.[id] : now.docs?.[id])?._u ?? 0;
+    if (has < (Number(r.value._u) || 0)) landed.set(r.key, plain(r.value));
+  }
+  changedNow();
 }
 
 export const fitDb = {
@@ -25,8 +55,8 @@ export const fitDb = {
         const rows = await db.fit.where("key").startsWith(name + "/").toArray();
         return { docs: rows.map((r) => ({ id: r.key.slice(name.length + 1), data: () => plain(r.value) })) };
       },
-      // Only this phone writes, so there is nothing to listen for yet. Phase 4 sync can call back here.
-      onSnapshot() { return () => {}; },
+      // Body listens here for changes from his other device (two-way sync, Dec 26).
+      onSnapshot(cb: (snap: FitSnap) => void) { const s = snaps.get(name) ?? new Set(); s.add(cb); snaps.set(name, s); return () => { s.delete(cb); }; },
     };
   },
   doc(path: string) {
@@ -92,6 +122,10 @@ export function setFrame(w: Window | null) { frameWin = w as typeof frameWin; if
 
 let changedT = 0;
 const listeners = new Set<() => void>();
+function changedNow() {
+  window.clearTimeout(changedT);
+  changedT = window.setTimeout(() => { patch({ ver: fitState.get().ver + 1 }); listeners.forEach((f) => f()); }, 400);
+}
 /** Called (debounced) after any Fitness save, so the River can catch up. */
 export function onFitChange(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); }
 
@@ -166,10 +200,7 @@ export function installFitHost() {
       (window as unknown as { __nestNoteError?: (m: string) => void }).__nestNoteError?.("Body: " + msg);
       if (!fitState.get().ready) patch({ error: String(msg).slice(0, 200) });
     },
-    changed: () => {
-      window.clearTimeout(changedT);
-      changedT = window.setTimeout(() => { patch({ ver: fitState.get().ver + 1 }); listeners.forEach((f) => f()); }, 400);
-    },
+    changed: changedNow,
     tab: (tab: string, depth: number) => { const s = fitState.get(); if (s.tab !== tab || s.depth !== depth) patch({ tab, depth }); },
     timer: (t: FitTimer) => patch({ timer: t.on || t.doneAt ? { ...t } : null }),
   };

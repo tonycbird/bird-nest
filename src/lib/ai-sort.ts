@@ -8,6 +8,7 @@ import * as C from "../head/core/clearhead.js";
 import { planDump, type DumpItem, type DumpPlan, type DumpProject } from "../head/dump-sort";
 import type { HeadData, HeadSettings } from "../head/types";
 import { CLOUD, supabase } from "./supabase";
+import { fixDictation } from "./dictation";
 
 export interface AiItem { title: string; when: string; where: string; kind: "task" | "shop" | "thought" | "someday" }
 export interface AiSort { when: string; where: string; items: AiItem[] }
@@ -62,7 +63,9 @@ const words = (s: string) => s.split(/\s+/).map(stem).filter((w) => w.length >= 
 
 /** Keep what's in his words; null when the answer as a whole doesn't hold up (then the phone sorts it). */
 export function checkAi(text: string, ai: AiSort, local: DumpItem[]): AiSort | null {
-  const said = new Set(words(text.replace(/[^A-Za-z0-9' ]+/g, " ")));
+  // His words as said and as dictation meant them ("Wright first Corinthians 1013" = "Write 1 Corinthians 10:13", Dec 14),
+  // so a right answer isn't thrown away for spelling what he meant.
+  const said = new Set([text, fixDictation(text)].flatMap((t) => words(t.replace(/[^A-Za-z0-9' ]+/g, " "))));
   const ours = (s: string) => { const w = words(s).filter((x) => !FREE.has(x)); return !w.length || w.filter((x) => said.has(x)).length / w.length >= 0.5; };
   const whenOk = (s: string) => words(s).every((x) => said.has(x) || /^\d/.test(x));
   const items: AiItem[] = [];
@@ -152,9 +155,17 @@ export function planFromAi(ai: AiSort, data: HeadData, s: HeadSettings): DumpPla
 /** AI first, the phone's own sorter underneath. */
 export async function smartPlan(text: string, data: HeadData, s: HeadSettings, ask: typeof askAi = askAi): Promise<{ plan: DumpPlan; by: SortedBy }> {
   const local = planDump(text, data, s);
-  const ai = await ask(text, data).catch(() => null);
-  const ok = ai ? checkAi(text, ai, local.items) : null;
+  // What he wants remembered is the phone's to keep, word for word: the AI never sees it (Dec 26).
+  const facts = local.items.filter((i) => i.dest === "fact");
+  let left = fixDictation(text);
+  for (const f of facts) left = left.replace(f.src ?? "\u0000", " ");
+  if (facts.length && !left.replace(/[^a-z]+/gi, "").length) return { plan: local, by: "phone" };
+  const ai = await ask(left, data).catch(() => null);
+  const ok = ai ? checkAi(text, ai, local.items.filter((i) => i.dest !== "fact")) : null;
   if (!ok) return { plan: local, by: "phone" };
   const plan = planFromAi(ok, data, s);
-  return plan.items.length ? { plan, by: "ai" } : { plan: local, by: "phone" };
+  if (!plan.items.length) return { plan: local, by: "phone" };
+  const said = facts.map((f) => new Set(words(f.title)));
+  const items = plan.items.filter((i) => { const w = words(i.title); return !w.length || !said.some((x) => w.filter((y) => x.has(y)).length >= w.length * 0.8); });
+  return { plan: { ...plan, items: [...items, ...facts] }, by: "ai" };
 }

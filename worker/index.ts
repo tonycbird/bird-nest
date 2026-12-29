@@ -7,7 +7,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { b64uEncode, pushHostOk, sendPush, vapidPairOk, whyNot, type PushSub, type Vapid } from "./webpush";
 import { bankCron, bankFetch, sessionUser, type BankEnv } from "./bank";
-import { Courier, courierCron, linkInSupabase } from "./courier";
+import { Courier, courierCron, calCron, syncCalendar, linkInSupabase } from "./courier";
+import { feedCalendar, calDays } from "./ical";
+import { dumpReply, dumpText } from "./dump";
 import { runSort, sortInput, SORT_CAP, type Ai } from "./sort";
 export { Bank } from "./bank";
 export { Courier } from "./courier";
@@ -28,7 +30,9 @@ type Reply = Record<string, string | number | boolean | null>;
 /** briefed: days that got Nest's 5 AM brief, which takes the place of that day's morning buzz (one buzz, not two). */
 interface State { sub: PushSub | null; keyHash: string; items: Item[]; sent: number; lastStatus: number; lastAt: number; lastWhy?: string; briefed?: string[] }
 
-const MAX_ITEMS = 40;
+const MAX_ITEMS = 80;
+/** Too many planned: the soonest ones stay (Dec 26: it used to drop the next ones up). */
+const soonest = (items: Item[]) => [...items].sort((a, b) => a.at - b.at).slice(0, MAX_ITEMS);
 interface KeyPair { publicKey: string; privateKey: string }
 
 /** The helper's own push key: made once, kept in one Durable Object, the same for every phone. */
@@ -80,7 +84,7 @@ function cleanItems(raw: unknown, now: number, bodyMax = 160): Item[] {
   for (const r of raw.slice(0, MAX_ITEMS)) {
     const x = r as Record<string, unknown>;
     const id = clip(x.id, 64), at = Number(x.at), title = clip(x.title, 60);
-    if (!id || !title || !Number.isFinite(at) || at < now - 60_000 || at > now + 9 * 864e5) continue;
+    if (!id || !title || !Number.isFinite(at) || at < now - 60_000 || at > now + 46 * 864e5) continue; // six weeks and a bit: a heads up still comes if he hasn't opened Perch (Dec 29)
     out.push({ id, at, title, body: clip(x.body, bodyMax), tag: clip(x.tag, 40), url: clip(x.url, 120), ttl: Math.min(Math.max(Number(x.ttl) || 120, 30), 3600) });
   }
   return out;
@@ -122,7 +126,7 @@ export class Notifier extends DurableObject<Env> {
       const replace = clip(body.replace, 40);
       const items = cleanItems(body.items, now);
       const ids = new Set(items.map((i) => i.id));
-      s.items = s.items.filter((i) => !ids.has(i.id) && !(replace && i.id.startsWith(replace)) && i.at > now - LATE_MS).concat(items).slice(-MAX_ITEMS);
+      s.items = soonest(s.items.filter((i) => !ids.has(i.id) && !(replace && i.id.startsWith(replace)) && i.at > now - LATE_MS).concat(items));
       s.items = s.items.filter((i) => !briefedMorning(s, i));
       await this.save(s);
       return { status: 200, body: { ok: true, count: s.items.length, next: s.items[0]?.at ?? null } };
@@ -177,7 +181,7 @@ export class Notifier extends DurableObject<Env> {
     for (const i of items) if (i.id.startsWith("brief:")) briefed.add(i.id.slice(6));
     s.briefed = [...briefed].sort().slice(-5);
     const ids = new Set(items.map((i) => i.id));
-    s.items = s.items.filter((i) => !ids.has(i.id) && !off.has(i.id)).concat(items).filter((i) => !briefedMorning(s, i)).slice(-MAX_ITEMS);
+    s.items = soonest(s.items.filter((i) => !ids.has(i.id) && !off.has(i.id)).concat(items).filter((i) => !briefedMorning(s, i)));
     await this.save(s);
     return true;
   }
@@ -238,6 +242,68 @@ async function sortFetch(req: Request, env: Env): Promise<Response> {
   }
 }
 
+/** One-press dump (N3). From the iPhone's Action button (a Shortcut): his capture key + what he said.
+    Kept for the phone, counted by the AI when it can, and the Shortcut shows the reply as a notification. */
+async function dumpFetch(req: Request, env: Env, what: string | undefined): Promise<Response> {
+  if (req.method !== "POST") return json({ ok: false, why: "POST_ONLY" }, 405);
+  const courier = env.COURIER.get(env.COURIER.idFromName("courier"));
+  const plain = (t: string, status = 200) => new Response(t, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  if (!what) {
+    const uid = await courier.whoseDumpKey((req.headers.get("x-perch-key") || "").trim());
+    if (!uid) return plain("Perch doesn't know this key. Set it up again in Perch: Settings, One-press dump.", 401);
+    const raw = await req.text();
+    if (raw.length > 30_000) return plain("That was too long for one dump. Try it in two.", 413);
+    const text = dumpText(raw, req.headers.get("content-type") || "");
+    if (text.length < 3) return plain("Didn't catch anything. Try again.", 400);
+    const keys = env.KEYS.get(env.KEYS.idFromName("vapid"));
+    const day = new Date().toISOString().slice(0, 10);
+    if (!(await keys.tick(["dump:" + uid], [80], day))) return plain("That's a lot for one day. Open Perch to add more.", 429);
+    let sorted: Awaited<ReturnType<typeof runSort>> = null;
+    if (env.AI && (await keys.tick(["sort:" + uid, "sort:all"], [SORT_CAP.each, SORT_CAP.all], day))) {
+      const { from } = calDays();
+      const input = sortInput({ text, today: from, weekday: new Date(from + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }) });
+      // The Shortcut is waiting: the AI gets 8 seconds, then the dump is kept anyway and counted on the phone.
+      if (typeof input !== "string") sorted = await Promise.race([runSort(env.AI, input).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 8_000))]);
+    }
+    const id = crypto.randomUUID();
+    await courier.addDump(uid, { id, at: Date.now(), text, n: sorted?.items.length });
+    return plain(dumpReply(sorted?.items.map((i) => i.title) ?? null));
+  }
+  const token = /^Bearer\s+(\S+)$/.exec(req.headers.get("authorization") || "")?.[1];
+  const uid = token ? await sessionUser(req, env) : null;
+  if (!uid || !token) return json({ ok: false, why: "SIGN_IN" }, 401);
+  if (what === "key") return json({ ok: true, key: await courier.newDumpKey(uid) });
+  if (what === "status") { const o = (await courier.owners())[uid]; return json({ ok: true, set: !!o?.dumpKey, waiting: o?.dumps?.length ?? 0 }); }
+  return json({ ok: true, dumps: await courier.takeDumps(uid) });
+}
+
+/** Live calendar (0010): his calendar's private address, kept by the helper. Signed in only. */
+async function calFetch(req: Request, env: Env, what: string): Promise<Response> {
+  if (req.method !== "POST") return json({ ok: false, why: "POST_ONLY" }, 405);
+  const token = /^Bearer\s+(\S+)$/.exec(req.headers.get("authorization") || "")?.[1];
+  const uid = token ? await sessionUser(req, env) : null;
+  if (!uid || !token) return json({ ok: false, why: "SIGN_IN" }, 401);
+  const courier = env.COURIER.get(env.COURIER.idFromName("courier"));
+  if (what === "status") {
+    const o = (await courier.owners())[uid];
+    return json({ ok: true, linked: !!o?.ics, calendar: o?.icsCal ?? null, at: o?.icsAt ?? null, err: o?.icsErr ?? "", n: o?.icsN ?? 0 });
+  }
+  if (what === "unlink") { await courier.setIcs(uid, null); return json({ ok: true, linked: false }); }
+  const raw = await req.text();
+  if (raw.length > 2_000) return json({ ok: false, why: "TOO_BIG" }, 413);
+  let body: { url?: unknown };
+  try { body = JSON.parse(raw) as { url?: unknown }; } catch { return json({ ok: false, why: "BAD_JSON" }, 400); }
+  const url = String(body.url ?? "").trim();
+  const cal = feedCalendar(url);
+  if (!cal) return json({ ok: false, why: "NOT_PRIVATE_ADDRESS" }, 400);
+  const secret = await courier.ensure(uid);
+  if (!(await linkInSupabase(env, token, secret))) return json({ ok: false, why: "SUPABASE" }, 502);
+  await courier.setIcs(uid, url, cal);
+  const o = (await courier.owners())[uid];
+  const r = await syncCalendar(env, courier, uid, o);
+  return json({ ok: !r.err, linked: true, calendar: cal, n: r.n, err: r.err });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -245,6 +311,10 @@ export default {
     const bank = url.pathname.match(/^\/api\/bank\/([a-z]+)$/);
     if (bank) return bankFetch(req, env, bank[1]);
     if (url.pathname === "/api/sort") return sortFetch(req, env);
+    const dump = url.pathname.match(/^\/api\/dump(?:\/(key|take|status))?$/);
+    if (dump) return dumpFetch(req, env, dump[1]);
+    const cal = url.pathname.match(/^\/api\/cal\/(link|unlink|status)$/);
+    if (cal) return calFetch(req, env, cal[1]);
     if (url.pathname === "/api/push/key") {
       const v = await vapidFor(env).catch(() => null);
       // pair: a check that the helper can sign with the key it hands out.
@@ -293,5 +363,7 @@ export default {
     try {
       await courierCron(env, env.COURIER.get(env.COURIER.idFromName("courier")), (d) => env.NOTIFIER.get(env.NOTIFIER.idFromName(d)));
     } catch (e) { console.log("courier cron", String((e as Error)?.message ?? e)); }
+    try { await calCron(env, env.COURIER.get(env.COURIER.idFromName("courier"))); }
+    catch (e) { console.log("calendar cron", String((e as Error)?.message ?? e)); }
   },
 };

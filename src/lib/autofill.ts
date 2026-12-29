@@ -18,6 +18,7 @@ import { slotToday } from "./slots";
 import { fitAround } from "./fit-around";
 import { placeDrives } from "./drives";
 import { groceryOn } from "./focus";
+import { caughtUp } from "./sync";
 
 /** What goes in by itself. Everything else Claude suggests is set aside. */
 export const AUTO_APPLY = new Set(["task", "grocery", "ramble_split"]);
@@ -43,6 +44,7 @@ export async function settleProposals(): Promise<number> {
   settling = true;
   let n = 0;
   try {
+    await caughtUp();
     const pending: Proposal[] = await db.proposals.where("status").equals("pending").toArray();
     for (const p of pending) {
       try {
@@ -115,6 +117,7 @@ export async function fillDays(): Promise<void> {
   if (running) { again = true; return; }
   running = true;
   try {
+    await caughtUp(); // the other device may have laid out today already
     do {
       again = false;
       const t = today();

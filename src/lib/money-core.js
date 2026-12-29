@@ -431,6 +431,13 @@ function billsBetween(bills, fromISO, toISO) {
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
+/** A payment nobody has placed yet that is surely this bill: the same amount (within 2%, or a dollar), near its day, and not
+    something the bank calls food, gas or fun. Without this, rent that left this morning would be counted twice until it's sorted. */
+const NOT_BILL = /^(FOOD_|TRANSPORTATION_GAS|ENTERTAINMENT_|GENERAL_MERCHANDISE_|TRAVEL_|PERSONAL_CARE_)/;
+export function billLike(t, b) {
+  return t.amount < 0 && !NOT_BILL.test(t.hint || "") && Math.abs(-t.amount - b.amount) <= Math.max(1, b.amount * 0.02) && Math.abs(dayNo(t.date) - dayNo(b.date)) <= 10;
+}
+
 /** From the last payday to the day before the next: what came in, the bills due in that stretch, what's
     been spent on everything else, and what's left (and per day). Plus the next paycheck against its own
     bills, which is where "rent needs money held back" shows. `sorted` = budget-account purchases with
@@ -444,25 +451,66 @@ export function payPeriod(d, todayISO, sorted, statusOf) {
   const end = addDays(next.date, -1);
   const billCats = new Set((d.bills || []).filter((b) => b.type === "expense" && b.categoryId).map((b) => b.categoryId));
   const income = d.income || new Set();
-  const landed = money((sorted || []).filter((t) => t.amount > 0 && t.date >= addDays(start.date, -1) && t.date <= addDays(start.date, 2) && (income.has(t.cat) || /^INCOME_/.test(t.hint || ""))).reduce((a, t) => a + t.amount, 0));
+  let all = sorted || [];
+  const nearPay = (t) => t.amount > 0 && t.date >= addDays(start.date, -1) && t.date <= addDays(start.date, 2);
+  const landed = money(all.filter((t) => nearPay(t) && (income.has(t.cat) || /^INCOME_/.test(t.hint || ""))).reduce((a, t) => a + t.amount, 0));
   // An extra payoff (Visa Platinum is "payoff" in Bird Budgeting's ladder) is a choice, not a bill: listed, not counted.
   const optional = d.optional || new Set();
   const line = ({ r, date }) => ({ id: r.id, name: String(r.name || "").replace(/\s*\(.*?\)\s*/g, " ").trim().slice(0, 32), date, amount: money(r.amount), optional: optional.has(r.categoryId) });
-  const bills = billsBetween(d.bills, start.date, end).map((x) => ({ ...line(x), paid: !!statusOf?.(x.r, x.date) }));
-  // Everything else spent since payday (bills are counted above; unsorted counts, to be safe).
-  const spent = money((sorted || []).filter((t) => t.amount < 0 && t.date >= start.date && t.date <= todayISO && t.cat !== SKIP && !billCats.has(t.cat) && !(income.has(t.cat))).reduce((a, t) => a - t.amount, 0));
+  const due = billsBetween(d.bills, start.date, end).map((x) => ({ ...line(x), cat: x.r.categoryId || "", paid: !!statusOf?.(x.r, x.date) }));
+  const as = new Map(); // unplaced payment → the bill it surely is
+  for (const b of due.filter((x) => !x.paid && !x.optional && x.cat)) {
+    const t = all.find((x) => !x.cat && !as.has(x) && x.date <= todayISO && billLike(x, b));
+    if (t) { as.set(t, b.cat); b.paid = b.guess = true; }
+  }
+  if (as.size) all = all.map((t) => (as.has(t) ? { ...t, cat: as.get(t) } : t));
+  const bills = due.map(({ cat, guess, ...b }) => { void cat; return guess ? { ...b, paid: false } : b; }); // the list still says "not placed yet"
+  const mine = all.filter((t) => t.date >= start.date && t.date <= todayISO && t.cat !== SKIP && !income.has(t.cat));
+  // What left for each bill's envelope since payday: the real amount beats the expected one (Dec 27).
+  const out = {};
+  for (const t of mine) if (t.amount < 0 && t.cat && billCats.has(t.cat) && !optional.has(t.cat)) out[t.cat] = money((out[t.cat] || 0) - t.amount);
+  const early = (cat) => all.some((t) => t.cat === cat && t.amount < 0 && t.date < start.date && t.date >= addDays(start.date, -10)); // the check before this one paid it
+  let billsTotal = 0, toCome = 0;
+  const waiting = []; // each bill still to leave the bank, with its day (Dec 29: the low-balance warning walks them)
+  const seen = new Set();
+  for (const b of due.filter((x) => !x.optional)) {
+    const key = b.cat || "bill:" + b.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const group = due.filter((x) => !x.optional && (x.cat || "bill:" + x.id) === key);
+    const paid = group.filter((x) => x.paid).reduce((a, x) => a + x.amount, 0), open = group.filter((x) => !x.paid).reduce((a, x) => a + x.amount, 0);
+    const got = out[key] || 0;
+    // Marked paid by hand in the last few days, and the bank hasn't shown it: it's still on its way out.
+    const said = got > 0 ? 0 : group.filter((x) => x.paid && (d.marks || []).some((m) => m.recurringId === x.id && m.date && m.date >= addDays(todayISO, -4) && m.date <= todayISO)).reduce((a, x) => a + x.amount, 0);
+    toCome += open + said;
+    for (const x of group) if (!x.paid) waiting.push({ name: x.name, date: x.date < todayISO ? todayISO : x.date, amount: x.amount });
+    if (said > 0) waiting.push({ name: group[0].name, date: todayISO, amount: said });
+    billsTotal += open + (open > 0 ? Math.max(got, paid) : got > 0 ? got : early(key) ? 0 : paid);
+  }
+  billsTotal = money(billsTotal); toCome = money(toCome);
+  // Everything else since payday: unsorted counts, to be safe; a refund counts back; so does an extra payoff he made, and a bill from another stretch.
+  const other = mine.filter((t) => !billCats.has(t.cat) || optional.has(t.cat)).reduce((a, t) => a - (t.amount < 0 || (t.cat && !optional.has(t.cat)) ? t.amount : 0), 0);
+  const spent = money(Math.max(0, other) + Object.keys(out).filter((k) => !seen.has(k)).reduce((a, k) => a + out[k], 0));
   const inAmt = landed > 0 ? landed : start.amount;
-  const billsTotal = money(bills.filter((b) => !b.optional).reduce((a, b) => a + b.amount, 0));
   const extra = money(bills.filter((b) => b.optional).reduce((a, b) => a + b.amount, 0));
   const left = money(inAmt - billsTotal - spent);
   const daysLeft = Math.max(1, dayNo(end) - dayNo(todayISO) + 1);
-  const nb = billsBetween(d.bills, next.date, addDays(after.date, -1)).map(line);
+  const nb = billsBetween(d.bills, next.date, addDays(after.date, -1)).map((x) => ({ ...line(x), ...(statusOf?.(x.r, x.date) ? { paid: true } : {}) }));
   const nbTotal = money(nb.filter((b) => !b.optional).reduce((a, b) => a + b.amount, 0));
   const nbExtra = money(nb.filter((b) => b.optional).reduce((a, b) => a + b.amount, 0));
+  const nextLeft = money(next.amount - nbTotal);
+  // The number to live on (Dec 27): what the bank really has, less the bills still to come, less what the next check can't
+  // cover. The bank's own balance keeps it true even when nothing's been sorted. No fresh balance: the check's own math.
+  const hold = nextLeft < 0 ? -nextLeft : 0;
+  const bank = d.bank && Number.isFinite(d.bank.balance) ? money(d.bank.balance) : null;
+  const came = landed > 0 || all.some((t) => nearPay(t) && t.amount >= start.amount * 0.4);
+  const coming = bank != null && !came && todayISO <= addDays(start.date, 2) ? start.amount : 0; // payday morning, before it lands
+  const live = money((bank != null ? bank + coming - toCome : left) - hold);
   return {
     start: start.date, end, in: inAmt, expected: start.amount, landed, upside: start.upside,
     bills, billsTotal, extra, spent, left, daysLeft, perDay: money(left / daysLeft),
-    next: { start: next.date, end: addDays(after.date, -1), in: next.amount, upside: next.upside, bills: nb, billsTotal: nbTotal, extra: nbExtra, left: money(next.amount - nbTotal) },
+    toCome, waiting: waiting.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.amount - a.amount)), bank, coming, hold, live, liveDay: Math.floor(live / daysLeft),
+    next: { start: next.date, end: addDays(after.date, -1), in: next.amount, upside: next.upside, bills: nb, billsTotal: nbTotal, extra: nbExtra, left: nextLeft },
   };
 }
 
@@ -713,7 +761,7 @@ export function nestSummary(d, todayISO) {
   }, todayISO);
   const statusOf = paidCheck(d.bills, sorted, marks, todayISO);
   const optional = new Set(envelopes.filter((e) => e.priority === "payoff").map((e) => e.key));
-  const paycheck = payPeriod({ bills: d.bills, income: ctx.income, optional }, todayISO, sorted, statusOf);
+  const paycheck = payPeriod({ bills: d.bills, income: ctx.income, optional, bank: d.bank, marks }, todayISO, sorted, statusOf);
   const billCats = new Set((d.bills || []).filter((b) => b.type === "expense" && b.categoryId).map((b) => b.categoryId));
   const trend = trends(sorted, envelopes, new Set([...billCats, ...ctx.income]), todayISO);
   // The month's envelopes as the Money tab shows them (refunds count back), so Today's "$X left" always matches.

@@ -3,6 +3,7 @@
    seconds later (time for Undo), and Claude's next calendar check adds it to Google (calendar_adds, migration 0009)
    and marks it done. When the calendar copy brings it back from Google, the phone's own copy steps aside.
    The same shape as his invite answers (answers.ts). */
+import { getMark, setMark } from "./marks";
 import { useSyncExternalStore } from "react";
 import { db, type CalEvent } from "./db";
 import { CLOUD, supabase } from "./supabase";
@@ -64,14 +65,21 @@ export async function addPlan(p: Plan): Promise<{ add: Add; undo: () => Promise<
   await db.calendar.put(eventOf(a, await mainCalendar()));
   clearTimeout(timer);
   timer = setTimeout(() => void flushAdds().catch(() => 0), SEND_AFTER);
-  const undo = async () => {
-    const now = adds.find((x) => x.id === a.id);
-    if (now?.sent && now.status === "pending") save(adds.map((x) => (x.id === a.id ? { ...x, status: "canceled" as const } : x)));
-    else save(adds.filter((x) => x.id !== a.id));
-    await db.calendar.delete(localId(a));
-    void flushAdds().catch(() => 0);
-  };
-  return { add: a, undo };
+  return { add: a, undo: async () => { await takeOff(a); } };
+}
+async function takeOff(a: Add) {
+  const now = adds.find((x) => x.id === a.id);
+  if (now?.sent && now.status === "pending") save(adds.map((x) => (x.id === a.id ? { ...x, status: "canceled" as const } : x)));
+  else save(adds.filter((x) => x.id !== a.id));
+  await db.calendar.delete(localId(a));
+  void flushAdds().catch(() => 0);
+}
+/** "Cancel the haircut" (Dec 26), before Claude has put it on Google. The undo makes the plan again. */
+export async function cancelAdd(id: string): Promise<() => Promise<void>> {
+  const a = adds.find((x) => x.id === id);
+  if (!a) return async () => undefined;
+  await takeOff(a);
+  return async () => { await addPlan({ title: a.title, day: a.day, start: a.start, end: a.end, place: a.place, who: a.who }); };
 }
 
 /** Send what's waiting, and take back what he undid (when signed in and online). Tried again on the next sync. */
@@ -136,10 +144,9 @@ export function layAdds(events: CalEvent[], calendar: string): CalEvent[] {
 /* ---------- people: "confirm with Marty?" the day before ---------- */
 export interface Confirm { key: string; title: string; who: string | null; day: string; start: string | null; place: string | null; phone: string | null }
 const PHONE = /(?:\+?1[\s.-]?)?\(?(\d{3})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})\b/;
-const DONE_LS = "nest:confirmed";
-const doneKeys = (): string[] => { try { return JSON.parse(localStorage.getItem(DONE_LS) || "[]") as string[]; } catch { return []; } };
+const doneKeys = (): string[] => { try { return JSON.parse(getMark("confirmed") || "[]") as string[]; } catch { return []; } };
 export function markConfirmed(key: string) {
-  try { localStorage.setItem(DONE_LS, JSON.stringify([...doneKeys().filter((k) => k !== key), key].slice(-60))); } catch { /* storage blocked */ }
+  setMark("confirmed", JSON.stringify([...doneKeys().filter((k) => k !== key), key].slice(-60)));
   subs.forEach((f) => f());
 }
 /** Plans with someone, tomorrow (from noon today) or later today: confirm the day before.
@@ -164,4 +171,4 @@ export function toConfirm(events: CalEvent[], today: string, nowMin: number): Co
   }
   return out.sort((x, y) => (x.day + (x.start ?? "")).localeCompare(y.day + (y.start ?? "")));
 }
-export const useConfirmKeys = () => useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => localStorage.getItem(DONE_LS) ?? "", () => "");
+export const useConfirmKeys = () => useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => getMark("confirmed"), () => "");

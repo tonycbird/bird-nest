@@ -9,12 +9,19 @@ import { DEFAULT_TZ } from "../lib/dayKey";
 import { addDays, keyLabel, today } from "../lib/time";
 import { WEEKDAY, blocksFor, dayShape, dowOf, loadWeek, resetWeek } from "../lib/week";
 import { CLOUD } from "../lib/supabase";
-import { cloud, cloudCounts, restoreFromCloud, signOut as cloudSignOut, stuckRows, syncNow } from "../lib/sync";
+import { canSpeak, prime, setVoice, speak, voiceName, voices } from "../lib/speak";
+import { chirp } from "../lib/sound";
+import { deviceName } from "../lib/device";
+import { safetyCopies, safetyCopy } from "../lib/safety";
+import { cloud, cloudCounts, others, restoreFromCloud, signOut as cloudSignOut, stuckRows, syncNow } from "../lib/sync";
 import SignIn from "./SignIn";
 import { TestingSettings } from "./Testing";
 import { BuzzCard } from "./BuzzCard";
 import { BankCard } from "./BankCard";
+import { LiveCalCard } from "./LiveCalCard";
+import { OnePressCard } from "./OnePressCard";
 import { setFocus, useFocus } from "../lib/focus";
+import { moneyOnNow } from "./MoneyDay";
 import { calendarNames, DAY_DEFAULTS, pickedCalendars, type DayPrefs } from "../lib/autofill";
 import { useToast } from "../lib/toast";
 import { go, goTab } from "../head/useHead";
@@ -45,6 +52,8 @@ export default function Settings(props: { email: string; online: boolean }) {
   const fitFile = useRef<HTMLInputElement>(null);
   const [fitPending, setFitPending] = useState<FitnessBackup | null>(null);
   const fit = useLiveQuery(() => fitCounts(), [], { docs: 0, months: 0 });
+  const [copies, setCopies] = useState<{ at: string; why: string }[]>([]);
+  useEffect(() => { void safetyCopies().then(setCopies).catch(() => undefined); }, []);
   const stale = !last || Date.now() - Date.parse(last) > 7 * 864e5;
 
   async function backup() {
@@ -83,20 +92,21 @@ export default function Settings(props: { email: string; online: boolean }) {
     <>
       <header className="top">
         <MenuButton />
-        <div className="grow"><div className="date">Settings</div><h1 className="sentence">Perch</h1></div>
-        <button className="gear" aria-label="Back to Today" onClick={() => goTab("today")}><Icon n="close" size={20} tone={false} /></button>
+        <div className="grow"><h1 className="sentence">Settings</h1></div>
+        <button className="iconbtn" aria-label="Back to Today" onClick={() => goTab("today")}><Icon n="close" size={20} tone={false} /></button>
       </header>
 
       <Look />
       <DayCard />
       <BuzzCard />
+      <OnePressCard />
       <LaterCard />
       {focus.money && <BankCard />}
       <TestingSettings />
 
       <div className="lbl">Your data</div>
       <div className="card">
-        <div className="kv"><span>Stored</span><span className="muted">On this phone</span></div>
+        <div className="kv"><span>Stored</span><span className="muted">On this {deviceName()}</span></div>
         <div className="kv"><span>Blocks · steps</span><span className="muted">{stats.blocks} · {stats.steps}</span></div>
         <div className="kv"><span>Tasks</span><span className="muted">{stats.tasks}</span></div>
         <div className="kv"><span>Last backup</span><span className="muted" style={stale ? { color: "var(--warn-ink)", fontWeight: 700 } : undefined}>{stale && <I n="warn" />} {ago(last)}</span></div>
@@ -105,6 +115,7 @@ export default function Settings(props: { email: string; online: boolean }) {
       <div className="stack" style={{ marginTop: 10 }}>
         <button className="btn primary" onClick={backup}><I n="download" /> Back up now</button>
         <button className="btn" onClick={() => file.current?.click()}><I n="upload" /> Restore from file</button>
+        {copies.map((x) => <button key={x.at} className="btn" onClick={async () => { const b = await safetyCopy(x.at); if (b) saveJSON(b, `perch-copy-${x.at.slice(0, 10)}.json`); }}><I n="download" /> Safety copy, {new Date(x.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</button>)}
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void pick(e.target.files?.[0])} />
       </div>
       {pending && (
@@ -121,6 +132,7 @@ export default function Settings(props: { email: string; online: boolean }) {
       <div className="lbl">Head</div>
       <button className="btn" style={{ width: "100%" }} onClick={() => { go("settings"); goTab("head"); }}><I n="settings" /> Head settings</button>
 
+      {focus.extras && <>{/* Body waits under Extras (Dec 13) */}
       <div className="lbl">Body</div>
       <div className="card">
         <div className="kv"><span>Fitness data</span><span className="muted">{fit.docs ? `${fit.months} months of logs` : "Not set up yet"}</span></div>
@@ -140,8 +152,9 @@ export default function Settings(props: { email: string; online: boolean }) {
           </div>
         </div>
       )}
+      </>}
 
-      <div className="lbl">River trash · {bin.length}</div>
+      <div className="lbl">Trash from your days · {bin.length}</div>
       <button className="btn" style={{ width: "100%" }} onClick={() => setShowTrash(!showTrash)}>{showTrash ? "Hide" : "Show"}</button>
       {showTrash && (
         <div className="card" style={{ marginTop: 8 }}>
@@ -193,6 +206,7 @@ function CloudCard() {
         {c.signedIn && <>
           <div className="kv"><span>Claude's door</span><span className="muted">{c.claimed ? "Open" : "Waiting"}</span></div>
           <div className="kv"><span>Last sync</span><span className="muted">{c.busy ? "Syncing…" : since(c.lastSync)}</span></div>
+          {others().map((o) => <div key={o.id} className="kv"><span>Also on</span><span className="muted">{o.name}{o.day === today() ? "" : ` · ${since(o.day + "T12:00:00")}`}</span></div>)}
           <div className="kv"><span>Waiting to go up</span><span className="muted">{c.pending}</span></div>
           {Object.keys(stuckRows()).length > 0 && <div className="kv"><span>Couldn't go up</span><span className="muted" title={Object.values(stuckRows()).join(" · ")}>{Object.keys(stuckRows()).length} {Object.keys(stuckRows()).length === 1 ? "row" : "rows"}</span></div>}
           {c.error && <div className="kv"><span>Problem</span><span className="muted" style={{ color: "var(--warn-ink)" }}>{c.error}</span></div>}
@@ -236,7 +250,8 @@ function DayCard() {
           <label key={n} className="kv"><span className="kv-name"><I n="calendar" /> {n}</span><input type="checkbox" checked={picked.has(n)} onChange={(e) => flip(n, e.target.checked)} /></label>
         ))}
       </div>
-      <p className="quiet" style={{ marginTop: 8 }}>These land on your River by themselves.</p>
+      <p className="quiet" style={{ marginTop: 8 }}>These land on your day by themselves.</p>
+      <LiveCalCard />
       {p.week && <WeekCard />}
     </>
   );
@@ -272,6 +287,9 @@ function Look() {
   const [, redraw] = useState(0);
   useEffect(() => onTheme(() => redraw((n) => n + 1)), []);
   const details = useSetting<boolean>("details", false);
+  const f = useFocus();
+  const [vs, setVs] = useState(() => voices()); // the phone hands its voices over a moment late
+  useEffect(() => { const t = window.setTimeout(() => setVs(voices()), 700); return () => window.clearTimeout(t); }, []);
   const sun = sunLabel();
   const opts: [ThemeMode, string][] = [["auto", "Follow the sun"], ["light", "Light"], ["dark", "Dark"]];
   return (
@@ -286,7 +304,12 @@ function Look() {
         <p className="quiet" style={{ marginTop: 10 }}>
           {mode === "auto" ? `Light from ${sun.rise} to ${sun.set}, dark the rest. Now: ${resolve() === "light" ? "light" : "dark"}.` : mode === "light" ? "Always light." : "Always dark."}
         </p>
-        <label className="kv" style={{ marginTop: 6 }}><span>Show details</span><input type="checkbox" checked={details} onChange={(e) => void setSetting("details", e.target.checked)} /></label>
+        <label className="kv" style={{ marginTop: 6 }}><span>The bird on Today</span><input type="checkbox" checked={f.bird} onChange={(e) => setFocus({ bird: e.target.checked })} /></label>
+        <label className="kv"><span>Little chirps when things get done</span><input type="checkbox" checked={f.sounds} onChange={(e) => { setFocus({ sounds: e.target.checked }); if (e.target.checked) chirp("ring", true); }} /></label>
+        {canSpeak() && <div className="kv"><span>Perch's voice</span><span className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+          {vs.length > 1 && <select className="field sm" style={{ maxWidth: 150 }} aria-label="Perch's voice" value={voiceName()} onChange={(e) => { setVoice(e.target.value); void speak(["Hi Anthony. I'm Perch."]); redraw((n) => n + 1); }}><option value="">Best one</option>{vs.slice(0, 14).map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}</select>}
+          <button className="btn sm" onClick={() => { prime(); void speak(["Hi Anthony. I'm Perch."]); }}><I n="play" tone={false} /> Hear it</button></span></div>}
+        <label className="kv"><span>Show details</span><input type="checkbox" checked={details} onChange={(e) => void setSetting("details", e.target.checked)} /></label>
       </div>
     </>
   );
@@ -299,9 +322,10 @@ function LaterCard() {
     <>
       <div className="lbl">Coming later</div>
       <div className="card">
-        <p className="quiet" style={{ marginBottom: 6 }}>Scheduling first. Turn these back on when you're ready; nothing was deleted.</p>
-        <label className="kv"><span><I n="coin" /> Money</span><input type="checkbox" checked={f.money} onChange={(e) => setFocus({ money: e.target.checked })} /></label>
+        <p className="quiet" style={{ marginBottom: 6 }}>Scheduling first. Turn these back on when you're ready; nothing was deleted. Extras: Body, What now, Ramble, Plan my day, Weekly review, Anytime, Someday and more task fields.</p>
+        <label className="kv"><span><I n="coin" /> Money</span><input type="checkbox" checked={f.money} onChange={(e) => (e.target.checked ? void moneyOnNow() : setFocus({ money: false }))} /></label>
         <label className="kv"><span><I n="groceries" /> Groceries</span><input type="checkbox" checked={f.grocery} onChange={(e) => setFocus({ grocery: e.target.checked })} /></label>
+        <label className="kv"><span><I n="layers" /> Extras</span><input type="checkbox" checked={f.extras} onChange={(e) => setFocus({ extras: e.target.checked })} /></label>
       </div>
     </>
   );

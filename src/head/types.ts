@@ -35,6 +35,7 @@ export interface Task {
   tod: Tod;
   time: string | null;
   due: string | null;
+  opens?: string | null;     // a window: it opens this day and is due by `due` (tags, sign-ups) (Dec 29)
   someday: boolean;
   contexts: string[];
   energy: Energy;

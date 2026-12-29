@@ -34,9 +34,6 @@ export interface MoneySummary {
   trends?: import("./money-core.js").Trends;
 }
 
-/** Bird Budgeting's own link (it opens in Safari). */
-export const BUDGET_URL = "https://claude.ai/code/artifact/edb46b38-b8d7-4236-838f-5f9ad2f1f7cd";
-
 export const fmtMoney = (n: number, round = false) => {
   const v = Math.abs(n);
   const s = round || v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -89,7 +86,7 @@ export async function placeBillBlocks(day: string = riverToday()): Promise<numbe
     await addBlock({
       day, start: hhmm(at), end: hhmm(at + 15), kind: "money", icon: "bill", title: `Pay ${bill.name}`.slice(0, 48),
       // Perch sees the payment in the bank by itself; Bird Budgeting needed it marked by hand.
-      steps: s.source === "nest" ? [{ label: "Open ICCU" }, { label: "Pay", value: fmtMoney(bill.amount) }] : [{ label: "Open ICCU" }, { label: "Pay", value: fmtMoney(bill.amount) }, { label: "Mark paid in Budget" }],
+      steps: [{ label: "Open ICCU" }, { label: "Pay", value: fmtMoney(bill.amount) }],
       source_type: "bill", source_id: sid,
     });
     taken.push(hhmm(at)); at += 15; n++;

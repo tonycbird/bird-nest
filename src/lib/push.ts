@@ -4,8 +4,9 @@ import { useSyncExternalStore } from "react";
 import { CLOUD, supabase } from "./supabase";
 
 /** subKey: the helper's public key this phone subscribed with (a new key needs a new subscription).
-    brief: Perch's 5 AM brief and meeting alerts (Dec 9). linkedAt: when this phone last linked the helper for them. */
-export interface PushPrefs { device: string; key: string; on: boolean; rest: boolean; shutdown: boolean; morning: boolean; subKey?: string; brief?: boolean; linkedAt?: number }
+    brief: Perch's 5 AM brief and meeting alerts (Dec 9). linkedAt: when this phone last linked the helper for them.
+    tasks: a buzz at a task's own time (Dec 26; on unless he turns it off). */
+export interface PushPrefs { device: string; key: string; on: boolean; rest: boolean; shutdown: boolean; morning: boolean; subKey?: string; brief?: boolean; linkedAt?: number; tasks?: boolean }
 const LS = "nest:push";
 
 function rand(n: number): string {

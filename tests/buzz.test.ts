@@ -15,7 +15,7 @@ describe("shutdown buzzes", () => {
     expect(new Date(b[0].at).getHours()).toBe(19);
     expect(new Date(b[0].at).getMinutes()).toBe(30);
     expect(b[0].url).toBe("/?open=shutdown");
-    expect(b[0].title).toBe("Shutdown");
+    expect(b[0].title).toBe("Close the day");
   });
   test("not tonight if already shut down, or if the time has passed", () => {
     expect(shutdownBuzzes({ shutdownTime: "19:00", offDays: [], lastShutdown: today }, today, now)[0].id).toBe("shutdown:2026-10-29");

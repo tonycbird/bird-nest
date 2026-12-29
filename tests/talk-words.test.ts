@@ -10,7 +10,7 @@ describe("Talk to Nest: what he means", () => {
     expect(u("Call Dave back")).toEqual({ k: "task", text: "Call Dave back", sure: true });
     expect(u("Call Smith ~15m")).toMatchObject({ k: "task", sure: true });
     expect(u("Pick up costumes tomorrow 5-5:30")).toMatchObject({ k: "task", text: "Pick up costumes tomorrow 5-5:30" });
-    expect(u("remind me to call mom tomorrow")).toEqual({ k: "task", text: "Call mom tomorrow", sure: true });
+    expect(u("remind me to call mom tomorrow")).toEqual({ k: "task", text: "Call mom tomorrow", sure: true, remind: true });
     expect(u("Gutters at the Smiths")).toMatchObject({ k: "task", sure: false });
     expect(u("add drill bits to my list")).toEqual({ k: "task", text: "Drill bits", sure: true });
   });
@@ -63,7 +63,7 @@ describe("Talk to Nest: what he means", () => {
   });
   it("everything else goes to Claude", () => {
     expect(u("Can you move my dentist appointment to next week?")).toMatchObject({ k: "claude" });
-    expect(u("What's the weather tomorrow?")).toMatchObject({ k: "claude" });
+    expect(u("What's the weather tomorrow?")).toMatchObject({ k: "ask", q: "weather" }); // the phone has the forecast (Dec 26)
     expect(u("I feel like this week is too full, what should I drop?")).toMatchObject({ k: "claude" });
     expect(u("thanks")).toEqual({ k: "thanks" });
     expect(u("help")).toEqual({ k: "help" });

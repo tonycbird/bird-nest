@@ -2,6 +2,7 @@
    (and so a new phone can restore). Every local write marks its row "dirty"; a dirty row is
    pushed to Supabase `nest_rows` when signed in and online. Claude's writes (proposals,
    calendar, mail) live in their own tables and are pulled down. Nothing here ever blocks the app. */
+import { isHold } from "./headsup"; // Perch's own busy holds on Google are not meetings
 import type { Session } from "@supabase/supabase-js";
 import { db, nowISO } from "./db";
 import { CLOUD, supabase } from "./supabase";
@@ -9,9 +10,11 @@ import { createStore } from "../head/useHead";
 import { today, addDays } from "./time";
 import { cleanDeep } from "./text";
 import { flushAnswers, laySaid } from "./answers";
+import { deviceId, deviceName } from "./device";
+import { applyRows, DOWN, type CloudRow } from "./twoway";
 
-/** Phone tables copied to the cloud. Photos stay on the phone; proposals/calendar/mail come down, not up. */
-export const SYNC_TABLES = ["days", "blocks", "steps", "settings", "areas", "projects", "tasks", "templates", "trash", "fit", "reports", "budget"] as const;
+/** Phone tables copied to the cloud. Photos too since Dec 26 (each is shrunk to under 240 KB); proposals/calendar/mail come down, not up. */
+export const SYNC_TABLES = ["days", "blocks", "steps", "settings", "areas", "projects", "tasks", "templates", "trash", "fit", "reports", "budget", "photos"] as const;
 type SyncTable = (typeof SYNC_TABLES)[number];
 
 const DIRTY = "nest:dirty";
@@ -28,6 +31,9 @@ const patch = (p: Partial<ReturnType<typeof cloud.get>>) => cloud.set((s) => ({ 
 /* ---------- dirty rows (kept in localStorage so a closed app still pushes later) ---------- */
 
 let dirty: Map<string, number> = load();
+/** When each row waiting to go up was deleted (so a later change on his other device can bring it back). */
+const GONE = "nest:dirty-gone";
+const gone = new Map<string, number>((() => { try { return Object.entries(JSON.parse(localStorage.getItem(GONE) || "{}") as Record<string, number>); } catch { return []; } })());
 let ver = 0;
 /* Writes that come FROM the cloud (a restore) aren't edits, so they aren't marked. Only that transaction is quiet:
    anything Anthony changes at the same moment still syncs. */
@@ -40,7 +46,10 @@ function load(): Map<string, number> {
 let saveT = 0;
 function save() {
   window.clearTimeout(saveT);
-  saveT = window.setTimeout(() => { try { localStorage.setItem(DIRTY, JSON.stringify([...dirty.keys()])); } catch { /* full or blocked */ } }, 50);
+  saveT = window.setTimeout(() => {
+    for (const k of gone.keys()) if (!dirty.has(k)) gone.delete(k);
+    try { localStorage.setItem(DIRTY, JSON.stringify([...dirty.keys()])); localStorage.setItem(GONE, JSON.stringify(Object.fromEntries(gone))); } catch { /* full or blocked */ }
+  }, 50);
   patch({ pending: dirty.size });
 }
 export function markDirty(tbl: string, id: unknown) {
@@ -52,16 +61,23 @@ export function markDirty(tbl: string, id: unknown) {
 export const pendingCount = () => dirty.size;
 
 /** Everything on the phone, marked to go up (first sign-in, or after a restore from a file). */
-export async function markAll(): Promise<number> {
+export async function markAll(except?: Set<string>): Promise<number> {
   for (const t of SYNC_TABLES) {
     const keys = await db.table(t).toCollection().primaryKeys();
-    for (const k of keys) dirty.set(t + SEP + String(k), ++ver);
+    for (const k of keys) if (!except?.has(t + SEP + String(k))) dirty.set(t + SEP + String(k), ++ver);
   }
   save();
   return dirty.size;
 }
 
 /* ---------- hooks: every write to a synced table marks its row ---------- */
+
+/** Each table's own "last changed" field. (Body keeps its own inside the document.) */
+const STAMP: Partial<Record<SyncTable, "_u" | "updated_at">> = { days: "updated_at", blocks: "updated_at", steps: "updated_at", settings: "updated_at", budget: "updated_at", areas: "_u", projects: "_u", tasks: "_u", templates: "_u" };
+function freshen(o: Record<string, unknown>, f: "_u" | "updated_at") {
+  const at = f === "_u" ? Number(o._u) || 0 : Date.parse(String(o.updated_at ?? "")) || 0;
+  if (Date.now() - at > 5000) o[f] = f === "_u" ? Date.now() : nowISO();
+}
 
 let hooked = false;
 export function installSync() {
@@ -70,16 +86,30 @@ export function installSync() {
   for (const t of SYNC_TABLES) {
     const table = db.table(t);
     const kp = table.schema.primKey.keyPath as string;
-    table.hook("creating", function (pk, obj, tx) { if (!isQuiet(tx)) markDirty(t, pk ?? (obj as Record<string, unknown>)[kp]); });
-    table.hook("updating", function (_mods, pk, _obj, tx) { if (!isQuiet(tx)) markDirty(t, pk); });
-    table.hook("deleting", function (pk, _obj, tx) { if (!isQuiet(tx)) markDirty(t, pk); });
+    const own = STAMP[t];
+    table.hook("creating", function (pk, obj, tx) {
+      if (isQuiet(tx)) return;
+      const o = obj as Record<string, unknown>;
+      if (t === "fit" && Date.now() - (Date.parse(String(o.updated_at ?? "")) || 0) > 5000 && o.value) { o.value = { ...(o.value as object), _u: Date.now() }; o._u = Date.now(); }
+      if (own) freshen(o, own); // brought back from the trash or a backup file: that's an edit made now
+      markDirty(t, pk ?? o[kp]);
+    });
+    table.hook("updating", function (mods, pk, _obj, tx) {
+      if (isQuiet(tx) || !Object.keys(mods as object).length) return; // saved again just as it was: not an edit
+      markDirty(t, pk);
+      if (own && !(own in (mods as Record<string, unknown>))) return { [own]: own === "_u" ? Date.now() : nowISO() }; // every edit carries its time
+    });
+    table.hook("deleting", function (pk, _obj, tx) { if (!isQuiet(tx)) { gone.set(t + SEP + String(pk), Date.now()); markDirty(t, pk); } });
   }
   if (!CLOUD) return;
+  // Once: the photos taken before they went up at all.
+  try { if (!localStorage.getItem("nest:photos-up")) { localStorage.setItem("nest:photos-up", "1"); void db.photos.toCollection().primaryKeys().then((ks) => ks.forEach((k) => markDirty("photos", k))).catch(() => undefined); } } catch { /* storage blocked */ }
   supabase.auth.onAuthStateChange((_e, s) => void onSession(s));
   void supabase.auth.getSession().then(({ data }) => onSession(data.session));
   window.addEventListener("online", () => schedule(500));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(800); });
   window.setInterval(() => { if (!document.hidden) schedule(0); }, 120_000);
+  window.setInterval(() => { if (!document.hidden && twoWay()) void pullLight(); }, 30_000);
 }
 
 let session: Session | null = null;
@@ -116,6 +146,9 @@ export async function syncNow(): Promise<boolean> {
     // calendar and Claude update, and nothing said so).
     try {
       await ensureJoined(session.user.id);
+      // His other device first, so nothing old goes over something new. If that keeps failing, his changes still go up.
+      try { if (await othersHere(session.user.id)) await pullOthers(); pullFails = 0; }
+      catch (e) { if (++pullFails < 3) throw e; errs.push(msg(e)); }
       await pullReports(); // before pushing, so Claude's "fixed" notes are never overwritten by an older copy
       await pushDirty(session.user.id);
       await pushDerived(session.user.id);
@@ -142,12 +175,119 @@ async function ensureJoined(userId: string) {
   let done = false;
   try { done = !!localStorage.getItem(key); } catch { /* blocked */ }
   if (!done) {
-    const n = await restoreFromCloud({ cloudWins: ["fit"] });
+    const got = new Set<string>();
+    // Body first, straight from the cloud (a new device's fresh defaults look newer than they are). Then everything
+    // else by the two-way rules, so a day this device already laid out by itself isn't on the River twice.
+    const n = await restoreFromCloud({ cloudWins: ["fit"], tables: ["fit"], got });
+    await pullOthers(got);
     if (n) { const { resetFitCache } = await import("../body/host"); await resetFitCache(); }
-    await markAll();
+    await markAll(got); // what just came down is already up there
     try { localStorage.setItem(key, nowISO()); } catch { /* blocked */ }
   }
   joined.add(userId);
+}
+
+/* ---------- his other device (Dec 26; the rules are in twoway.ts) ---------- */
+
+const PULL = "nest:pull", SEEN = "nest:pull-seen", OTHERS = "nest:others";
+const OVERLAP = 10 * 60_000;
+export interface Other { id: string; name: string; day: string }
+const readLS = <T,>(k: string, or: T): T => { try { return (JSON.parse(localStorage.getItem(k) || "null") as T) ?? or; } catch { return or; } };
+const writeLS = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full or blocked */ } };
+/** The other devices used in the last month, as last heard. */
+export const others = (): Other[] => readLS<Other[]>(OTHERS, []);
+export const twoWay = () => CLOUD && others().length > 0;
+
+/* Rows sent or taken in lately, by their cloud time: the pull looks back ten minutes, and these aren't news. */
+let seen: Record<string, number> | null = null;
+function noteSeen(k: string, at: string) { seen ??= readLS(SEEN, {}); seen[k] = Date.parse(at); }
+function saveSeen() {
+  if (!seen) return;
+  const from = Math.min(Date.parse(readLS<string>(PULL, "")) || Date.now(), Date.now()) - 2 * OVERLAP;
+  for (const k of Object.keys(seen)) if (!(seen[k] >= from)) delete seen[k];
+  writeLS(SEEN, seen);
+}
+
+let looked = 0;
+/** Say this device is in use (once a day), and see which others are. */
+async function othersHere(userId: string): Promise<boolean> {
+  const me = deviceId(), day = today();
+  if (!me) return false;
+  if (looked && Date.now() - looked < 10 * 60_000) return twoWay();
+  if (readLS<string>("nest:here", "") !== day) {
+    const at = nowISO();
+    const { error } = await supabase.from("nest_rows").upsert([{ user_id: userId, tbl: "device", id: me, data: { name: deviceName(), day }, day: null, updated_at: at, deleted_at: null }], { onConflict: "user_id,tbl,id" });
+    if (error) throw new Error(error.message);
+    writeLS("nest:here", day);
+  }
+  const r = await supabase.from("nest_rows").select("id,data").eq("tbl", "device").is("deleted_at", null).limit(50);
+  if (r.error) throw new Error(r.error.message);
+  const since = addDays(day, -30);
+  writeLS(OTHERS, ((r.data ?? []) as { id: string; data: { name?: string; day?: string } }[]).filter((x) => x.id !== me && (x.data?.day ?? "") >= since)
+    .map((x) => ({ id: x.id, name: x.data.name ?? "Another device", day: x.data.day! })).sort((a, b) => b.day.localeCompare(a.day)));
+  looked = Date.now();
+  return twoWay();
+}
+
+const pend = {
+  has: (t: string, id: string) => dirty.has(t + SEP + id),
+  goneAt: (t: string, id: string) => gone.get(t + SEP + id) ?? Infinity,
+  add: (t: string, id: string) => { if (!dirty.has(t + SEP + id)) markDirty(t, id); },
+  drop: (t: string, id: string) => { if (dirty.delete(t + SEP + id)) save(); },
+};
+const quiet = (tables: string[], f: () => Promise<void>) => db.transaction("rw", tables, async (tx) => { (tx as unknown as Record<string, unknown>)[QUIET] = true; await f(); });
+
+let lastPull = 0;
+let pullFails = 0;
+const waiting = new Set<() => void>();
+/** `got`: every row the cloud holds (joining: only what it doesn't have goes up). */
+async function pullOthers(got?: Set<string>): Promise<number> {
+  const cur = got ? "" : readLS<string>(PULL, ""), first = !cur;
+  // The first time another device's changes come in here: a copy of how it was, first.
+  if (got || !readLS<boolean>("nest:safety", false)) { await (await import("./safety")).keepSafetyCopy("Before your devices were matched"); if (!got) writeLS("nest:safety", true); }
+  const from = cur ? new Date(Date.parse(cur) - OVERLAP).toISOString() : "1970-01-01T00:00:00Z";
+  seen ??= readLS(SEEN, {});
+  let top = 0, n = 0;
+  const fit: { key: string; value: Record<string, unknown> }[] = [];
+  const had = new Set<string>();
+  // Photos on their own, a few at a time: they're the only big rows.
+  for (const [tbls, size] of [[[...DOWN].filter((t) => t !== "photos"), 500], [["photos"], 12]] as [string[], number][]) for (let after = from, skip = 0; ;) {
+    const { data, error } = await supabase.from("nest_rows").select("tbl,id,data,updated_at,deleted_at").in("tbl", tbls).gte("updated_at", after)
+      .order("updated_at").order("tbl").order("id").range(skip, skip + size - 1);
+    if (error) throw new Error(error.message);
+    const page = (data ?? []) as CloudRow[];
+    if (got) for (const r of page) got.add(r.tbl + SEP + r.id);
+    const news = page.filter((r) => { const k = r.tbl + SEP + r.id, at = Date.parse(r.updated_at); if (had.has(k + at) || seen![k] === at) return false; had.add(k + at); return true; });
+    if (news.length) {
+      const a = await applyRows(db, news, pend, quiet, first);
+      n += a.put + a.removed + a.merged + a.doubles; fit.push(...a.fit);
+      for (const r of news) noteSeen(r.tbl + SEP + r.id, r.updated_at);
+    }
+    if (page.length) top = Math.max(top, Date.parse(page[page.length - 1].updated_at));
+    if (page.length < size) break;
+    // Next page from the last row's time, not by counting: a row that changes meanwhile moves to the end, and counting would skip one.
+    const last = page[page.length - 1].updated_at;
+    if (Date.parse(last) === Date.parse(after)) skip += size; else { after = last; skip = 0; }
+  }
+  writeLS(PULL, new Date(Math.min(Math.max(top, Date.parse(cur) || 0) || Date.now(), Date.now())).toISOString()); // never ahead of this device's clock
+  saveSeen(); save();
+  if (fit.length) { const { landFit } = await import("../body/host"); landFit(fit); }
+  lastPull = Date.now();
+  waiting.forEach((f) => f()); waiting.clear();
+  return n;
+}
+/** While it's open: a quick look for changes from the other device, between full syncs. */
+async function pullLight() {
+  if (running || !session || !navigator.onLine) return;
+  running = true;
+  try { await pullOthers(); if (dirty.size) schedule(1000); } catch { /* the full sync says so */ } finally { running = false; }
+}
+
+/** Before Perch lays out or moves blocks by itself: wait for what the other device did (six seconds at most). */
+export function caughtUp(): Promise<void> {
+  if (!twoWay() || !navigator.onLine || Date.now() - lastPull < 10 * 60_000 || (cloud.get().checked && !session)) return Promise.resolve();
+  if (!running) schedule(0);
+  return new Promise((ok) => { const go = () => { window.clearTimeout(t); waiting.delete(go); ok(); }; const t = window.setTimeout(go, 6000); waiting.add(go); });
 }
 
 /* Rows the cloud refused even on their own (rare: a value Postgres can't store). They're set aside so the
@@ -186,7 +326,7 @@ async function pushDirty(userId: string) {
     const rows = await db.table(t as SyncTable).bulkGet(ids);
     let batch: Record<string, unknown>[] = [];
     let size = 0;
-    const done = (r: Record<string, unknown>) => { const k = t + SEP + r.id; if (dirty.get(k) === snap.get(k)) dirty.delete(k); };
+    const done = (r: Record<string, unknown>) => { noteSeen(t + SEP + r.id, r.updated_at as string); const k = t + SEP + r.id; if (dirty.get(k) === snap.get(k)) dirty.delete(k); };
     const send = async () => {
       if (!batch.length) return;
       const { error } = await supabase.from("nest_rows").upsert(batch, { onConflict: "user_id,tbl,id" });
@@ -210,7 +350,7 @@ async function pushDirty(userId: string) {
         user_id: userId, tbl: t, id: ids[i], data,
         day: typeof data.day === "string" ? data.day : null,
         updated_at: nowISO(),
-        deleted_at: row ? ((data.deleted_at as string | null | undefined) ?? null) : nowISO(),
+        deleted_at: row ? ((data.deleted_at as string | null | undefined) ?? null) : new Date(gone.get(t + SEP + ids[i]) ?? Date.now()).toISOString(),
       };
       batch.push(item);
       size += JSON.stringify(data).length;
@@ -275,7 +415,7 @@ export async function pullClaude() {
 }
 
 async function pullCalendar() {
-  const from = addDays(today(), -1), to = addDays(today(), 7);
+  const from = addDays(today(), -1), to = addDays(today(), 36); // five weeks, for Coming up (Dec 29)
   const BASE = "google_id,day,start_time,end_time,title,all_day,calendar";
   type Row = { google_id: string; day: string; start_time: string | null; end_time: string | null; title: string; all_day: boolean; calendar?: string | null; rsvp?: string | null; location?: string | null; drive_min?: number | null };
   // His answers, places and drive times (0007); before that's in, the plain copy.
@@ -285,7 +425,7 @@ async function pullCalendar() {
   if (cal.error) throw new Error(cal.error.message);
   const { layAdds, mainCalendar } = await import("./adds");
   const main = await mainCalendar();
-  const rows = layAdds(laySaid(cal.data.map((e) => ({
+  const rows = layAdds(laySaid(cal.data.filter((e) => !isHold(e)).map((e) => ({
     id: e.google_id + "|" + e.day, day: e.day, start: e.start_time, end: e.end_time, title: e.title, all_day: e.all_day,
     calendar: e.calendar ?? null, rsvp: e.rsvp ?? null, location: e.location ?? null, drive: e.drive_min ?? null,
   }))), main);
@@ -350,14 +490,15 @@ export async function cloudCounts(): Promise<Record<string, number> | null> {
 
 /** Adds the cloud copy to this phone. Rows already here stay as they are, except in `cloudWins` tables,
     where the cloud's version replaces this phone's. Returns how many rows were written. */
-export async function restoreFromCloud(opts: { cloudWins?: string[] } = {}): Promise<number> {
+export async function restoreFromCloud(opts: { cloudWins?: string[]; tables?: string[]; got?: Set<string> } = {}): Promise<number> {
   if (!CLOUD || !session) throw new Error("Sign in first");
   let n = 0;
   for (const t of SYNC_TABLES) {
-    const wins = opts.cloudWins?.includes(t) ?? false;
-    for (let from = 0; ; from += 1000) {
+    if (opts.tables && !opts.tables.includes(t)) continue;
+    const wins = opts.cloudWins?.includes(t) ?? false, page = t === "photos" ? 12 : 1000;
+    for (let from = 0; ; from += page) {
       const { data, error } = await supabase.from("nest_rows").select("id,data").eq("tbl", t).is("deleted_at", null)
-        .order("id").range(from, from + 999);
+        .order("id").range(from, from + page - 1);
       if (error) throw new Error(error.message);
       if (!data?.length) break;
       const table = db.table(t);
@@ -367,8 +508,9 @@ export async function restoreFromCloud(opts: { cloudWins?: string[] } = {}): Pro
       if (add.length) {
         await db.transaction("rw", table, async (tx) => { (tx as unknown as Record<string, unknown>)[QUIET] = true; await table.bulkPut(add); });
       }
+      for (const r of add) opts.got?.add(t + SEP + String((r as Record<string, unknown>)[kp]));
       n += add.length;
-      if (data.length < 1000) break;
+      if (data.length < page) break;
     }
   }
   return n;

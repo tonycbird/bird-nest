@@ -9,12 +9,13 @@ const SHOTS = process.env.SHOTS;
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
   const p = await ctx.newPage();
+  await p.clock.install({ time: new Date('2026-12-16T18:00:00Z') }); // a Wednesday, 10 AM Pacific: Head is open (not its night screen)
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);
 
-  // The side panel's places: Today · Head · Body. No Money (Dec 12: the bar became a side panel).
+  // The side panel's places: Today · Head. No Money, and Body waits under Extras (Dec 13 cut pass).
   const tabs = await p.locator('.side-nav[aria-label="Places"] .side-w').allInnerTexts();
-  assert(tabs.join('|') === 'Today|Head|Body', 'places while Money waits: ' + tabs.join(' · '));
+  assert(tabs.join('|') === 'Today|Head', 'places while Money waits: ' + tabs.join(' · '));
 
   // Head: start fresh (makes the usual lists, Errands & Groceries among them).
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
@@ -56,7 +57,7 @@ const SHOTS = process.env.SHOTS;
   await card.locator('.kv', { hasText: 'Groceries' }).locator('input').click(); await p.waitForTimeout(200);
   await card.locator('.kv', { hasText: 'Money' }).locator('input').click(); await p.waitForTimeout(300);
   const tabs2 = await p.locator('.side-nav[aria-label="Places"] .side-w').allInnerTexts();
-  assert(tabs2.join('|') === 'Today|Head|Body|Money', 'Money back on: its place returns (' + tabs2.join(' · ') + ')');
+  assert(tabs2.join('|') === 'Today|Head|Money', 'Money back on: its place returns (' + tabs2.join(' · ') + ')');
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   await p.click('.hnav .hn:last-child'); await p.waitForTimeout(250);
   assert(await p.locator('.menu >> text=Groceries').count() === 1, 'Groceries back on: in More again');

@@ -10,11 +10,21 @@ import { AreaView, GroceryList, ProjectsView, ProjectView } from "./ui/projects"
 import { DetailHost } from "./ui/detail";
 import { SheetHost } from "./ui/sheets";
 import { QuickAdd } from "./ui/capture";
-import { Focus, PlanDay, PlanMyDay, ProcessInbox, QuietScreen, Shutdown, Templates, WeeklyReview, WhatNow } from "./ui/flows";
+import { Focus, PlanDay, PlanMyDay, ProcessInbox, QuietScreen, Templates, WeeklyReview, WhatNow } from "./ui/flows";
 import { Ramble } from "./ui/ramble";
 import { DumpFlow } from "./ui/dump";
 import { PlanWeekFlow } from "../screens/PlanWeek";
 import { MorningFlow } from "../screens/Morning";
+import { CloseDayFlow } from "../screens/CloseDay";
+import { Remembered } from "../screens/Remembered";
+import { AheadSheet } from "../screens/Ahead";
+import { LowSheet } from "../screens/Low";
+import { DebtSheet } from "../screens/Debt";
+import { Wins } from "../screens/Wins";
+import { BriefFlow } from "../screens/Brief";
+import { JobCard, JobsSheet } from "../screens/Jobs";
+import { ListRun, ListsSheet } from "../screens/Lists";
+import { StudySheet } from "../screens/Study";
 import { PrayerList } from "../screens/Prayers";
 import { MenuButton } from "../ui/SidePanel";
 import { Empty, ic, PageHead } from "./ui/bits";
@@ -22,7 +32,7 @@ import * as A from "./ui/actions";
 import { BulkBar } from "./ui/bulk";
 import { clearMulti, multi } from "./useHead";
 import { I, Icon, type IconName } from "../ui/Icon";
-import { groceryOn } from "../lib/focus";
+import { extrasOn, groceryOn } from "../lib/focus";
 
 /* The Head tab: Clearhead inside Perch. */
 
@@ -45,9 +55,9 @@ function NavChips() {
     { v: "projects", icon: "project", label: "Projects" },
   ];
   const rest: Item[] = [
-    { v: "anytime", icon: "layers", label: "Anytime" },
+    ...(extrasOn() ? [{ v: "anytime", icon: "layers", label: "Anytime" } as Item] : []),
     { v: "waiting", icon: "waiting", label: "Waiting", n: waitDue },
-    { v: "someday", icon: "sleep", label: "Someday" },
+    ...(extrasOn() ? [{ v: "someday", icon: "sleep", label: "Someday" } as Item] : []),
     ...(groc ? [{ v: "area" as HeadView, icon: "groceries" as IconName, label: "Groceries", id: groc.id }] : []),
     { v: "logbook", icon: "check", label: "Done" },
     { v: "search", icon: "search", label: "Find" },
@@ -130,7 +140,7 @@ export function HeadSettingsView() {
       <div className="lbl"><I n="later" /> Rhythm</div>
       <div className="card">
         <div className="kv"><span><I n="morning" /> Plan by</span><input type="time" className="field sm" style={{ width: 130 }} value={s.planTime} onChange={(e) => H.saveSettings({ planTime: e.target.value })} /></div>
-        <div className="kv"><span><I n="shutdown" /> Shutdown</span><input type="time" className="field sm" style={{ width: 130 }} value={s.shutdownTime} onChange={(e) => H.saveSettings({ shutdownTime: e.target.value })} /></div>
+        <div className="kv"><span><I n="shutdown" /> Close the day</span><input type="time" className="field sm" style={{ width: 130 }} value={s.shutdownTime} onChange={(e) => H.saveSettings({ shutdownTime: e.target.value })} /></div>
         <div className="kv"><span><I n="calendar" /> Review day</span><select className="field sm" style={{ width: 130 }} value={s.reviewDay} onChange={(e) => H.saveSettings({ reviewDay: Number(e.target.value) })}>{[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{wd(d)}</option>)}</select></div>
         <div className="kv"><span><I n="calendar" /> Week starts</span><select className="field sm" style={{ width: 130 }} value={s.weekStart} onChange={(e) => H.saveSettings({ weekStart: Number(e.target.value) })}><option value={0}>Sun</option><option value={1}>Mon</option></select></div>
       </div>
@@ -141,7 +151,7 @@ export function HeadSettingsView() {
         {([["estimates", "⏱ Estimates"], ["energy", "⚡ Energy"], ["handyman", "🔨 Job details"]] as const).map(([k, l]) => (
           <label key={k} className="kv"><span>{l}</span><input type="checkbox" checked={s.features[k]} onChange={(e) => H.saveSettings({ features: { ...s.features, [k]: e.target.checked } })} /></label>
         ))}
-        <label className="kv"><span><I n="sleep" /> Quiet screen after shutdown</span><input type="checkbox" checked={s.quietMode} onChange={(e) => H.saveSettings({ quietMode: e.target.checked })} /></label>
+        <label className="kv"><span><I n="sleep" /> Quiet screen after Close the day</span><input type="checkbox" checked={s.quietMode} onChange={(e) => H.saveSettings({ quietMode: e.target.checked })} /></label>
         <label className="kv"><span><I n="quiet" /> Do Not Disturb reminder</span><input type="checkbox" checked={s.dndReminder} onChange={(e) => H.saveSettings({ dndReminder: e.target.checked })} /></label>
       </div>
       <div className="lbl"><I n="download" /> Export</div>
@@ -243,7 +253,7 @@ export function HeadOverlays() {
       case "process": flow = <ProcessInbox {...p} />; break;
       case "plan": flow = <PlanMyDay />; break;
       case "review": flow = <WeeklyReview />; break;
-      case "shutdown": flow = <Shutdown />; break;
+      case "shutdown": flow = <CloseDayFlow />; break; // Close the day (Dec 13, N4); the old Shutdown stays in flows.tsx
       case "planday": flow = <PlanDay {...p} />; break;
       case "focus": flow = <Focus taskId={String(o.props.taskId)} />; break;
       case "whatnow": flow = <WhatNow />; break;
@@ -253,6 +263,17 @@ export function HeadOverlays() {
       case "week": flow = <PlanWeekFlow />; break; // Plan your week (Dec 11)
       case "morning": flow = <MorningFlow />; break; // the Morning (Dec 12)
       case "prayers": flow = <PrayerList />; break; // his prayer list (Dec 12)
+      case "lists": flow = <ListsSheet />; break; // his checklists (Dec 26)
+      case "list": flow = <ListRun key={String(o.props.id)} id={String(o.props.id)} />; break;
+      case "study": flow = <StudySheet />; break; // his study plan (Dec 26)
+      case "brief": flow = <BriefFlow key={String(o.props.day ?? "today")} day={o.props.day as string | undefined} auto={!!o.props.auto} />; break; // read me my day (Dec 26)
+      case "jobs": flow = <JobsSheet />; break; // his job cards (Dec 26)
+      case "job": flow = <JobCard key={String(o.props.id)} id={String(o.props.id)} />; break;
+      case "wins": flow = <Wins />; break; // the nest, the month, his records (Dec 26)
+      case "debt": flow = <DebtSheet />; break; // the debt plan (Dec 29)
+      case "low": flow = <LowSheet />; break; // the days until payday (Dec 29)
+      case "ahead": flow = <AheadSheet />; break; // Coming up (Dec 29)
+      case "remembered": flow = <Remembered />; break; // what Perch remembers (Dec 26)
     }
   }
   return (

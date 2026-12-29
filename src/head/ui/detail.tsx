@@ -1,3 +1,4 @@
+import { PhotoStrip } from "../../ui/Photos";
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import * as C from "../core/clearhead.js";
@@ -9,6 +10,7 @@ import { closeTask, nav, openOverlay, useHeadData, useHeadSettings } from "../us
 import { Check, ic } from "./bits";
 import * as A from "./actions";
 import { putTaskOnRiver } from "../river-bridge";
+import { useFocus } from "../../lib/focus";
 import { I, notesHtml } from "../../ui/Icon";
 
 /* Clearhead's task detail (src/ui/detail.js): title, notes, checklist, the property rows,
@@ -140,44 +142,10 @@ function HandyBlock(props: { task: Task; project: Project | null }) {
   );
 }
 
-function PhotoStrip(props: { owner: { kind: "task" | "project"; id: string }; photos: string[] }) {
-  const file = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
-  const photos = useLiveQuery(() => db.photos.bulkGet(props.photos || []), [props.photos.join(",")], []);
-  return (
-    <div className="photos">
-      {photos.map((p, i) => p ? (
-        <button key={p.id} className="photo" onClick={() => setOpen(p.id)}><img src={p.thumb || p.data} alt="" /></button>
-      ) : <div key={i} className="photo missing">?</div>)}
-      <button className="photo add" aria-label="Add photo" disabled={busy} onClick={() => file.current?.click()}>{busy ? "…" : "📷"}</button>
-      <input ref={file} type="file" accept="image/*" multiple hidden onChange={async (e) => {
-        const files = [...(e.target.files || [])];
-        e.target.value = "";
-        setBusy(true);
-        try { for (const f of files) await H.addPhoto(props.owner, f); } catch (err) { toast("✕ " + (err as Error).message); }
-        setBusy(false);
-      }} />
-      {open && (() => {
-        const p = photos.find((x) => x?.id === open);
-        if (!p) return null;
-        return (
-          <div className="lightbox" onClick={() => setOpen(null)}>
-            <img src={p.data} alt="" />
-            <div className="lb-bar">
-              <button aria-label="Remove photo" className="btn sm" onClick={async (e) => { e.stopPropagation(); setOpen(null); toast("🗑 Photo removed", await H.removePhoto(props.owner, p.id)); }}><I n="trash" /></button>
-              <button aria-label="Close" className="btn sm" onClick={() => setOpen(null)}><I n="close" /></button>
-            </div>
-          </div>
-        );
-      })()}
-    </div>
-  );
-}
-
 export function TaskDetail({ task: t }: { task: Task }) {
   const { data } = useHeadData();
   const s = useHeadSettings();
+  const extras = useFocus().extras; // N6: the extra fields wait under Extras
   const [title, setTitle] = useState(t.title);
   const [hist, setHist] = useState(false);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -196,7 +164,7 @@ export function TaskDetail({ task: t }: { task: Task }) {
   const tod = C.TODS.find((x) => x.id === t.tod);
   const whenLabel = t.someday ? "💤 Someday" : t.when ? `${C.relLabel(t.when, { long: true })}${tod && tod.id ? " · " + tod.name : ""}${t.time ? " · " + C.fmtTime(t.time) : ""}` : null;
   const more = () => A.openMenu(t.title, [
-    { text: "Put on today's River", icon: "🌊", run: async () => toast("🌊 On the River", await putTaskOnRiver(t.id)) },
+    { text: "Give it a time today", icon: "🌊", run: async () => toast("🌊 On your day", await putTaskOnRiver(t.id)) },
     { text: "Focus on this", icon: "🎯", run: () => { closeTask(); openOverlay("focus", { taskId: t.id }); } },
     { text: "Ramble about this", icon: "🗣", run: () => { closeTask(); openOverlay("ramble", { focus: { kind: "task", id: t.id } }); } },
     { text: "Duplicate", icon: "⧉", run: () => A.duplicate(t.id) },
@@ -242,15 +210,18 @@ export function TaskDetail({ task: t }: { task: Task }) {
           onClick={() => A.setDue(t.id)} onClear={() => H.updateTask(t.id, { due: null })} />
         <Prop icon="↻" label="Repeat" value={t.repeat ? C.describeRule(t.repeat) : null} placeholder="No" onClick={() => A.setRepeat(t.id)} onClear={() => H.updateTask(t.id, { repeat: null })} />
         <Prop icon={project ? "📁" : area ? ic(area.icon) : "📥"} label="List" value={project ? `${project.name}${section ? " › " + section.name : ""}` : area ? area.name : null} placeholder="Inbox" onClick={() => A.move(t.id)} />
-        <Prop icon="@" label="Contexts" value={(t.contexts || []).length ? t.contexts.join(" ") : null} placeholder="None" onClick={() => A.setContexts(t.id)} onClear={() => H.updateTask(t.id, { contexts: [] })} />
-        {s.features.estimates && <Prop icon="⏱" label="Estimate" value={t.est ? C.fmtMinutes(t.est) : null} placeholder="None" onClick={() => A.setEstimate(t.id)} onClear={() => H.updateTask(t.id, { est: null })} />}
-        {s.features.energy && <Prop icon="⚡" label="Energy" value={t.energy ? { low: "Low", med: "Medium", high: "High" }[t.energy] : null} placeholder="Any" onClick={() => A.setEnergy(t.id)} onClear={() => H.updateTask(t.id, { energy: null })} />}
-        <div className="pr">
-          <button className="pr-main" onClick={() => A.setPriority(t.id)}>
+        {/* Contexts, estimate, energy and priority wait under Settings → Coming later → Extras (N6), unless one is set. */}
+        {(extras || (t.contexts || []).length > 0) && <Prop icon="@" label="Contexts" value={(t.contexts || []).length ? t.contexts.join(" ") : null} placeholder="None" onClick={() => A.setContexts(t.id)} onClear={() => H.updateTask(t.id, { contexts: [] })} />}
+        {(extras || !!t.est) && s.features.estimates && <Prop icon="⏱" label="Estimate" value={t.est ? C.fmtMinutes(t.est) : null} placeholder="None" onClick={() => A.setEstimate(t.id)} onClear={() => H.updateTask(t.id, { est: null })} />}
+        {(extras || !!t.energy) && s.features.energy && <Prop icon="⚡" label="Energy" value={t.energy ? { low: "Low", med: "Medium", high: "High" }[t.energy] : null} placeholder="Any" onClick={() => A.setEnergy(t.id)} onClear={() => H.updateTask(t.id, { energy: null })} />}
+        {(extras || (!!t.priority && t.priority !== "normal")) && <div className="pr"><button className="pr-main" onClick={() => A.setPriority(t.id)}>
             <span className="pr-ic">▲</span><span className="pr-label">Priority</span>
             <span className="pr-val">{{ high: "High", normal: "Normal", low: "Low" }[t.priority || "normal"]}</span>
+          </button></div>}
+        <div className="pr">
+          <button className="pr-main" role="switch" aria-checked={!!t.important} onClick={() => H.updateTask(t.id, { important: !t.important })}>
+            <span className="pr-ic"><I n="flag" /></span><span className="pr-label">Important</span><span className={"pr-val" + (t.important ? " imp-on" : " ph")}>{t.important ? "Yes" : "No"}</span>
           </button>
-          <button className={"chip" + (t.important ? " on imp" : "")} aria-pressed={t.important} onClick={() => H.updateTask(t.id, { important: !t.important })}><I n="flag" /> Important</button>
         </div>
         <Prop icon="⏳" label="Waiting" value={t.waiting ? `${t.waiting.who}${t.waiting.since ? " · since " + C.relLabel(t.waiting.since) : ""}${t.waiting.followUp ? " · nudge " + C.relLabel(t.waiting.followUp) : ""}` : null}
           placeholder="No" onClick={() => A.setWaiting(t.id)} onClear={() => H.updateTask(t.id, { waiting: null })} />

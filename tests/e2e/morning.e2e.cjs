@@ -128,7 +128,10 @@ const WX = { daily: { time: days, weather_code: [73, 3], temperature_2m_max: [31
   assert(!(await p.evaluate(() => document.documentElement.classList.contains('kb'))), 'keyboard down: back to full height');
 
   // Not today: one tap on the cover, and the Morning steps aside until tomorrow.
-  await p.evaluate(() => localStorage.removeItem('nest:morning')); await p.goto((process.env.URL || 'http://localhost:4181/') + '?open=morning'); await p.waitForTimeout(1200);
+  await p.evaluate(async () => { // a fresh morning: the mark is kept in two places
+    const h = await new Promise((ok) => { const q = indexedDB.open('bird-nest'); q.onsuccess = () => ok(q.result); });
+    await new Promise((ok) => { const t = h.transaction('settings', 'readwrite'); t.objectStore('settings').delete('mark:morning'); t.oncomplete = ok; }); h.close(); localStorage.removeItem('nest:morning');
+  }); await p.goto((process.env.URL || 'http://localhost:4181/') + '?open=morning'); await p.waitForTimeout(1200);
   await p.click('.flow-foot >> text=Not today'); await p.waitForTimeout(400);
   assert(await p.locator('.flow').count() === 0 && await p.locator('.now-morning').count() === 0 && await p.evaluate(() => localStorage.getItem('nest:morning')) === '2026-12-11', 'Not today: closed, and quiet until tomorrow');
 

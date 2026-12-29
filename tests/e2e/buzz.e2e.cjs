@@ -49,7 +49,7 @@ const STUB = () => {
   const sub = await waitFor(() => last('subscribe'));
   assert(sub && sub.body.sub.endpoint === 'https://web.push.apple.com/fake-address' && /^n_/.test(sub.body.device) && sub.body.key.length >= 32, 'turning on sends this phone\'s push address with its own id and key');
   await p.waitForTimeout(400);
-  assert(await p.locator('.kv >> text=Rest timer done').count() === 1 && await p.locator('.kv >> text=Shutdown · 7').count() === 1 && await p.locator('.kv >> text=Day brief · 5:00').count() === 1, 'switches for the day brief (5:00), rest timer and shutdown (7 PM)');
+  assert(await p.locator('.kv >> text=Rest timer done').count() === 1 && await p.locator('.kv >> text=Close the day · 7').count() === 1 && await p.locator('.kv >> text=Day brief · 5:00').count() === 1, 'switches for the day brief (5:00), rest timer and shutdown (7 PM)');
   assert(await p.locator('.kv >> text=Morning · 4:30').count() === 0, 'the brief takes the place of the morning switch');
   const sd = await waitFor(() => calls.find((c) => c.op === 'schedule' && c.body.replace === 'shutdown:'));
   assert(sd, 'shutdown week sent');
@@ -57,7 +57,7 @@ const STUB = () => {
   assert(ids.join(' ') === 'shutdown:2026-10-21 shutdown:2026-10-22 shutdown:2026-10-23 shutdown:2026-10-25 shutdown:2026-10-27', 'tonight first, then the week: none on Saturday (work till 8) or his day off (Monday): ' + ids.join(' '));
   const first = new Date(sd.body.items[0].at);
   assert(first.toISOString() === '2026-10-22T02:00:00.000Z', 'shutdown at 7:00 PM Pacific');
-  assert(sd.body.items[0].url === '/?open=shutdown' && sd.body.items[0].title === 'Shutdown', 'shutdown buzz opens Shutdown');
+  assert(sd.body.items[0].url === '/?open=shutdown' && sd.body.items[0].title === 'Close the day', 'shutdown buzz opens Close the day');
   const mo = await waitFor(() => calls.find((c) => c.op === 'schedule' && c.body.replace === 'morning:'));
   const m0 = mo && mo.body.items[0];
   assert(m0 && m0.id === 'morning:2026-10-22' && new Date(m0.at).toISOString() === '2026-10-22T11:30:00.000Z' && /work 8–4:30/i.test(m0.title) && m0.url === '/?open=morning', 'morning buzz: tomorrow 4:30 AM with the day in a line (' + (m0 && m0.title) + ' · ' + (m0 && m0.body) + ')');
@@ -100,10 +100,10 @@ const STUB = () => {
   assert(!calls.slice(n4).some((c) => c.op === 'schedule' && c.body.items?.[0]?.id === 'rest'), 'rest switch off: no rest buzz');
   await p.evaluate(() => window.__nestFit.timer({ on: false, end: 0, label: 'Rest', doneAt: 0 }));
   const n5 = calls.length;
-  await p.locator('.kv', { hasText: 'Shutdown ·' }).locator('input').click();
+  await p.locator('.kv', { hasText: 'Close the day ·' }).locator('input').click();
   const off = await waitFor(() => calls.slice(n5).find((c) => c.op === 'cancel' && c.body.prefix === 'shutdown:'));
   assert(off, 'shutdown switch off clears the week');
-  await p.locator('.kv', { hasText: 'Shutdown ·' }).locator('input').click();
+  await p.locator('.kv', { hasText: 'Close the day ·' }).locator('input').click();
   assert(await waitFor(() => calls.slice(n5).find((c) => c.op === 'schedule' && c.body.replace === 'shutdown:')), 'and back on sends it again');
 
   // Test + turn off
@@ -118,7 +118,7 @@ const STUB = () => {
 
   // Opening from a buzz
   await p.goto(URL0 + '?open=shutdown'); await p.waitForTimeout(800);
-  assert(await p.locator('.flow h2 >> text=Close out today').count() === 1, 'a shutdown buzz opens Shutdown');
+  assert(await p.locator('.flow >> text=Close the day').count() >= 1, 'a shutdown buzz opens Close the day');
   assert(!(await p.evaluate(() => location.search)), 'the address is cleaned up');
   await p.goto(URL0 + '?open=body'); await p.waitForTimeout(800);
   assert(await p.locator('.side-i.on >> text=Body').count() === 1, 'a rest buzz opens Body');

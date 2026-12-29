@@ -4,14 +4,15 @@
 export function installSheetSwipe() {
   let sheet: HTMLElement | null = null;
   let y0 = 0, dy = 0, moved = false, top = 0;
-  const reset = (el: HTMLElement) => { el.style.transition = "transform .18s ease"; el.style.transform = ""; window.setTimeout(() => { el.style.transition = ""; }, 200); };
+  const reset = (el: HTMLElement) => { el.style.transition = "transform .28s var(--ease)"; el.style.transform = ""; window.setTimeout(() => { el.style.transition = ""; }, 300); };
   const close = (el: HTMLElement) => {
     const scrim = el.closest(".scrim") as HTMLElement | null;
     if (!scrim) return reset(el);
     // Save the field being typed in first: a sheet removed while a field has focus never gets its blur on iPhone.
     try { (document.activeElement as HTMLElement | null)?.blur?.(); } catch { /* fine */ }
-    el.style.transition = "transform .16s ease"; el.style.transform = "translateY(100%)";
-    window.setTimeout(() => scrim.click(), 140);
+    el.style.setProperty("--from", el.style.transform || "none"); // it leaves from where his finger let go (soft.css)
+    scrim.click();
+    window.setTimeout(() => { if (el.isConnected && !el.closest(".leaving")) reset(el); }, 60); // a sheet that chose to stay
   };
   document.addEventListener("touchstart", (e) => {
     sheet = null; // never carry a half-finished swipe into a new touch

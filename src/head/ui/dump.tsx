@@ -6,7 +6,7 @@ import { toast } from "../../lib/toast";
 import { closeOverlay, useHeadData, useHeadSettings } from "../useHead";
 import { moveItem, planDump, sortDump, type DumpDest, type DumpItem, type DumpProject } from "../dump-sort";
 import { Check } from "./bits";
-import { FlowShell } from "./flows";
+import { FlowFoot, FlowShell } from "./flows";
 import { openSheet } from "./sheets";
 import { DatePicker, MovePicker, type MoveResult, type WhenResult } from "./pickers";
 import { putTaskOnRiver } from "../river-bridge";
@@ -35,10 +35,14 @@ const loadDraft = () => { try { return localStorage.getItem(DRAFT) || ""; } catc
 /** A dump he started and didn't put away (Today shows it, so it's never forgotten). */
 export function dumpWaiting(): string { return loadDraft().trim(); }
 
+/** One-press dump (N3): the next time the dump opens, it sorts right away (what he said on the Action button). */
+let sortOnNextOpen = false;
+export function sortWhenOpened() { sortOnNextOpen = true; }
+
 /** Quick add hands a long, many-things line over to the dump. */
 export function sendToDump(t: string) {
   const old = loadDraft().trim();
-  saveDraft(old ? old + "\n" + t : t);
+  saveDraft(old ? old + "\n\n" + t : t); // its own paragraph: its own "tomorrow:" header (Dec 14)
 }
 const saveDraft = (t: string) => { try { if (t) localStorage.setItem(DRAFT, t); else localStorage.removeItem(DRAFT); } catch { /* private mode */ } };
 
@@ -49,6 +53,7 @@ const SECTIONS: { d: DumpDest; label: string; icon: IconName; color: string }[] 
   { d: "later", label: "No date yet", icon: "inbox", color: "var(--c-head)" },
   { d: "shop", label: "Shopping", icon: "groceries", color: "var(--c-home)" },
   { d: "someday", label: "Someday", icon: "sleep", color: "var(--c-rest)" },
+  { d: "fact", label: "Perch remembers", icon: "idea", color: "var(--c-head)" },
   { d: "thought", label: "Thoughts", icon: "talk", color: "var(--c-cal)" },
 ];
 
@@ -94,6 +99,7 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     const made: string[] = [];
     const river: (() => Promise<void>)[] = [];
     const plans: (() => Promise<void>)[] = []; // onto his Google Calendar
+    const plans2: (() => Promise<void>)[] = []; // facts Perch keeps
     const groc = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; // groceries wait (Dec 9): "Buy milk" tasks
     const today = C.today();
     // New projects first, so their steps can go in, in the order they were said.
@@ -109,14 +115,19 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     let order = Date.now();
     for (const it of kept) {
       if (it.dest === "thought") continue;
+      if (it.dest === "fact") { const { remember } = await import("../../lib/remember"); plans2.push((await remember(it.title, today)).undo); continue; }
       if (it.dest === "event" && it.when && it.time) {
         const end = Math.min(minutes(it.time) + (it.est ?? 60), 23 * 60 + 59);
-        const { undo } = await addPlan({ title: it.title, day: it.when, start: it.time, end: `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`, place: null, who: whoOf(it.title) });
+        const p = { title: it.title, day: it.when, start: it.time, end: `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`, place: null, who: whoOf(it.title) };
+        const { add, undo } = await addPlan(p);
         plans.push(undo);
+        // It landed on family, his morning or his day off: Talk says so, with another time a tap away (Dec 29).
+        const G = await import("../../lib/guard"), over = await G.guardFor(p).catch(() => null);
+        if (over) (await import("../../lib/talk")).tell(`${p.title} is ${G.overWords(over)}. Keep it?`, [{ label: "Find another time", act: "retime", arg: add.id }, { label: "Keep both", act: "keepboth" }]);
         continue;
       }
       if (it.dest === "shop") {
-        const t = groc ? await H.addGrocery(it.title, groc.id) : await H.createTask({ title: "Buy " + it.title.toLowerCase() });
+        const t = groc ? await H.addGrocery(it.title, groc.id) : await H.createTask({ title: "Buy " + it.title.toLowerCase(), when: it.when });
         if (t) ids.push(t.id);
         continue;
       }
@@ -139,9 +150,10 @@ function useDump(onDone?: (ids: string[]) => void, planToday = false) {
     }
     const where = Object.entries(into).sort((x, y) => y[1] - x[1]).map(([n, c]) => `${c} to ${n}`);
     const todayN = kept.filter((i) => i.dest === "today").length;
-    const parts = [...(plans.length ? [`${plans.length} on your calendar`] : []), ...where, ...(todayN ? [`${todayN} today`] : [])].slice(0, 2);
+    const parts = [...(plans.length ? [`${plans.length} on your calendar`] : []), ...(plans2.length ? [`${plans2.length} remembered`] : []), ...where, ...(todayN ? [`${todayN} today`] : [])].slice(0, 2);
     const undoAll = async () => {
       for (const u of plans) await u();
+      for (const u of plans2) await u();
       for (const u of river) await u();
       for (const id of ids) await H.deleteTask(id);
       for (const id of made) await H.deleteProject(id);
@@ -221,6 +233,7 @@ function SortStep({ d }: { d: Dump }) {
       "-",
       { text: "Shopping list", icon: "groceries", run: () => go("shop") },
       { text: "Someday", icon: "sleep", run: () => go("someday") },
+      { text: "Something to remember", icon: "idea", run: () => go("fact") },
       { text: "Just a thought", icon: "talk", run: () => go("thought") },
     ] as never);
   }
@@ -281,9 +294,9 @@ function SortStep({ d }: { d: Dump }) {
 function Row({ it, data, grouped, onChange, onMove }: { it: DumpItem; data: ReturnType<typeof useHeadData>["data"]; grouped: boolean; onChange: (p: Partial<DumpItem>) => void; onMove: () => void }) {
   const home = it.projectId ? data.projects.get(it.projectId) : null;
   const area = it.areaId ? data.areas.get(it.areaId) : null;
-  const icon: IconName = it.dest === "shop" ? "groceries" : it.dest === "thought" ? "talk" : taskIcon(it.title, area?.icon);
+  const icon: IconName = it.dest === "shop" ? "groceries" : it.dest === "thought" ? "talk" : it.dest === "fact" ? "idea" : taskIcon(it.title, area?.icon);
   const meta: ReactNode[] = [];
-  if (it.when && (it.dest === "date" || it.dest === "event" || (grouped && it.dest !== "today"))) meta.push(<span key="w"><I n="calendar" /> {C.relLabel(it.when)}</span>);
+  if (it.when && (it.dest === "date" || it.dest === "event" || it.dest === "shop" || (grouped && it.dest !== "today"))) meta.push(<span key="w"><I n="calendar" /> {C.relLabel(it.when)}</span>);
   if (grouped && it.dest === "today") meta.push(<span key="w"><I n="today" /> Today</span>);
   if (it.time) meta.push(<span key="t"><I n="later" /> {C.fmtTime(it.time)}</span>);
   else if (it.tod) meta.push(<span key="t">{it.tod}</span>);
@@ -380,6 +393,7 @@ function PlanStep({ p }: { p: Slotted }) {
 export function DumpFlow() {
   const d = useDump(() => closeOverlay(), true);
   const sorting = d.items !== null;
+  useEffect(() => { if (sortOnNextOpen && d.text.trim()) { sortOnNextOpen = false; void d.sort(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (d.planned) {
     return (
       <FlowShell title="Brain dump" foot={<><span className="grow" /><button className="btn primary" onClick={d.done}><I n="tick" /> Looks good</button></>}>
@@ -388,9 +402,9 @@ export function DumpFlow() {
     );
   }
   const foot = sorting
-    ? <><button className="btn" onClick={d.back}><I n="chevL" /> Back</button><span className="grow" />
+    ? <><button className="btn quiet" onClick={d.back}><I n="chevL" /> Back</button><span className="grow" />
         <button className="btn primary" disabled={!d.kept.length} onClick={() => void once("dump-put", d.putAway)}><I n="tick" /> Put away {d.kept.length || ""}</button></>
-    : <>{d.text && <button className="btn" onClick={() => d.setText("")}>Clear</button>}<span className="grow" />
+    : <>{d.text && <button className="btn quiet" onClick={() => d.setText("")}>Clear</button>}<span className="grow" />
         <SortButton d={d} /></>;
   return (
     <FlowShell title="Brain dump" onBack={sorting ? d.back : null} foot={foot}
@@ -409,20 +423,23 @@ export function DumpInline(props: { onDone?: (ids: string[]) => void; planToday?
     return (
       <div className="qa">
         <PlanStep p={d.planned} />
-        <div className="row" style={{ marginTop: 12 }}><span className="grow" /><button className="btn primary" onClick={d.done}><I n="tick" /> Looks good</button></div>
+        <FlowFoot><span className="grow" /><button className="btn primary" onClick={d.done}><I n="tick" /> Looks good</button></FlowFoot>
       </div>
     );
   }
   return (
     <div className="qa">
       {sorting ? <SortStep d={d} /> : <WriteStep d={d} bare />}
-      <div className="row" style={{ marginTop: 12 }}>
-        {sorting && <button className="btn sm" onClick={d.back}><I n="chevL" /> Back</button>}
-        <span className="grow" />
-        {sorting
-          ? <button className="btn primary" disabled={!d.kept.length} onClick={() => void once("dump-put", d.putAway)}><I n="tick" /> Put away {d.kept.length || ""}</button>
-          : <SortButton d={d} />}
-      </div>
+      {/* Nothing written: the flow's own "Nothing more". Something written: Sort. Sorted: Put away. One button, one place. */}
+      {(sorting || !!d.text.trim() || d.dict.on) && (
+        <FlowFoot>
+          {sorting && <button className="btn quiet" onClick={d.back}><I n="chevL" /> Back</button>}
+          <span className="grow" />
+          {sorting
+            ? <button className="btn primary" disabled={!d.kept.length} onClick={() => void once("dump-put", d.putAway)}><I n="tick" /> Put away {d.kept.length || ""}</button>
+            : <SortButton d={d} />}
+        </FlowFoot>
+      )}
     </div>
   );
 }

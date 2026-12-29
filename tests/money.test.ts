@@ -93,7 +93,7 @@ describe("money on the phone", () => {
     const b = (await db.blocks.where("day").equals("2026-10-28").toArray()).find((x) => x.source_type === "bill")!;
     expect(b).toMatchObject({ kind: "money", title: "Pay Internet", source_id: "2026-10-28|net", start: "07:30" });
     const steps = await db.steps.where("block_id").equals(b.id).sortBy("n");
-    expect(steps.map((x) => x.label)).toEqual(["Open ICCU", "Pay", "Mark paid in Budget"]);
+    expect(steps.map((x) => x.label)).toEqual(["Open ICCU", "Pay"]);
     expect(steps[1].value).toBe("$60.00");
     expect(await placeBillBlocks("2026-10-29")).toBe(0); // the summary is from the 28th
     expect(await groceriesLeftLabel("2026-10-28")).toBe("$365 left");

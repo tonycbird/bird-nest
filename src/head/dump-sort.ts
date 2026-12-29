@@ -1,7 +1,9 @@
+import { fixDates, rememberOf, SECRET } from "../lib/remember";
 import { normTitle, sameTask } from "./same";
 import * as C from "./core/clearhead.js";
 import { parseQuick } from "./ranges";
 import { APPT } from "../lib/plan-words";
+import { fixDictation } from "../lib/dictation";
 import type { Area, HeadData, HeadSettings, Project, RepeatRule } from "./types";
 
 /* Brain dump sorter. One messy block of text in (typed or dictated, run-on is fine). Out comes a plan:
@@ -18,7 +20,7 @@ import type { Area, HeadData, HeadSettings, Project, RepeatRule } from "./types"
    4. Titles: leads ("I'm going to need to") and fillers go; reasons ("because…") and conditions ("once…")
       move to notes; "it" becomes the thing named just before; long ones are cut at a natural break. */
 
-export type DumpDest = "today" | "date" | "later" | "someday" | "shop" | "thought" | "event"; // event: his Google Calendar (Dec 11)
+export type DumpDest = "today" | "date" | "later" | "someday" | "shop" | "thought" | "event" | "fact"; // event: his Google Calendar (Dec 11); fact: Perch remembers it (Dec 26)
 export interface DumpItem {
   id: string; title: string; dest: DumpDest; keep: boolean;
   when: string | null; due: string | null; time: string | null; tod: string | null; est: number | null; contexts: string[];
@@ -31,16 +33,21 @@ export interface DumpItem {
   repeat?: RepeatRule | null;
   /** Already on the list (that task's id): left unchecked so it isn't added twice. */
   dupOf?: string | null;
+  /** The words it came from, when it's kept as a fact (so the AI isn't asked about it too). */
+  src?: string;
 }
 export interface DumpProject { key: string; name: string; areaId: string | null; outcome: string | null; deadline: string | null; on: boolean; client?: string | null; }
 export interface DumpPlan { items: DumpItem[]; projects: DumpProject[]; }
 
 /* ---------- words ---------- */
+/** A plain sentence that's only good for looking up later: a code, a size, an extension, where a thing is. */
+const LOOKUP = /\b(?:codes?|combo|combination|extension|wifi|size|sizes|model|serial|breaker|shut ?-?off|filters?)\b[^.]*\b(?:is|are|takes|=)\b/i;
 
 /* iPhone typing and dictation use curly quotes (I’m, Gayle’s). Straighten them first so every rule sees the same text. */
 const straight = (s: string) => s.replace(/[\u2018\u2019\u02BC]/g, "'").replace(/[\u201C\u201D]/g, '"');
 const ABBR = /\b(pp|p|ch|st|dr|mr|mrs|ms|vs|etc|no|approx|appt|ave|rd|jr|sr)\./gi;
 const DOT = "․"; // one-dot leader stands in for an abbreviation's period while splitting
+const COLON = "∶"; // stands in for a verse's colon ("1 Corinthians 10:13") so it is never read as a header
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -48,7 +55,12 @@ const EXTRA_VERBS = ["draw", "figure", "remind", "look", "go", "run", "put", "se
   "memorize", "outline", "record", "upload", "download", "set", "finish", "print", "rent", "stain", "tear", "hang", "pick", "drop", "grab",
   "sort", "contact", "write", "pray", "practise", "message", "email", "text", "bake", "feed", "bathe", "watch", "grade", "turn", "change",
   "swap", "haul", "deal", "bring", "show", "start", "head", "give", "sweep", "tidy", "wipe", "fold", "iron", "vacuum", "unload", "load", "toss", "donate",
-  "restock", "sanitize", "unlock", "lock", "shovel", "drain", "refill", "scrub", "stack", "straighten", "reset", "close", "open", "do"];
+  "restock", "sanitize", "unlock", "lock", "shovel", "drain", "refill", "scrub", "stack", "straighten", "reset", "close", "open", "do",
+  // Dec 14, his butcher day and around the house: "begin smoking the sticks", "wrap Thomas's gift", "rotate to the sausages".
+  "begin", "rotate", "wrap", "smoke", "grind", "thaw", "label", "grill", "walk", "salt", "dust", "butcher", "package", "freeze", "cure", "brine",
+  "marinate", "slice", "chop", "sharpen", "grease", "oil", "sand", "prime", "dig", "fertilize", "prune", "weed", "spray", "winterize", "flush",
+  "plunge", "inflate", "wax", "organize", "declutter", "decorate", "mail", "ship", "load", "skin", "quarter", "debone", "vacuum-seal", "seal",
+  "assemble", "disassemble", "glue", "nail", "screw", "drill", "cut", "measure", "level", "mount", "hang", "fill", "empty", "smoke"];
 const VERBS = new Set<string>([...C.VERBS, ...EXTRA_VERBS]);
 const isVerb = (w: string | undefined) => !!w && VERBS.has(w.toLowerCase().replace(/[^a-z]/g, ""));
 const VERB_RE = [...VERBS].sort((a, b) => b.length - a.length).map(esc).join("|");
@@ -58,7 +70,7 @@ const VERB_START = new RegExp(String.raw`^(?:${VERB_RE})\b`, "i");
 const CONNECT = /\s+(?:and then|then i|and also|also|plus|after that|oh and|oh,? and|another thing is|another thing|and (?=remember to|don't forget to)|and i (?=need|have|gotta|should|want|got|'ll|will)|and we (?=need|have|gotta|should))\s*/i;
 const LINK_WORD = /^(?:and then|then i|then|after that|next|finally|once that's done)$/i;
 const LINKED_START = /^(?:and\s+)?(?:then|after that|next|finally|once that's done)\b[,]?\s*/i;
-const NEUTRAL = new Set(["then", "also", "and", "so", "first", "second", "next", "after that", "finally", "plus", "probably", "maybe"]);
+const NEUTRAL = new Set(["then", "also", "and", "so", "first", "second", "next", "after that", "finally", "plus", "probably", "maybe", "then we will", "then we'll", "and then", "after that", "at some point", "wake up and", "get up and", "first thing in the morning", "first thing", "in the morning", "next we will"]);
 
 const IDEA = /^(?:maybe\s+(?:someday|one day|eventually)\s*|someday\s*|one day\s*|eventually\s*|idea[:,-]?\s*|what if\s*|it'?d be (?:nice|cool|fun) to\s*|would be (?:nice|cool|fun) to\s*|i'?d (?:like|love) to\s*|i wish i could\s*|i want to (?:try|learn)\s*|look into\s*)/i;
 const THOUGHT = /^(?:i'?m (?:so |really |kind of |pretty )?(?:worried|stressed|tired|nervous|anxious|excited|grateful|thankful|thinking|not sure|overwhelmed|behind|scared|frustrated|exhausted|burned out|sad|happy|angry|upset|lonely|discouraged|encouraged|proud|blessed|bummed|done with)|i feel|i don'?t know (?:where|how|what|if)|i felt|i think(?! (?:i|we) (?:need|have|should))|i wonder|i keep thinking|feeling|it'?s been|today was|honestly|i love|i hate)\b/i;
@@ -94,6 +106,9 @@ const isShopList = (s: string) => SHOP_LEAD.test(s) || (words(s) <= 4 && !VERB_S
 
 interface Piece { text: string; linked: boolean; para: number; sent: number; first: boolean; header?: string; }
 
+/** "I'm gonna", "we will need to", "remind me to": how a thing starts, never a thing on its own. */
+const LEAD_ONLY = /^\s*(?:(?:and|so|then|also|oh and|plus)\s+)?(?:(?:i'?m|i am|we'?re|we are)\s+(?:gonna|going to)(?:\s+(?:need|have)\s+to)?|(?:i|we)(?:'ll|\s+will|\s+need|\s+have|\s+gotta|\s+got|\s+should|\s+also have)(?:\s+(?:to|need to|have to))?|remind me to|don'?t forget to|make sure to|i also have to|i need|we need)\s*$/i;
+
 /** Break a dump into separate things. */
 export function pieces(text: string): string[] {
   return split(text).filter((p) => !p.header).map((p) => p.text);
@@ -120,6 +135,8 @@ function splitAndVerb(clause: string): string[] {
       // "go around and make sure…", "go through and check…": the going is how, not a thing of its own.
       if (lw.length <= 2 && /^(?:go|come|run|walk|head|swing|stop)$/i.test(lw[0] ?? "") && (lw.length === 1 || /^(?:around|through|over|back|in|out|ahead|on|by|up|down)$/i.test(lw[1]))) continue;
       if (lw.length >= 2 && isVerb(lw[0]) && words(right) >= 2) { cut = m.index; len = m[0].length; break; }
+      // "remember the gym code is 4471 and call Dave": a fact, then a thing to do (Dec 26).
+      if (words(right) >= 2 && rememberOf(left)?.strong) { cut = m.index; len = m[0].length; break; }
       // "haircut Thursday at 4 and clean the garage": a plan, then a thing to do (Dec 11).
       if (APPT.test(left) && /\d|noon|tomorrow|today|tonight|day\b/i.test(left) && words(right) >= 2) { cut = m.index; len = m[0].length; break; }
     }
@@ -135,7 +152,8 @@ const BR = "\u2029"; // where a new thing starts inside a run-on
 /* Words that start a new thing when they follow a finished one: "…the kids room print the coloring sheets". */
 const SPLIT_VERBS = new Set(("call text email phone pick drop buy pay schedule return send finish start clean fix install replace measure grab take bring " +
   "mow print grout seal stain caulk sand prime hang cut build tear haul rent renew cancel confirm sign submit read study review write wash load unload " +
-  "rake dig plant mail ask tell remind meet visit drive go head get check look see order book paint set give pull put move empty fill test pick").split(" "));
+  "rake dig plant mail ask tell remind meet visit drive go head get check look see order book paint set give pull put move empty fill test pick " +
+  "turn unlock lock salt shovel vacuum mop sweep wipe restock refill flush stack fold").split(" "));
 /* …but not after these ("the paint color", "to check", "I need to call", "and order"). */
 const NO_PREV = new Set(("the a an to and or i we you he she they it will can could should must need needs have has had gotta got please also then just " +
   "really still of for my our your his her their its this that these those would might may let's lets don't didn't doesn't won't can't not new old " +
@@ -180,6 +198,14 @@ function breakRunOn(sentence: string): string {
     (b) => words(b.split(BR).pop()!) >= 2);
   // "…along the fence then rototill" (not "by then", "and then" — that one's already a connector)
   mark(/\s(?=then\s)/gi, (b) => !/\b(?:by|until|since|back|and|now|just|but)$/i.test(b));
+  // "first empty the baptismal second sweep the garage" (Dec 14): counted out loud, each number starts a new thing.
+  if (/\bfirst(?:ly)?\b/i.test(t)) mark(new RegExp(String.raw`\s(?=(?:and\s+)?(?:second(?:ly)?|third(?:ly)?|fourth|fifth|sixth|last(?:ly)?|finally)\s+(?:${VERB_RE})\b)`, "gi"), (b) => words(b.split(BR).pop()!) >= 2);
+  // "…fix the gym door remind me to salt the walks…" (Dec 14): each of these starts a new thing.
+  mark(/\s(?=(?:remember that|don'?t forget that|note to self|keep in mind)\s)/gi, (b) => words(b.split(BR).pop()!) >= 2);
+  mark(/\s(?=(?:remind me to|don'?t forget to|do not forget to|make sure to|oh and)\s)/gi, (b) => words(b.split(BR).pop()!) >= 2 && !/\b(?:and|to|i|we|please|also)$/i.test(b));
+  // "…return the rental tools next stack the chairs…" (Dec 14): "next" + a verb starts a new thing ("next week" doesn't).
+  mark(new RegExp(String.raw`\s(?=next\s+(?:(?:we|i)\s+(?:will|'ll|need to|have to|gotta|should)\s+)?(?:${VERB_RE})\b)`, "gi"),
+    (b) => words(b.split(BR).pop()!) >= 2 && !/\b(?:the|a|my|our|this|that|is|was|be|come|comes)$/i.test(b));
   // Verb after a finished thing: "…set up the kids room print the coloring sheets…", "…backsplash grout it monday seal it…"
   const w = t.split(/(\s+)/);
   for (let i = 2; i < w.length - 2; i += 2) {
@@ -297,9 +323,10 @@ export function spokenList(text: string): string {
    so they become a "work today:" header line. Only the start and the end of a paragraph are read this way. */
 const WHENS = String.raw`(?:today|tonight|tomorrow|this (?:morning|afternoon|evening|week|weekend)|next week|(?:on\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day)`;
 const SAID_PLACE = String.raw`(?:(?:for|at)\s+(?:work|church|home|the house|school|the shop|the church|the office))`;
-const ABOUT = String.raw`(?:\s+(?:${WHENS}|${SAID_PLACE}))*`;
+const ABOUT = String.raw`(?:\s+(?:(?:for|on)\s+)?(?:${WHENS})|\s+${SAID_PLACE})*`; // "…list for tomorrow" (Dec 14)
 const INTRO: RegExp[] = [
-  /^(?:hello|hi|hey|ok(?:ay)?|so|alright|all right|well|um+|uh+|yeah|right)\b[\s,.!]*/i,
+  /^(?:hello|hi|hey|ok(?:ay)?|so|alright|all right|well|um+|uh+|yeah|right)\b(?:[\s,]+(?:perch|nest|claude|there|buddy|man))?\b[\s,.!]*/i,
+  /^(?:perch|nest|claude)\b[\s,.!]+/i, // he talks to it by name
   // "we are gonna go through and make sure that all this is done", "let's go over the list"
   new RegExp(String.raw`^(?:let'?s|let me|(?:we|i)(?:'re| are|'m| am|'ll| will)?\s+(?:gonna|going to|about to))\s+go\s+(?:through|over)\s+(?:(?:and|to)\s+make sure(?:\s+that)?\s+(?:all\s+(?:of\s+)?)?(?:this|that|everything|it all)(?:\s+(?:stuff|list))?(?:\s+(?:is|gets|are)\s+(?:done|finished|handled|taken care of))?|(?:my|the|our|this)\s+(?:list|tasks|to[- ]?dos?|day|stuff))${ABOUT}\b[\s,.]*`, "i"),
   // "make sure all this is done"
@@ -309,7 +336,9 @@ const INTRO: RegExp[] = [
   // "so everything that I need to do today for work", "here's what I have to get done tomorrow"
   new RegExp(String.raw`^(?:(?:and|so)\s+)?(?:(?:here'?s|here is|this is)\s+)?(?:everything|all the (?:stuff|things)|what|the (?:stuff|things))\s+(?:that\s+)?(?:i|we)\s+(?:need|have|gotta|got|want)\s+to\s+(?:do|get done)${ABOUT}(?:\s+(?:is|are))?\b[\s,.:]*`, "i"),
   // "tomorrow for home I need to…", "for work today, I need to…": the day and place, said before the first thing.
-  new RegExp(String.raw`^(?:${WHENS}|${SAID_PLACE})${ABOUT}[\s,.:]*(?=(?:i|we)\s+(?:need|have|gotta|got|should|must|want)\b|(?:i'?m|i am|we'?re|we are)\s+(?:gonna|going to)\b)`, "i"),
+  new RegExp(String.raw`^(?:${WHENS}|${SAID_PLACE})${ABOUT}[\s,.:]*(?=(?:i|we)\s+(?:need|have|gotta|got|should|must|want|will|'ll)\b|(?:i'?m|i am|we'?re|we are)\s+(?:gonna|going to)\b)`, "i"),
+  // "Today make the sausages. Wrap the gift. Next we will…" (Dec 14): a day said first, then a thing to do, covers the list.
+  new RegExp(String.raw`^(?:${WHENS})${ABOUT}[\s,.:]+(?=(?:first\s+)?(?:${VERB_RE})\b)`, "i"),
 ];
 const OUTRO: RegExp[] = [
   /[\s,.]*(?:(?:and|then|so|okay|ok|um+|uh+)\s+)*(?:i\s+)?(?:believe|think|guess|figure)?\s*(?:that(?:'s|\s+is|\s+should be|\s+will be|\s+was)|this(?:'s|\s+is)|it(?:'s|\s+is))\s+(?:all|it|everything|about it|the list|all of it)(?:\s+(?:i've got|i got|i have|for (?:now|today|tonight|tomorrow)))?[\s.!]*$/i,
@@ -354,7 +383,9 @@ const PAUSE = /\b([A-Za-z]+)\.\s+(The|A|An|All|My|Our|Their|His|Her|Those|These|
 const joinVerbPauses = (t: string) => t.replace(PAUSE, (m, w: string, d: string) => (isVerb(w) || unGerund(w) !== w ? `${w} ${d.toLowerCase()}` : m));
 
 function split(text: string): Piece[] {
-  let t0 = frame(spokenList(joinVerbPauses(straight(text || "").replace(/\r/g, ""))));
+  // Dictation fixes first (Dec 14): "Wright first Corinthians 1013" → "Write 1 Corinthians 10:13".
+  let t0 = frame(spokenList(joinVerbPauses(fixDictation(straight(text || "").replace(/\r/g, "")))))
+    .replace(/\b([A-Z][a-z]+ \d{1,3}):(\d{1,3})\b/g, "$1" + COLON + "$2");
   // "1. finish trim 2. paint 3. send invoice" — numbers only count as a list when they go 1, 2…
   if (/(?:^|\s)1[.)]\s/.test(t0) && /\s2[.)]\s/.test(t0)) t0 = t0.replace(/(^|\s)\d{1,2}[.)]\s+(?=[a-z])/gi, "\n");
   const t = t0
@@ -403,7 +434,12 @@ function split(text: string): Piece[] {
       }
     }
   });
-  return out.map((x) => ({ ...x, text: x.text.replace(new RegExp(DOT, "g"), ".").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s+(?:and|so|then|also|but|or)$/i, "").trim() }))
+  // A piece that's only how he started ("I'm gonna", "we will", "remind me to") belongs to what comes next (Dec 14).
+  for (let i = out.length - 2; i >= 0; i--) {
+    const a = out[i], b = out[i + 1];
+    if (!a.header && !b.header && a.para === b.para && LEAD_ONLY.test(a.text.replace(/[,.\s]+$/, ""))) { b.text = a.text.replace(/[,.\s]+$/, "") + " " + b.text; b.first = a.first; out.splice(i, 1); }
+  }
+  return out.map((x) => ({ ...x, text: x.text.replace(new RegExp(DOT, "g"), ".").replace(new RegExp(COLON, "g"), ":").replace(/^[,\s]+|[,\s]+$/g, "").replace(/\s+(?:and|so|then|also|but|or)$/i, "").trim() }))
     .filter((x) => x.header || x.text.length > 1);
 }
 
@@ -416,6 +452,11 @@ const EXTRA_LEADS = ["remind me to", "don't let me forget to", "need to remember
   "i think i need to", "i think we need to", "i guess i need to", "i still have to", "i also have to", "we also need to", "i've gotta", "we gotta",
   "i have got to", "i'll have to", "we'll have to", "i'll need to", "i need to go ahead and", "go ahead and", "try to", "i want to", "we want to",
   "i need", "we need to go", "first", "and",
+  // Dec 14, his words: "first we will wake up and check the meat… then we will… at some point we will need to…"
+  "then we will", "then we'll", "then i will", "then i'll", "and then", "then", "next we will", "next", "after that", "at some point",
+  "we will need to", "we'll need to", "i will need to", "we will", "we'll", "i will", "i'll", "we can", "i can",
+  "wake up and", "get up and", "first thing in the morning", "first thing", "in the morning",
+  "secondly", "second", "thirdly", "third", "fourth", "fifth", "sixth", "and lastly", "lastly", "and finally", "finally", "firstly",
   "go around and", "go through and", "go over and", "go and", "come and", "try and", "run around and", "walk around and", "head over and", "swing by and", "stop by and"];
 const LEAD_RES = [...EXTRA_LEADS, ...C.LEADS].sort((a, b) => b.length - a.length)
   .map((l) => ({ l, re: new RegExp("^" + l.replace(/'/g, "'?") + "\\b[,]?\\s*", "i") }));
@@ -476,6 +517,8 @@ const REASON = /\s+(?:because|cause|'cause|cuz|since|so that|so i can|so we can|
 /* "Coffee with Mark to go over the deck": for a meetup, the purpose is notes. */
 const MEETUP = /\b(?:coffee|lunch|breakfast|dinner|drinks|meet|meeting|starbucks|dutch bros)\b/i;
 const PURPOSE = /\s+to\s+(?:go over|talk about|talk through|talk|discuss|catch up|plan|review|look at|figure out)\b/i;
+/** "…after those are smoking", "…after the meat is ground" (Dec 14): when, not what. */
+const AFTER_COND = /\s+after\s+(?:those|these|that|this|it|they|we|i|the\s+\w+(?:\s+\w+)?)\s+(?:are|is|'re|'s|get|gets|have|has|were|was|finish|finishes|done)\b/i;
 const COND = /\s+(?:once|as soon as|whenever|if|unless|until|when)\s+(?!(?:mon|tue|wed|thu|fri|sat|sun)\w*\b|tomorrow\b|today\b|tonight\b|next\b|lunch\b|dinner\b|breakfast\b|\u0001)/i;
 const BREAKS = new Set(["at", "in", "on", "for", "with", "from", "to", "about", "under", "near", "by", "so", "and", "while", "during", "over", "into", "before", "after"]);
 const PARTICLES = new Set(["up", "off", "out", "down", "back", "over", "in", "away", "together", "through"]);
@@ -691,7 +734,9 @@ function matchHome(text: string, ix: Index): Home {
 /* ---------- 4. new projects ---------- */
 
 const PROJECT_VERB = "build|redo|remodel|renovate|fix up|replace|install|refinish|landscape|put in|tear out|rebuild|re-?roof|reroof|resurface|convert|add on|finish off";
-const INTENT = new RegExp(String.raw`^(?:(?:i|we)(?:'d| would)? (?:want|wanna|like|plan|'ve decided|have decided)|(?:i'?m|i am|we'?re|we are) (?:going|gonna|planning|thinking about|thinking of)|thinking about|planning to|plan to|time to|let's)\s*(?:to\s+)?(?:go\s+)?(${PROJECT_VERB})\s+(.+)$`, "i");
+const INTENT = new RegExp(String.raw`^(?:(?:i|we)(?:'d| would)? (?:want|wanna|like|plan|'ve decided|have decided)|(?:i'?m|i am|we'?re|we are) (?:planning|thinking about|thinking of)|thinking about|planning to|plan to|time to|let's)\s*(?:to\s+)?(?:go\s+)?(${PROJECT_VERB})\s+(.+)$`
+  // "I'm going to replace the porch light" is how he says a task (Dec 14); only the big jobs make a project that way.
+  + String.raw`|^(?:i'?m|i am|we'?re|we are) (?:going to|gonna)\s+(build|remodel|renovate|redo|rebuild|refinish|landscape|re-?roof|reroof)\s+(.+)$`, "i");
 const NEW_JOB = /^(?:new (?:project|job)|got a (?:new )?job|landed a (?:new )?job|starting a (?:new )?project|new client)\s*(?::|-|to|for|with)?\s*(.+)$/i;
 const NOT_PROJECT = /^(?:stuff|things|misc|random|other|other stuff|also|okay|ok|so|today|errands?|groceries|shopping|home|work|church|school|personal|dinner|lunch|breakfast|notes?|ideas?|reminders?|to ?dos?|tasks?)$/i;
 
@@ -744,7 +789,7 @@ function dateWords(p: string): string {
   return holidays(p)
     .replace(/\b(?:by|before)\s+(?=(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|tonight|next|this|the\s+\d|(?:the\s+)?end of|\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)/i, "due ")
     .replace(/\bdue\s+the\s+end of\b/i, "due end of")
-    .replace(/\bfirst thing(?:\s+in the morning)?\b/i, "morning")
+    .replace(/\bfirst thing(?:\s+in the morning)?\b/i, "in the morning")
     .replace(/\bthis (?:upcoming|coming)\b|\b(?:upcoming|coming)\b(?=\s+(?:mon|tue|wed|thu|fri|sat|sun))/gi, "this")
     .replace(/\b(?:sometime\s+)?(?:this|by the end of the|before the end of the)\s+month\b/i, "due end of month")
     .replace(/\b(?:sometime\s+)?this week\b/i, "due end of week")
@@ -784,6 +829,7 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
   const projects: DumpProject[] = [];
   const seen = new Set<string>();
   const base = (title: string, dest: DumpDest): DumpItem => ({ id: nid(), title, dest, keep: true, when: null, due: null, time: null, tod: null, est: null, contexts: [], areaId: null, projectId: null, notes: null, newProject: null });
+  const offerSaid = new Map<string, { title: string; at: number; when: string | null }>(); // a project offer's own words
   const add = (it: DumpItem) => { const k = it.dest + "|" + it.title.toLowerCase(); if (!it.title || seen.has(k)) return false; seen.add(k); items.push(it); return true; };
 
   const ps = split(text);
@@ -805,7 +851,7 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
     return pr;
   };
   const noteOn = (it: DumpItem | undefined, line: string) => { if (it) it.notes = it.notes ? `${it.notes}\n${line}` : line; };
-  const prevItem = () => [...items].reverse().find((x) => x.dest !== "thought" && x.dest !== "shop");
+  const prevItem = () => [...items].reverse().find((x) => x.dest !== "thought" && x.dest !== "shop" && x.dest !== "fact");
   const paraText = (pi: number) => ps.filter((x) => x.para === pi).map((x) => x.text).join(" ");
 
   /** A header (said with ":" or as a short lead-in) sets the topic or the day. Returns true when it was one. */
@@ -862,6 +908,10 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
     if (pc.header) { takeHeader(pc.header, i, "para", false); continue; }
 
     let raw = pc.text;
+    // "Remember the PF filter is 20x25x4": Perch keeps it, it isn't a thing to do (Dec 26). Plain "X is Y" only when it's
+    // clearly a thing to look up and he isn't in the middle of a job (then it's a detail of the job, as before).
+    const kept = SECRET.test(raw) ? null : rememberOf(raw);
+    if (kept && (kept.strong || (!paraTopic && !sentTopic && !pendingNote && LOOKUP.test(kept.text)))) { add({ ...base(cap1(fixDates(kept.text, today)), "fact"), src: raw }); continue; }
     // "grocery list eggs, coffee…", "from costco: …"
     const gl = raw.match(/^(?:(?:my |the |a )?(?:grocery|shopping) list|groceries|from the store|at the store|(?:from|at) (?:costco|winco|walmart|fred meyer))\s*:?\s+(.+)$/i);
     if (gl) { paraShop = true; raw = gl[1]; }
@@ -916,7 +966,8 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
     }
 
     /* --- "I want to build a deck for the Smiths." / "New job for the Hendersons" followed by its steps → a new project --- */
-    const im = raw.match(INTENT);
+    const im0 = raw.match(INTENT);
+    const im = im0 ? ([im0[0], im0[1] ?? im0[3], im0[2] ?? im0[4]] as unknown as RegExpMatchArray) : null;
     const nj = im ? null : raw.match(NEW_JOB);
     if ((im || nj) && stepsAfter(i) >= 2) {
       const obj = im ? im[2] : nj![1];
@@ -929,6 +980,7 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
         name = who.split(/\s+/).map(cap1).join(" ") + " job";
       }
       const pr = newProject(name, im ? cap1(`${im[1]} ${im[2]}`.replace(/[.\s]+$/, "")) : null, paraText(pc.para));
+      offerSaid.set(pr.key, { title: cap1(stripLeads(raw).text.replace(/[.\s]+$/, "")), at: items.length, when: (sentDate as { when: string | null } | null)?.when ?? (paraDate as { when: string | null } | null)?.when ?? null });
       const cl = obj.match(/(?:^|\s)(?:for|at)?\s*(the\s+[a-z]+s)\b/i) ?? obj.match(/\bfor\s+(the\s+[a-z]+s)\b/i);
       if (cl) pr.client = cl[1].replace(/^the\s+/i, "the ").replace(/\b([a-z])/g, (c, _x, at: number) => (at === 0 ? c : c.toUpperCase()));
       paraTopic = { projectId: null, areaId: pr.areaId, newKey: pr.key };
@@ -969,16 +1021,23 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
 
     /* --- shopping: "buy milk, eggs and diapers", "out of coffee", "milk bread bananas", or anything under "Groceries:" --- */
     // "order furnace filters" for work is a task; "order more coffee" is groceries.
+    // "Pick up milk tomorrow": the day comes off the item and stays with it (Dec 26: it read "Milk tomorrow", with no day).
+    const whole = p;
+    const shopDay = SHOP_LEAD.test(p) || paraShop ? C.parseQuickAdd(dateWords(p), ctx) : null;
+    const shopWhen = (shopDay?.fields.when as string | undefined) ?? null;
+    if (shopWhen && shopDay!.title.trim()) p = shopDay!.title.trim().replace(/^[A-Z]/, (c) => c.toLowerCase());
+    const forDay = shopWhen ?? sentDate?.when ?? (paraDate as { when: string | null } | null)?.when ?? null;
     const sm0 = p.match(SHOP_LEAD);
     const sm = sm0 && /^order\s/i.test(p) && !FOOD_WORDS.test(sm0[1]) ? null : sm0;
     let list = sm ? splitList(sm[1]) : !lead.action && /,|\band\b/.test(p) ? splitList(p) : [];
     if (!list.length && !lead.action && !VERB_START.test(p)) { const bareList = splitItem(p.replace(/,/g, " ")); if ((bareList.length >= 2 && bareList.every(isShop)) || (bareList.length === 1 && words(p) <= 3 && isFood(p))) list = bareList; }
     const groceries = list.length > 0 && list.filter(isShop).length >= Math.ceil(list.length * 0.6);
     if ((groceries && !(inProject && !list.some(isFood))) || (paraShop && !VERB_START.test(p) && words(p) <= 4)) {
-      for (const it of list.length ? list : [p]) add(base(C.cap4(it), "shop"));
+      for (const it of list.length ? list : [p]) add({ ...base(C.cap4(it), "shop"), when: forDay });
       continue;
     }
-    if (sm && list.length === 1 && isShop(list[0]) && !(inProject && !isFood(list[0]))) { add(base(C.cap4(list[0]), "shop")); continue; }
+    if (sm && list.length === 1 && isShop(list[0]) && !(inProject && !isFood(list[0]))) { add({ ...base(C.cap4(list[0]), "shop"), when: forDay }); continue; }
+    p = whole; // not shopping after all: his words as they were
     // "need a tarp and ratchet straps" isn't groceries: it's a thing to get. A list reads as one: "Get 2x4s, screws and a saw blade".
     if (sm && /^(?:need|we need|i need)\b/i.test(p)) p = p.replace(/^(?:we |i )?need\s+/i, "get ");
     // A list said without commas reads better with them: "get 2x4s screws and a new blade" → "Get 2x4s, screws and new blade".
@@ -1022,7 +1081,7 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
 
     // Summarize: reasons and conditions to the notes, fillers out, "it" → the thing, long ones cut.
     let moved = false;
-    const r = isMsg ? null : title.match(REASON) ?? (/\?$/.test(title) ? null : title.match(COND));
+    const r = isMsg ? null : title.match(REASON) ?? (/\?$/.test(title) ? null : title.match(COND) ?? title.match(AFTER_COND));
     if (r && r.index! >= 6) { title = title.slice(0, r.index).trim(); moved = true; }
     const pur = !isMsg && MEETUP.test(title) ? title.match(PURPOSE) : null;
     if (pur && pur.index! >= 6) { title = title.slice(0, pur.index).trim(); moved = true; }
@@ -1085,10 +1144,19 @@ export function planDump(text: string, data: HeadData, s: HeadSettings): DumpPla
   }
   if (pendingNote) noteOn(prevItem(), pendingNote);
 
-  // A project offer needs at least two steps; otherwise its one step is just a task.
+  // A project offer needs at least two steps; otherwise its one step is just a task, and what he said is a task too (Dec 14).
   for (const pr of [...projects]) {
     const steps = items.filter((it) => it.newProject === pr.key);
-    if (steps.length < 2) { steps.forEach((it) => { it.newProject = null; }); projects.splice(projects.indexOf(pr), 1); }
+    if (steps.length < 2) {
+      steps.forEach((it) => { it.newProject = null; });
+      projects.splice(projects.indexOf(pr), 1);
+      const said = offerSaid.get(pr.key);
+      if (said?.title && !items.some((x) => x.title.toLowerCase() === said.title.toLowerCase())) {
+        const it = base(said.title, said.when ? "date" : "later");
+        if (said.when) it.when = said.when;
+        items.splice(Math.min(said.at, items.length), 0, it);
+      }
+    }
   }
   // Already on the list? Leave it unchecked (one tap keeps it anyway).
   const open = [...data.tasks.values()].filter((t) => t.status === "open");
@@ -1111,6 +1179,7 @@ export function sortDump(text: string, data: HeadData, s: HeadSettings): DumpIte
 export function moveItem(it: DumpItem, dest: DumpDest, date?: string | null): DumpItem {
   const today = C.today();
   if (dest === "event") return { ...it, dest, when: it.when ?? today };
+  if (dest === "fact") return { ...it, dest, when: null, due: null, time: null, tod: null, est: null, repeat: null, projectId: null, newProject: null };
   if (dest === "today") return { ...it, dest, when: today };
   if (dest === "date") return { ...it, dest, when: date ?? C.addDays(today, 1) };
   return { ...it, dest, when: null, ...(dest === "someday" || dest === "shop" || dest === "thought" ? { due: null, time: null } : {}) };

@@ -33,14 +33,17 @@ async function areaIdByName(name: string | null): Promise<string | null> {
 
 /* Claude sometimes leads a title with an emoji ("⚡ Pay Avista bill"); Perch draws its own icons. */
 const plainTitle = (t: string | null) => t && t.replace(/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s]+/u, "").trim() || t;
-async function makeTask(x: Json): Promise<Task | null> {
+/** `id` comes from the suggestion, so two devices putting the same one in make one task, not two. */
+async function makeTask(x: Json, id: string): Promise<Task | null> {
   const title = plainTitle(str(x.title));
   if (!title) return null;
+  const there = await db.tasks.get(id);
+  if (there) return there;
   const link = str(x.link);
   const notes = [str(x.notes), link ? `📧 ${link}` : null].filter(Boolean).join("\n");
   const when = str(x.when), due = str(x.due);
   return H.createTask({
-    title, notes,
+    id, title, notes,
     when: when && /^\d{4}-\d{2}-\d{2}$/.test(when) ? when : null,
     due: due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
     est: num(x.est), areaId: await areaIdByName(str(x.area)),
@@ -84,13 +87,13 @@ export async function applyLocal(p: Proposal): Promise<Undo> {
     }
 
     case "task": {
-      const t = await makeTask(P);
+      const t = await makeTask(P, "pr" + p.id);
       return async () => { if (t) await H.deleteTask(t.id); };
     }
 
     case "ramble_split": {
       const made: Task[] = [];
-      for (const x of arr(P.tasks)) { const t = await makeTask(x); if (t) made.push(t); }
+      for (const [i, x] of arr(P.tasks).entries()) { const t = await makeTask(x, `pr${p.id}-${i}`); if (t) made.push(t); }
       return async () => { for (const t of made) await H.deleteTask(t.id); };
     }
 

@@ -70,11 +70,11 @@ const SHOTS = process.env.SHOTS;
   assert(await p.locator('.now-p >> text=Tomorrow starts 4:30 with Morning.').count() === 1, "tomorrow's start is named");
   await shot('night');
 
-  // Shutdown: 7 PM Thursday, Start shutdown opens the Shutdown flow.
+  // Close the day: 7 PM Thursday, Begin opens it.
   await p.clock.fastForward('21:35:00'); await p.waitForTimeout(1500);
-  assert(await p.locator('.now h2').innerText() === 'Shutdown', 'Thursday 7 PM: Shutdown');
-  await p.click('.now-acts >> text=Start shutdown'); await p.waitForTimeout(500);
-  assert(await p.locator('.flow-foot').count() === 1, 'Start shutdown opens the Shutdown flow');
+  assert(await p.locator('.now h2').innerText() === 'Close the day', 'Thursday 7 PM: Close the day');
+  await p.click('.now-acts >> text=Begin'); await p.waitForTimeout(500);
+  assert(await p.locator('.flow-foot').count() === 1, 'Begin opens Close the day');
 
   // Not a usual day: tap the date, make tomorrow (Friday) a day off; the River for tomorrow changes; back to usual.
   await p.keyboard.press('Escape').catch(() => {}); await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { extrasOn } from "../../lib/focus";
 import * as C from "../core/clearhead.js";
 import * as H from "../store";
 import { toast } from "../../lib/toast";
@@ -9,6 +10,7 @@ import * as A from "./actions";
 import { useLiveQuery } from "dexie-react-hooks";
 import { putTasksOnRiver } from "../river-bridge";
 import { I } from "../../ui/Icon";
+import { useGlide } from "../../lib/flow";
 
 /* Clearhead's list views (src/views/lists.js) in Bird dress. */
 
@@ -17,9 +19,10 @@ export interface ViewProps { data: HeadData; s: HeadSettings; }
 const toggle = (t: Task) => A.complete(t.id);
 
 export function List(props: { tasks: Task[]; data: HeadData; showWhen?: boolean; showHome?: boolean; empty?: React.ReactNode; right?: (t: Task) => React.ReactNode }) {
+  const glide = useGlide<HTMLDivElement>(); // a finished task leaves, the rest close the gap softly (Dec 28)
   if (!props.tasks.length) return <>{props.empty ?? null}</>;
   return (
-    <div className="tlist">
+    <div className="tlist" ref={glide}>
       {props.tasks.map((t) => <TaskRow key={t.id} task={t} data={props.data} onToggle={toggle} showWhen={props.showWhen} showHome={props.showHome} right={props.right?.(t)} />)}
     </div>
   );
@@ -43,9 +46,10 @@ function Nudges({ data, s }: ViewProps) {
   const t = C.today();
   const hm = C.nowHHMM();
   const out: { key: string; icon: string; title: string; sub?: string; run: () => void }[] = [];
-  if (s.lastPlan !== t && hm < "14:00") out.push({ key: "plan", icon: "🌅", title: "Plan my day", run: () => openOverlay("plan") });
-  if (C.weekday(t) === s.reviewDay && s.lastReview !== t && hm >= (s.reviewTime || "19:00")) out.push({ key: "review", icon: "🗓", title: "Weekly review", run: () => openOverlay("review") });
-  if (hm >= (s.shutdownTime || "19:00") && s.lastShutdown !== t) out.push({ key: "shutdown", icon: "⏻", title: "Shutdown", sub: "Close out today", run: () => openOverlay("shutdown") });
+  // The Morning and Close the day are the rituals now (N6); Plan my day and Weekly review wait under Extras.
+  if (extrasOn() && s.lastPlan !== t && hm < "14:00") out.push({ key: "plan", icon: "🌅", title: "Plan my day", run: () => openOverlay("plan") });
+  if (extrasOn() && C.weekday(t) === s.reviewDay && s.lastReview !== t && hm >= (s.reviewTime || "19:00")) out.push({ key: "review", icon: "🗓", title: "Weekly review", run: () => openOverlay("review") });
+  if (hm >= (s.shutdownTime || "19:00") && s.lastShutdown !== t) out.push({ key: "shutdown", icon: "⏻", title: "Close the day", sub: "Two minutes, then rest", run: () => openOverlay("shutdown") });
   const fu = C.selectWaiting(data).filter((x) => x.waiting?.followUp && x.waiting.followUp <= t);
   if (fu.length) out.push({ key: "fu", icon: "⏳", title: fu.length === 1 ? `Follow up · ${fu[0].waiting!.who}` : `${fu.length} follow-ups due`, sub: fu.length === 1 ? fu[0].title : undefined, run: () => (fu.length === 1 ? openTask(fu[0].id) : go("waiting")) });
   for (const x of [...data.tasks.values()].filter((x) => C.isOpen(x) && x.when === t && x.time && x.time >= hm).slice(0, 2)) {
@@ -70,7 +74,7 @@ export function InboxView({ data, s }: ViewProps) {
   const tasks = C.selectInbox(data);
   return (
     <>
-      <PageHead kicker="📥 Inbox" title={tasks.length ? `${tasks.length} to sort` : "Inbox zero"} right={tasks.length > 0 && <button className="btn sm primary" onClick={() => openOverlay("process")}><I n="sort" /> Process</button>} />
+      <PageHead kicker="📥 Inbox" title={tasks.length ? `${tasks.length} to sort` : "Inbox zero"} right={tasks.length > 0 && extrasOn() && <button className="btn sm primary" onClick={() => openOverlay("process")}><I n="sort" /> Process</button>} />
       <List tasks={tasks} data={data} empty={<Empty icon="📥" title="All sorted" sub="Everything has a home." />} />
       <Nudges data={data} s={s} />
     </>
@@ -86,21 +90,25 @@ export function TodayView({ data, s }: ViewProps) {
   const doneToday = [...data.tasks.values()].filter((x) => x.status === "done" && x.doneAt && C.ymd(new Date(x.doneAt)) === t && !x.grocery);
   const [showDone, setShowDone] = useState(false);
   const multi = (["start", "morning", "afternoon", "evening"] as const).some((k) => groups[k].length);
-  const planNudge = s.lastPlan !== t && C.nowHHMM() < "14:00"; // the "Plan my day" card is showing: one way in is enough
+  const planNudge = extrasOn() && s.lastPlan !== t && C.nowHHMM() < "14:00"; // the "Plan my day" card is showing: one way in is enough
   const G: [keyof typeof groups, string, string][] = [["start", "Start with", "▶"], ["morning", "Morning", "🌅"], ["afternoon", "Afternoon", "☀"], ["evening", "Evening", "🌙"], ["anytime", multi ? "Anytime today" : "", "◌"]];
   return (
     <>
       <PageHead kicker={"⭐ " + C.longLabel(t)} title={main.length ? `${main.length} for today` : "Today"}
         right={<>
-          {!planNudge && <button className="btn sm" onClick={() => openOverlay("plan")}><I n="morning" /> Plan</button>}
+          {!planNudge && extrasOn() && <button className="btn sm" onClick={() => openOverlay("plan")}><I n="morning" /> Plan</button>}
           <button className="iconbtn" aria-label="More" onClick={() => A.openMenu("Today", [
             { text: "Brain dump", icon: "🧠", run: () => openOverlay("dump") },
-            { text: "What can I do now?", icon: "🧭", run: () => openOverlay("whatnow") },
-            { text: "Ramble about a project", icon: "💬", run: () => openOverlay("ramble") },
-            { text: "Put today on the River", icon: "🌊", run: async () => toast("🌊 On the River", await putTasksOnRiver(main.filter(C.isOpen).map((x) => x.id))) },
-            { text: "Plan tomorrow", icon: "📅", run: () => openOverlay("planday", { date: C.addDays(C.today(), 1) }) },
-            { text: "Weekly review", icon: "🗓", run: () => openOverlay("review") },
-            { text: "Shutdown", icon: "⏻", run: () => openOverlay("shutdown") },
+            ...(extrasOn() ? [
+              { text: "What can I do now?", icon: "🧭", run: () => openOverlay("whatnow") },
+              { text: "Ramble about a project", icon: "💬", run: () => openOverlay("ramble") },
+            ] : []),
+            { text: "Give today's things a time", icon: "🌊", run: async () => toast("🌊 On your day", await putTasksOnRiver(main.filter(C.isOpen).map((x) => x.id))) },
+            ...(extrasOn() ? [
+              { text: "Plan tomorrow", icon: "📅", run: () => openOverlay("planday", { date: C.addDays(C.today(), 1) }) },
+              { text: "Weekly review", icon: "🗓", run: () => openOverlay("review") },
+            ] : []),
+            { text: "Close the day", icon: "⏻", run: () => openOverlay("shutdown") },
           ])}><I n="more" /></button>
         </>} />
       <Nudges data={data} s={s} />

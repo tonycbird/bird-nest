@@ -5,12 +5,15 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { onKeyboard } from "../lib/keyboard";
 import { useDictation } from "../head/ui/ramble";
 import { defaultsForRoute } from "../head/ui/capture";
-import { openOverlay, useHeadData } from "../head/useHead";
+import { goTab, openOverlay, useHeadData } from "../head/useHead";
 import type { Task } from "../head/types";
 import { Layer } from "../ui/Layer";
 import { Icon } from "../ui/Icon";
+import { Snap } from "../ui/Photos";
 import { useToast } from "../lib/toast";
 import * as T from "../lib/talk";
+import { moneyOn, setFocus, useFocus } from "../lib/focus";
+import { canSpeak, hush, prime, sayAnswer, speak } from "../lib/speak";
 
 let state: { open: boolean; defaults?: Partial<Task>; route?: boolean } = { open: false };
 const subs = new Set<() => void>();
@@ -50,6 +53,10 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
   const hadUnread = useRef(T.unreadCount() > 0);
   const dict = useDictation((s) => setText((t) => (t ? t + " " : "") + s));
   const opts = { defaults };
+  const f = useFocus();
+  const [pic, setPic] = useState<{ file: File; url: string } | null>(null);
+  const cam = useRef<HTMLInputElement>(null);
+  useEffect(() => () => hush(), []);
 
   // Opening Talk reads Claude's answers; the keyboard comes up unless there's an answer to read first.
   useEffect(() => {
@@ -91,26 +98,46 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
 
   const send = async (said?: string) => {
     const t = (said ?? text).trim();
-    if (!t || busy) return;
+    if ((!t && !pic) || busy) return;
+    if (pic && !said) {
+      const x = pic; setPic(null); setBusy(true); setText(""); setHint("");
+      try { await T.sayPhoto(t, x.file, opts); } finally { setBusy(false); URL.revokeObjectURL(x.url); }
+      return;
+    }
+    if (f.speak || /\b(read|brief|out loud|sing|play|tell me my)\b/i.test(t)) prime(); // inside the tap, so it can speak a moment later (and never touches his music otherwise)
     if (dict.on) dict.stop();
     setBusy(true); setText(""); setHint("");
     try {
       const first = sent.current === 0 && !said;
       sent.current++;
       const r = await T.say(t, opts);
+      // A list (Dec 14, "This is my to-do list for tomorrow…"): the dump opens, already sorting it.
+      if (r.intent.k === "dump" && r.intent.strong) { closeTalk(); await T.openDumpSorting(r.intent.text); return; }
+      // "Close the day", "start my morning", "brain dump" (Dec 26): it opens.
+      if (r.intent.k === "open") {
+        closeTalk();
+        if (r.intent.what === "settings") goTab("settings");
+        else if (r.intent.what === "money") goTab(moneyOn() ? "money" : "settings"); // off: the switch is there
+        else if (r.intent.what === "bills") void import("./Bills").then((m) => m.openBills());
+        else openOverlay(r.intent.what, r.intent.what === "brief" ? { auto: true, day: r.intent.day } : {});
+        return;
+      }
+      if (r.intent.k === "list" && r.intent.ask.do === "open") { const id = r.reply.chips?.[0]?.arg?.split(":")[1]; if (id) { closeTalk(); openOverlay("list", { id }); return; } }
       // Quick add, as before: a task said first thing goes in and the sheet steps aside.
       if (first && r.intent.k === "task" && (r.intent as { sure: boolean }).sure) {
         const undo = T.undoFor(r.reply.id);
         toast(r.reply.text.replace(/^Added: /, "Added · ").replace(/\.$/, ""), undo);
         closeTalk();
+        sayAnswer(r.reply.text);
         return;
       }
+      sayAnswer(r.reply.text);
     } finally { setBusy(false); }
     window.setTimeout(() => ta.current?.focus(), 0);
   };
   const tapHello = (c: string) => void send(c);
   const tap = async (m: T.Msg, c: T.Chip) => {
-    if (c.act === "dump") closeTalk();
+    if (c.act === "dump" || (c.act === "open" && c.arg === "money")) closeTalk();
     await T.tapChip(m.id, c, opts);
   };
 
@@ -119,10 +146,11 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
       <div className="sheet talk" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Talk to Perch">
         <div className="talk-top">
           <span className="talk-name"><Icon n="perch" size={18} /> Perch</span>
+          {canSpeak() && <button className={"talk-loud" + (f.speak ? " on" : "")} aria-pressed={f.speak} aria-label={f.speak ? "Answers out loud: on" : "Answers out loud: off"} onClick={() => { prime(); if (f.speak) hush(); setFocus({ speak: !f.speak }); if (!f.speak) void speak(["Okay. I'll answer out loud."]); }}><Icon n={f.speak ? "sound" : "soundoff"} size={19} tone={false} /></button>}
           <button className="talk-dump" onClick={() => { closeTalk(); openOverlay("dump"); }}><Icon n="layers" size={16} tone={false} /> Empty your head</button>
           <button className="sheet-x" aria-label="Close" onClick={closeTalk}><Icon n="close" size={18} tone={false} /></button>
         </div>
-        <div className="talk-th" ref={th} aria-live="polite">
+        <div className="talk-th" ref={th} aria-live="polite" onLoadCapture={() => { const e = th.current; if (e && e.scrollHeight - e.scrollTop - e.clientHeight < 320) e.scrollTo({ top: e.scrollHeight }); }}>
           {thread.map((m, i) => {
             const prev = thread[i - 1];
             return (
@@ -131,6 +159,7 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
                 <div className={"tb " + m.who}>
                   {m.from === "claude" && <span className="tb-from">Claude</span>}
                   <div className="tb-x">{m.text}</div>
+                  {!!m.pics?.length && <div className="tb-pics">{m.pics.map((x) => <Snap key={x} id={x} size={m.pics!.length === 1 ? 180 : 84} />)}</div>}
                   {m.wait && <span className="tb-wait"><Icon n="timer" size={14} tone={false} /> Waiting for Claude</span>}
                 </div>
                 {!!m.chips?.length && m.who === "nest" && (
@@ -153,8 +182,11 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
         </div>
         <div className="talk-foot">
           {(hint || dict.interim) && <div className="talk-hint">{dict.interim ? `Hearing · ${dict.interim}` : hint}</div>}
+          {pic && <div className="talk-pic"><img src={pic.url} alt="" /><span>{text.trim() ? "Remembers it with your words" : "Say what it is, or just send it"}</span><button className="iconbtn" aria-label="Take the photo off" onClick={() => setPic(null)}><Icon n="close" size={16} tone={false} /></button></div>}
           <div className="talk-box">
-            <textarea ref={ta} className="talk-in" rows={1} value={text} aria-label="Say something to Perch" placeholder="Ask, tell, or add a task"
+            {text.length < 25 && <button className="iconbtn talk-cam" aria-label="Add a photo" onClick={() => cam.current?.click()}><Icon n="camera" size={20} tone={false} /></button>}
+            <input ref={cam} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) { setPic({ file: x, url: URL.createObjectURL(x) }); ta.current?.focus(); } }} />
+            <textarea ref={ta} className="talk-in" rows={1} value={text} aria-label="Say something to Perch" placeholder="Ask or tell me"
               onChange={(e) => setText(e.target.value.replace(/\n/g, " "))}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
             {dict.supported && (
@@ -162,7 +194,7 @@ function TalkSheet(props: { defaults?: Partial<Task>; route?: boolean }) {
                 <Icon n={dict.on ? "pause" : "mic"} size={20} tone={false} />
               </button>
             )}
-            <button className="iconbtn send" aria-label="Send" disabled={!text.trim() || busy} onClick={() => void send()}><Icon n="arrow" size={20} tone={false} /></button>
+            <button className="iconbtn send" aria-label="Send" disabled={(!text.trim() && !pic) || busy} onClick={() => void send()}><Icon n="arrow" size={20} tone={false} /></button>
           </div>
         </div>
       </div>

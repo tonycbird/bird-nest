@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { MenuButton } from "../../ui/SidePanel";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { once } from "../../lib/once";
 import * as C from "../core/clearhead.js";
 import * as H from "../store";
@@ -18,9 +20,24 @@ import { I, notesHtml } from "../../ui/Icon";
 /* Clearhead's guided flows (src/flows/flows.js): Process Inbox, Plan My Day, Weekly Review, Shutdown,
    Day planner, Focus, What now, Templates. Each is a full-screen, one-thing-at-a-time screen. */
 
+/** A page can put its own buttons in the flow's foot (Dec 28: Sort sat mid-page in the Morning and at the bottom in the
+    dump). While it does, the flow's own button steps aside, so there is one next thing to tap, always in the same place. */
+const Foot = createContext<{ slot: HTMLElement | null; take: (d: 1 | -1) => void } | null>(null);
+export function FlowFoot({ children }: { children: ReactNode }) {
+  const f = useContext(Foot), take = f?.take;
+  useEffect(() => { take?.(1); return () => take?.(-1); }, [take]);
+  if (!f) return <div className="row" style={{ marginTop: 16 }}>{children}</div>;
+  return f.slot ? createPortal(children, f.slot) : null;
+}
+
 export function FlowShell(props: { title: string; step?: number; steps?: number; onClose?: () => void; onBack?: (() => void) | null; children: ReactNode; foot?: ReactNode }) {
-  return (
-    <div className="flow" role="dialog" aria-modal="true" aria-label={props.title}>
+  // Each step is a page of its own: the old one slips away one side, the new one comes from the other (Dec 28).
+  const last = useRef(props.step ?? 0), dir = useRef("on");
+  if ((props.step ?? 0) !== last.current) { dir.current = (props.step ?? 0) < last.current ? "back" : "on"; last.current = props.step ?? 0; }
+  const [slot, setSlot] = useState<HTMLElement | null>(null), [taken, setTaken] = useState(0);
+  const foot = useMemo(() => ({ slot, take: (d: 1 | -1) => setTaken((n) => n + d) }), [slot]);
+  return (<Foot.Provider value={foot}>
+    <div className="flow" role="dialog" aria-modal="true" aria-label={props.title} data-step={props.step ?? 0}>
       <div className="flow-top">
         {props.onBack ? <button className="iconbtn" aria-label="Back" onClick={props.onBack}><I n="chevL" /></button> : <span style={{ width: 40 }} />}
         <div className="ft-title">
@@ -29,10 +46,10 @@ export function FlowShell(props: { title: string; step?: number; steps?: number;
         </div>
         <button className="iconbtn" aria-label="Close" onClick={props.onClose || closeOverlay}><I n="close" /></button>
       </div>
-      <div className="flow-body"><div className="flow-inner">{props.children}</div></div>
-      {props.foot && <div className="flow-foot"><div className="flow-inner row">{props.foot}</div></div>}
+      <div className="flow-body" data-dir={dir.current}><div className="flow-inner pg" key={props.step ?? 0}>{props.children}</div></div>
+      <div className="flow-foot" hidden={!props.foot && !taken}><div className="flow-inner row">{!taken && props.foot}<div className="ff-slot" ref={setSlot} /></div></div>
     </div>
-  );
+  </Foot.Provider>);
 }
 
 const Grow = () => <span style={{ flex: 1 }} />;
@@ -149,7 +166,7 @@ export function PlanMyDay() {
       const u = await putTasksOnRiver(ids);
       closeOverlay();
       goTab("today");
-      toast("🌊 Today is on the River", u);
+      toast("🌊 On your day", u);
     } else {
       closeOverlay();
       go("today");
@@ -226,10 +243,10 @@ export function PlanMyDay() {
   const todays = C.selectToday(data).main;
   return (
     <FlowShell title="🌅 Plan my day" step={3} steps={STEPS} onBack={() => setStep(2)}
-      foot={<><label className="row" style={{ gap: 6 }}><input type="checkbox" checked={toRiver} onChange={(e) => setToRiver(e.target.checked)} /><I n="river" /> River</label><Grow /><button className="btn primary" onClick={() => void once("plan-finish", finish)}><I n="play" /> Start my day</button></>}>
+      foot={<><label className="row" style={{ gap: 6 }}><input type="checkbox" checked={toRiver} onChange={(e) => setToRiver(e.target.checked)} /><I n="river" /> Give them times</label><Grow /><button className="btn primary" onClick={() => void once("plan-finish", finish)}><I n="play" /> Start my day</button></>}>
       <h2>Here's today</h2><p className="lede">{todays.length ? `${todays.length} thing${todays.length === 1 ? "" : "s"}. One at a time.` : "A light day. Enjoy it."}</p>
       {todays.map((x) => <TaskRow key={x.id} task={x} data={data} onToggle={() => A.complete(x.id)} showWhen={false} />)}
-      {toRiver && todays.length > 0 && <p className="quiet" style={{ marginTop: 10 }}>Each becomes a River block with steps, from the next free time.</p>}
+      {toRiver && todays.length > 0 && <p className="quiet" style={{ marginTop: 10 }}>Each gets a time on your day, from the next free one.</p>}
     </FlowShell>
   );
 }
@@ -384,7 +401,7 @@ export function Shutdown() {
           const wind = (await db.blocks.where("day").equals(t).toArray()).find((b) => !b.deleted_at && b.status === "open" && /wind down|shutdown/i.test(b.title));
           closeOverlay();
           goTab("today");
-          if (wind) toast("🌙 Wind down is next on the River");
+          if (wind) toast("🌙 Wind down is next");
         }}><I n="shutdown" /> Shut down</button>
       </Empty>
     </FlowShell>
@@ -431,8 +448,8 @@ export function DayPlanner({ date }: { date: string }) {
       {tasks.length > 0 && (
         <button className="btn sm" style={{ marginTop: 10 }} onClick={async () => {
           const ordered = [...starts, ...tasks.filter((x) => x.first !== date)].filter((x) => !onRiver.has(x.id));
-          toast("🌊 On the River", await putTasksOnRiver(ordered.map((x) => x.id), date));
-        }}><I n="river" /> Put on {rel === "Today" ? "today's" : rel === "Tomorrow" ? "tomorrow's" : dayName + "'s"} River</button>
+          toast("🌊 On your day", await putTasksOnRiver(ordered.map((x) => x.id), date));
+        }}><I n="river" /> Put on {rel === "Today" ? "today's" : rel === "Tomorrow" ? "tomorrow's" : dayName + "'s"} day</button>
       )}
       {sugg.length > 0 && (
         <div style={{ marginTop: 16 }}>
@@ -646,6 +663,7 @@ export function QuietScreen({ q, onOpen }: { q: { kind: "offday" | "night" | "ev
   );
   return (
     <div className="quietscr">
+      <div className="q-top"><MenuButton /></div>{/* never a screen without a way out (Dec 13) */}
       <h1 className="sentence">{copy[0]}</h1>
       <p className="lede">{copy[1]}</p>
       <div className="card" style={{ marginTop: 14 }}>

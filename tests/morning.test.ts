@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import { addPrayer, answered, answeredList, dayOfYear, editPrayer, headsUp, movePrayer, openPrayers, prayers, readWx, removePrayer, togglePrayed, wxLook, type Prayer } from "../src/lib/morning";
+import { addPrayer, answered, answeredList, dayOfYear, editPrayer, headsUp, movePrayer, openPrayers, prayers, readWx, removePrayer, skyKind, skyOf, togglePrayed, wxLook, type Prayer, type Wx } from "../src/lib/morning";
 import { keyboardHeight } from "../src/lib/keyboard";
 import { prayerOf, understand } from "../src/lib/talk-words";
 
@@ -134,4 +134,43 @@ describe("the keyboard", () => {
     expect(keyboardHeight(844, 508, 0)).toBe(336);
     expect(keyboardHeight(844, 508, 120)).toBe(216); // iOS scrolled the page to show the field
   });
+});
+
+/* Dec 26, his words: "I want the image of the sun rising to imitate the weather for that day." */
+describe("the sunrise wears today's weather", () => {
+  const W = (code: number, hours: number[] = [], extra: Partial<Wx> = {}): Wx => ({
+    day: "2026-12-26", hi: 41, lo: 33, code, rain: 0, snow: 0, sunrise: "07:38", sunset: "16:03", tomorrow: null, at: 0,
+    hours: hours.map((c, i) => ({ h: 7 + i, temp: 40, code: c, rain: 0, snow: 0 })), ...extra,
+  });
+  const all = (c: number) => Array<number>(10).fill(c);
+  it("no weather yet (or offline): the plain sunrise", () => expect(skyOf(null)).toEqual({ kind: "plain", heavy: 1, sun: "some", feel: null }));
+  it("the picture and the word on the card never disagree, for every code there is", () => {
+    const says: Record<string, string[]> = { today: ["clear"], partly: ["partly"], cloud: ["cloud"], fog: ["fog"], rain: ["drizzle", "rain", "ice"], snow: ["snow"], storm: ["storm"] };
+    for (let c = 0; c <= 99; c++) expect(says[wxLook(c).icon], `code ${c}`).toContain(skyKind(c).kind);
+  });
+  it("freezing drizzle and freezing rain are ice", () => { for (const c of [56, 57, 66, 67]) expect(skyKind(c).kind).toBe("ice"); });
+  it("harder rain and snow fall harder; a long light snow still piles up", () => {
+    expect([61, 63, 65, 80, 81, 82].map((c) => skyKind(c).heavy)).toEqual([1, 2, 3, 1, 2, 3]);
+    expect([71, 73, 75].map((c) => skyKind(c).heavy)).toEqual([1, 2, 3]);
+    expect(skyOf(W(71, all(71), { snow: 0.4 })).heavy).toBe(1);
+    expect(skyOf(W(71, all(71), { snow: 2 })).heavy).toBe(2);
+    expect(skyOf(W(71, all(71), { snow: 5 })).heavy).toBe(3);
+  });
+  it("the sun shows as much as the day does", () => {
+    expect(skyOf(W(0, all(0))).sun).toBe("full");
+    expect(skyOf(W(2, all(2))).sun).toBe("some");
+    expect(skyOf(W(3, all(3))).sun).toBe("faint");
+    expect(skyOf(W(63, all(63))).sun).toBe("none");
+    expect(skyOf(W(61, [1, 1, 1, 61, 2, 1, 1, 0, 0, 0])).sun).toBe("some"); // one shower on a sunny day
+  });
+  it("only daylight counts: rain that ended before sunrise doesn't hide the sun", () => {
+    const w = W(61, all(0)); w.hours.unshift(...[0, 1, 2, 3, 4, 5, 6].map((h) => ({ h, temp: 40, code: 61, rain: 90, snow: 0 })));
+    expect(skyOf(w)).toMatchObject({ kind: "rain", sun: "some" });
+  });
+  it("hot and freezing days look it", () => {
+    expect(skyOf(W(0, all(0), { hi: 95 })).feel).toBe("hot");
+    expect(skyOf(W(0, all(0), { hi: 24 })).feel).toBe("cold");
+    expect(skyOf(W(0, all(0), { hi: 60 })).feel).toBe(null);
+  });
+  it("no hours in the forecast: still a sensible sun", () => { expect(skyOf(W(3)).sun).toBe("faint"); expect(skyOf(W(63)).sun).toBe("none"); });
 });
