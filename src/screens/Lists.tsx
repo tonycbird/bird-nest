@@ -1,6 +1,7 @@
 /* Shift checklists (Dec 26, X2): run one (big rows, a tap each), see them all, make or change one. Changing is one box,
    a step on each line: the fastest way to fix a list on a phone. On Today a list shows while it's its time. */
 import { Tap } from "../ui/Tap";
+import { TimeField } from "../ui/DayPicker";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { DAY1, dueLists, isDone, listStore, startOver, STARTERS, stepsFrom, tickStep, ticked, useLists, whenFrom, whenWords, type CheckList, type NewList } from "../lib/lists";
@@ -133,7 +134,7 @@ export function ListEdit({ id, from, done }: SheetProps & { id?: string; from?: 
           <button className={"chip" + (vAt === "start" ? " on" : "")} aria-pressed={vAt === "start"} onClick={() => setAt("start")}>Shift start</button>
           <button className={"chip" + (vAt === "end" ? " on" : "")} aria-pressed={vAt === "end"} onClick={() => setAt("end")}>Before shift ends</button>
           <button className={"chip" + (time ? " on" : "")} aria-pressed={time} onClick={() => setAt(time ? vAt : "08:00")}>At a time</button>
-          {time && <input type="time" className="field sm" aria-label="Time" value={vAt} onChange={(e) => e.target.value && setAt(e.target.value)} />}
+          {time && <TimeField label="Time" className="df-in" value={vAt} onPick={(t) => { if (t) setAt(t); }} />}
         </div>
       ) : <p className="quiet cl-hint">No days picked: open it whenever you need it.</p>}
       {vDays.length > 0 && <label className="kv cl-buzz"><span><I n="bell" /> Buzz when it comes up</span><input type="checkbox" checked={vBuzz} onChange={(e) => setBuzz(e.target.checked)} /></label>}

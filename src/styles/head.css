@@ -11,8 +11,6 @@
 .chip.imp, .chip.on.imp, .chip.on.imp .ii{background:var(--c-money); color:#3B2A06;} .chip.on.imp .ii{background:none;}
 .pill{font-size:var(--t2); font-weight:700; padding:3px 9px; border-radius:var(--full); background:var(--tint); color:var(--ink-2); display:inline-flex; align-items:center; gap:4px;}
 .pill.warn{color:var(--warn-ink);}
-.detail-inline{}
-html.quiet .detail-inline{display:none;}
 
 /* nav */
 .hnav{display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; margin:0 -4px 14px; padding:4px; flex:1; min-width:0;}
@@ -99,13 +97,6 @@ html.quiet .task .t-meta span:nth-child(n+4){display:none;}
 .qd button.indent{margin-left:22px; width:calc(100% - 22px);}
 .qd button.on{box-shadow:0 0 0 2px var(--accent);}
 .qd .side{margin-left:auto; color:var(--ink-3); font-size:var(--t2);}
-.cal-grid{display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; text-align:center;}
-.cal-h{font-size:var(--t1); font-weight:700; color:var(--ink-3); padding:4px 0;}
-.cal-d{border:0; background:none; height:38px; border-radius:var(--r-s); font-size:var(--t3); cursor:pointer;}
-.cal-d.out{color:var(--ink-3);}
-.cal-d.today{font-weight:700; color:var(--accent-ink);}
-.cal-d.on{background:var(--accent); color:var(--on-accent);}
-.cal-d:disabled{opacity:.3;}
 
 /* task detail */
 .d-top{display:flex; gap:12px; align-items:flex-start;}
@@ -254,16 +245,7 @@ html.quiet .task .t-meta span:nth-child(n+4){display:none;}
 
 /* Brain dump → "Your day": today with its new times */
 .plan{display:flex; flex-direction:column; gap:2px; margin-bottom:14px;}
-.pl-row{display:flex; align-items:center; gap:10px; min-height:44px; padding:0 6px; border-radius:var(--r-s);}
-.pl-row.new{background:var(--surface); box-shadow:var(--shadow);}
-.pl-t{width:42px; flex:none; font-size:var(--t2); font-weight:700; color:var(--ink-2); font-variant-numeric:tabular-nums;}
-.pl-ic{width:26px; height:26px; border-radius:50%; flex:none; background:var(--k); color:var(--glyph); display:flex; align-items:center; justify-content:center;}
 .pl-name{flex:1; min-width:0; font-size:var(--t3); font-weight:600; line-height:1.3; overflow-wrap:anywhere;}
-.pl-row:not(.new) .pl-name{color:var(--ink-2); font-weight:500;}
-.pl-row.new{padding-top:6px; padding-bottom:6px;}
-.pl-row.new .pl-name{line-height:1.25;}
-.pl-acts{display:flex; gap:4px; flex:none;}
-.pl-acts .iconbtn.sm{width:36px; height:36px;}
 .pl-where{font-size:var(--t2); font-weight:600; color:var(--ink-3); white-space:nowrap;}
 
 /* Perch · Crisp (Dec 11) */

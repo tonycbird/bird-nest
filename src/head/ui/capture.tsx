@@ -1,4 +1,7 @@
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { hear } from "../../lib/hear";
+import { readTask } from "../../lib/task-words";
+import { minutes, nowHHMM } from "../../lib/time";
 import * as C from "../core/clearhead.js";
 import { parseQuick } from "../ranges";
 import * as H from "../store";
@@ -107,7 +110,7 @@ export function QuickAdd(props: { mode?: string; defaults?: Partial<Task> }) {
   const groceryArea = groceryOn() ? C.areaList(data).find((a) => a.listMode === "groceries") : undefined; // groceries wait (Dec 9)
   const parsed = useMemo(() => parseQuick(text, parseCtx(data, s, ignore)), [text, ignore, data, s]);
   useEffect(() => { ta.current?.focus(); }, [mode]);
-  const speech = useSpeech((said) => setText((t) => (t ? t + " " : "") + said));
+  const speech = useSpeech((said) => setText((t) => (t ? t + " " : "") + hear(said, C.today()))); // his words, made plain ("at 6:30 AM")
 
   const fields: Partial<Task> = { ...base, ...parsed.fields, ...extra };
   if (parsed.fields.projectId || extra.projectId) {
@@ -124,9 +127,12 @@ export function QuickAdd(props: { mode?: string; defaults?: Partial<Task> }) {
     setTimeout(() => ta.current?.focus(), 0);
   };
   const save = async () => {
-    const title = parsed.title || text.trim();
+    // Typed or dictated on the keyboard: heard the same way Talk hears it (Dec 29).
+    const said = readTask(text, parseCtx(data, s, ignore), C.today(), minutes(nowHHMM()));
+    const title = said.title || text.trim();
     if (!title) return;
-    const f = { ...fields, title };
+    const f = { ...fields, ...said.fields, ...extra, title };
+    if (f.projectId) { const pr = data.projects.get(f.projectId); if (pr) f.areaId = pr.areaId; }
     const t = await H.createTask(f);
     const where = destLabel(f, data).text;
     const when = f.when ? (f.when === C.today() ? "Today" : C.relLabel(f.when)) : null;

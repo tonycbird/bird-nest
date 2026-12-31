@@ -1,0 +1,412 @@
+Hey tomorrow I have a meeting at 6:30 in the morning with TJ at Union coffee
+   → PLAN Meeting with TJ | 2026-12-30 06:30-07:30 | at Union Coffee | TJ
+meeting with Marty tomorrow at 8
+   → PLAN Meeting with Marty | 2026-12-30 08:00-09:00 | Marty | guess
+coffee with TJ at 6:30 tomorrow
+   → PLAN Coffee with TJ | 2026-12-30 06:30-07:30 | TJ | guess
+I'm supposed to meet Pastor Mike at the church Thursday at 10
+   → PLAN Meeting with Pastor Mike | 2026-12-31 10:00-11:00 | at the church | Pastor Mike
+we're going to dinner with the Harpers Friday at 6
+   → PLAN Dinner with the Harpers | 2027-01-01 18:00-20:00
+dinner at my parents' house Sunday at 5
+   → PLAN Dinner | 2027-01-03 17:00-19:00 | at my parents' house
+Abby and I have a date night Friday at 7
+   → PLAN Date night with Abby | 2027-01-01 19:00-21:00
+Abby has a hair appointment on the 8th at 11:30
+   → PLAN Abby's hair appointment | 2027-01-08 11:30-12:30
+the baby has his nine month checkup January 12th at 2:15 at Kootenai Pediatrics
+   → PLAN Baby's nine month checkup | 2027-01-12 14:15-15:15 | at Kootenai Pediatrics
+staff meeting got moved to Wednesday at 10
+   → PLAN Staff meeting | 2026-12-30 10:00-11:00 | moved
+I need to be at the church at 7 AM Sunday for setup
+   → PLAN Setup | 2027-01-03 07:00-08:00 | at the church
+I have to be at work at 6 tomorrow
+   → shift {"day":"2026-12-30","start":{"h":6,"m":0,"ap":null},"end":null}
+I'm preaching Sunday the 10th at 10 AM
+   → PLAN Preaching | 2027-01-10 10:00-11:00
+TJ wants to get coffee Thursday morning at 7
+   → PLAN Coffee with TJ | 2026-12-31 07:00-08:00 | TJ
+me and TJ are getting coffee Thursday at 7
+   → PLAN Coffee with TJ | 2026-12-31 07:00-08:00 | TJ | guess
+Chris and I are meeting at Lowe's tomorrow at 4
+   → PLAN Meeting with Chris | 2026-12-30 16:00-17:00 | at Lowe's | Chris
+we're having people over Saturday night at 6
+   → PLAN People over | 2027-01-02 18:00-19:00
+the plumber is coming tomorrow at 9
+   → PLAN Plumber coming | 2026-12-30 09:00-10:00
+Dave is coming by at 4 to look at the deck
+   → PLAN Dave coming by to look at the deck | 2026-12-29 16:00-17:00
+I told Marty I'd meet him at Java at 7:30 Friday morning
+   → PLAN Meeting with Marty | 2027-01-01 07:30-08:30 | at Java | Marty
+don't let me forget I have a dentist appointment Thursday at 2
+   → PLAN Dentist appointment | 2026-12-31 14:00-15:00
+remind me about my dentist appointment Thursday at 2
+   → PLAN Dentist appointment | 2026-12-31 14:00-15:00
+remind me to call Dave tomorrow at 3
+   → TASK Call Dave | 2026-12-30 15:00 | remind
+I have to call Dave tomorrow at 3
+   → TASK Call Dave | 2026-12-30 15:00
+call with Seth tomorrow at 3
+   → PLAN Call with Seth | 2026-12-30 15:00-16:00 | Seth
+zoom call with the district Thursday from 1 to 2:30
+   → PLAN Zoom call with the district | 2026-12-31 13:00-14:30
+I have class Monday from 6 to 9 PM
+   → PLAN Class | 2027-01-04 18:00-21:00
+safety team training Saturday 9 to noon at the Post Falls campus
+   → PLAN Safety team training | 2027-01-02 09:00-12:00 | at the Post Falls campus
+interview at noon Friday
+   → PLAN Interview | 2027-01-01 12:00-13:00
+lunch Friday
+   → PLAN Lunch | 2027-01-01 ?-?
+dentist Tuesday
+   → PLAN Dentist | 2027-01-05 ?-?
+I've got the baby tomorrow from 8 to noon
+   → PLAN With the baby | 2026-12-30 08:00-12:00
+flight to Fresno March 12 at 6:45 AM
+   → PLAN Flight to Fresno | 2027-03-12 06:45-07:45
+drop off the truck at Les Schwab tomorrow at 8
+   → TASK Drop off the truck at Les Schwab | 2026-12-30 08:00 | guess
+pick up Abby from the airport Friday at 9:30 at night
+   → TASK Pick up Abby from the airport | 2027-01-01 21:30
+Hunter safety course January 16th 8 to 5
+   → PLAN Hunter safety course | 2027-01-16 08:00-17:00 | guess
+meeting with the guy from Avista about the panel Wednesday at 1
+   → PLAN Meeting with the guy from Avista about the panel | 2026-12-30 13:00-14:00
+I'm working Saturday
+   → day {"day":"2027-01-02","kind":"work"}
+I'm off Friday
+   → day {"day":"2027-01-01","kind":"off"}
+church at 9 Sunday
+   → PLAN Church | 2027-01-03 09:00-10:00
+prayer night Wednesday at 7
+   → PLAN Prayer night | 2026-12-30 19:00-20:00
+Men's breakfast Saturday at 7 at the church
+   → PLAN Men's breakfast | 2027-01-02 07:00-08:00 | at the church
+oil change Thursday at 8:15 at Les Schwab
+   → PLAN Oil change | 2026-12-31 08:15-09:15 | at Les Schwab | guess
+haircut at 4
+   → PLAN Haircut | 2026-12-29 16:00-17:00
+Lunch is at noon tomorrow with Dad
+   → PLAN Lunch with Dad | 2026-12-30 12:00-13:00 | Dad
+I have a thing at 5 tomorrow
+   → PLAN Thing | 2026-12-30 17:00-18:00
+we need to leave by 5:30 tomorrow
+   → TASK Leave | 2026-12-30 05:30 | guess
+Set an alarm for 5 AM
+   → wake {"at":"05:00","day":null}
+Wake me up at 5 tomorrow
+   → wake {"at":"05:00","day":"2026-12-30"}
+Buy milk at 5
+   → TASK Buy milk | 2026-12-29 17:00
+Doctor appointment for the baby next Tuesday at 9:15 in Post Falls
+   → PLAN Doctor appointment for the baby | 2027-01-05 09:15-10:15 | at Post Falls
+Get coffee with Marty next week
+   → TASK Get coffee with Marty | 2027-01-04
+Tomorrow at 9 I'm meeting Chris at the shop to look at the trailer
+   → PLAN Meeting with Chris to look at the trailer | 2026-12-30 09:00-10:00 | at the shop | Chris
+Game night at Aaron's Friday 6:30
+   → PLAN Game night | 2027-01-01 18:30-20:30 | at Aaron's
+My mom is visiting January 9th through the 12th
+   → remember {"text":"My mom is visiting January 9th through the 12th","strong":false}
+youth group tonight at 6:30
+   → PLAN Youth group | 2026-12-29 18:30-19:30
+Meeting tomorrow
+   → PLAN Meeting | 2026-12-30 ?-?
+I've got a meeting with TJ tomorrow at 6:30 in the morning at Union Coffee to talk about the remodel
+   → PLAN Meeting with TJ about the remodel | 2026-12-30 06:30-07:30 | at Union Coffee | TJ
+Okay so I just got off the phone with Marty and we're gonna meet Thursday at 10 at Java
+   → PLAN Meeting with Marty | 2026-12-31 10:00-11:00 | at Java | Marty
+Marty said he can meet Thursday at 10 at Java
+   → PLAN Meeting with Marty | 2026-12-31 10:00-11:00 | at Java | Marty
+Marty can meet Friday at 9
+   → PLAN Meeting with Marty | 2027-01-01 09:00-10:00 | Marty
+We moved the safety meeting to Thursday at 5:30
+   → PLAN Safety meeting | 2026-12-31 17:30-18:30 | moved
+Can you add dentist appointment on January 14 at 9 AM
+   → PLAN Dentist appointment | 2027-01-14 09:00-10:00
+Could you put lunch with my dad on Saturday at noon on the calendar please
+   → PLAN Lunch with my dad | 2027-01-02 12:00-13:00 | Dad
+What time is my meeting with TJ tomorrow
+   → find {"what":"meeting with tj tomorrow","ask":"when"}
+When is my dentist appointment
+   → find {"what":"dentist appointment","ask":"when"}
+do I have anything Friday morning
+   → ask {"q":"tomorrow","day":"2027-01-01","part":"morning"}
+am I free Thursday at 3
+   → ask {"q":"free","day":"2026-12-31"}
+is there anything at 6:30 tomorrow
+   → ask {"q":"tomorrow","day":"2026-12-30"}
+add coffee to the grocery list
+   → shop {"items":["coffee"]}
+put a new filter in the PF furnace tomorrow at 8
+   → TASK Put a new filter in the PF furnace | 2026-12-30 08:00 | guess
+put salt out at 5 in the morning
+   → TASK Put salt out | 2026-12-30 05:00
+salt the walks at 5 in the morning
+   → TASK Salt the walks | 2026-12-30 05:00
+unlock the church at 6:30 in the morning Sunday
+   → TASK Unlock the church | 2027-01-03 06:30
+text TJ that I'll be there at 6:30
+   → TASK Text TJ that I'll be there at 6:30 | no day
+tell Abby I'll be home at 6
+   → TASK Tell Abby I'll be home at 6 | no day
+I told Abby I'd be home by 6
+   → TASK Be home | 2026-12-29 18:00 | guess
+I'll be home at 6
+   → TASK Be home | 2026-12-29 18:00 | guess
+church starts at 9 on Sunday
+   → PLAN Church | 2027-01-03 09:00-10:00
+practice got moved to 7
+   → PLAN Practice | 2026-12-29 19:00-20:00 | moved
+remember my dentist appointment is Thursday at 2
+   → PLAN Dentist appointment | 2026-12-31 14:00-15:00
+remember that Marty likes his coffee black
+   → remember {"text":"Marty likes his coffee black","strong":true}
+remember to call Marty tomorrow at 8
+   → TASK Call Marty | 2026-12-30 08:00 | guess
+I need to finish the quote for the Smith job by Friday
+   → TASK Finish the quote for the Smith job | due 2027-01-01
+my Greek quiz is Wednesday at 11:59 PM
+   → TASK Greek quiz | due 2026-12-30
+Greek paper due January 9
+   → TASK Greek paper | due 2027-01-09
+the sermon is due Sunday
+   → headsup {"title":"Sermon","due":"2027-01-03"}
+I'm going hunting with Aaron Saturday at 5 AM
+   → PLAN Hunting with Aaron | 2027-01-02 05:00-06:00 | Aaron
+hunting with Aaron Saturday morning at 5
+   → PLAN Hunting with Aaron | 2027-01-02 05:00-06:00 | Aaron
+Fishing Saturday 6 AM at Hayden Lake
+   → PLAN Fishing | 2027-01-02 06:00-07:00 | at Hayden Lake
+Going to Spokane Saturday
+   → TASK Go to Spokane | 2027-01-02
+Going to the dentist at 3 on Friday
+   → PLAN Dentist | 2027-01-01 15:00-16:00
+Taking Abby to dinner Friday at 6
+   → PLAN Dinner with Abby | 2027-01-01 18:00-20:00
+taking the baby to the doctor tomorrow at 10:15
+   → PLAN Take the baby to the doctor | 2026-12-30 10:15-11:15
+Date night Friday
+   → PLAN Date night | 2027-01-01 ?-?
+Movie with Abby Friday at 7
+   → PLAN Movie with Abby | 2027-01-01 19:00-21:00
+Concert at the Knitting Factory February 6th at 8 PM
+   → PLAN Concert | 2027-02-06 20:00-22:00 | at the Knitting Factory
+Wedding June 12th at 4 at the Hagadone Center
+   → PLAN Wedding | 2027-06-12 16:00-18:00 | at the Hagadone Center
+Jury duty January 20th at 8 AM
+   → SAID date | Jury duty | 2027-01-20 08:00
+court January 20th at 8
+   → PLAN Court | 2027-01-20 08:00-09:00 | guess
+Parent teacher conference Thursday 3:45
+   → PLAN Parent teacher conference | 2026-12-31 15:45-16:45
+TJ tomorrow at 6:30 AM at Union Coffee
+   → PLAN TJ | 2026-12-30 06:30-07:30 | at Union Coffee
+breakfast with TJ tomorrow 630
+   → PLAN Breakfast with TJ | 2026-12-30 06:30-07:30 | TJ
+6:30 AM meeting with TJ tomorrow at Union
+   → PLAN Meeting with TJ | 2026-12-30 06:30-07:30 | at Union | TJ
+at 6:30 tomorrow morning I have a meeting with TJ over at Union Coffee
+   → PLAN Meeting with TJ | 2026-12-30 06:30-07:30 | at Union Coffee | TJ
+tomorrow morning I have a meeting with TJ at 6:30 at Union
+   → PLAN Meeting with TJ | 2026-12-30 06:30-07:30 | at Union | TJ
+tomorrow morning meeting TJ at Union Coffee 6:30
+   → PLAN Meeting with TJ | 2026-12-30 06:30-07:30 | at Union Coffee | TJ
+early tomorrow I'm meeting TJ at 6:30
+   → PLAN Meeting with TJ | 2026-12-30 06:30-07:30 | TJ
+I have two meetings tomorrow, one at 9 with Seth and one at 2 with Chris
+   → few {"text":"I have two meetings tomorrow, one at 9 with Seth and one at 2 with Chris"}
+I have a meeting at 9 with Seth and then a meeting at 2 with Chris tomorrow
+   → few {"text":"I have a meeting at 9 with Seth and then a meeting at 2 with Chris tomorrow"}
+I have a meeting tomorrow at 9 and I need to bring the projector
+   → few {"text":"I have a meeting tomorrow at 9 and I need to bring the projector"}
+I got a call from Dave at 3
+   → claude {"text":"I got a call from Dave at 3"}
+I have a question about tomorrow
+   → chat {"what":"listening"}
+I have to work tomorrow
+   → TASK Work | 2026-12-30
+I have work tomorrow at 7
+   → shift {"day":"2026-12-30","start":{"h":7,"m":0,"ap":null},"end":null}
+We have church tomorrow night at 6:30
+   → PLAN Church | 2026-12-30 18:30-19:30
+I have an idea for Sunday
+   → chat {"what":"listening"}
+We're out of milk
+   → shop {"items":["milk"]}
+We're out of milk and I have a dentist appointment at 3
+   → few {"text":"We're out of milk and I have a dentist appointment at 3"}
+I'm meeting with Pastor Mike about the kids wing Tuesday at 1:30 in the conference room
+   → PLAN Meeting with Pastor Mike about the kids wing | 2027-01-05 13:30-14:30 | at the conference room | Pastor Mike
+I have a 6:30 with TJ tomorrow
+   → PLAN Meeting with TJ | 2026-12-30 18:30-19:30 | TJ | guess
+I have an 8 AM with the district Wednesday
+   → PLAN Meeting with the district | 2026-12-30 08:00-09:00
+Let's do dinner with Mark and Judy Saturday at 6
+   → PLAN Dinner with Mark and Judy | 2027-01-02 18:00-20:00 | Mark
+Dinner with my in-laws at 5 on New Year's Day
+   → PLAN Dinner with my in-laws | 2027-01-01 17:00-19:00
+New Year's Eve party at Aaron's at 8
+   → PLAN New Year's Eve party | 2026-12-31 20:00-22:00 | at Aaron's
+Christmas party on the 20th at 6
+   → PLAN Christmas party | 2027-01-20 18:00-20:00
+youth service tomorrow from 6:30 to 8 PM
+   → PLAN Youth service | 2026-12-30 18:30-20:00
+move my meeting with TJ to 7
+   → move {"day":"2026-12-29","what":"meeting with tj","to":{"h":7,"m":0,"ap":null},"dayless":true}
+move TJ to Thursday
+   → moveday {"what":"tj","day":"2026-12-31","raw":"move TJ to Thursday"}
+cancel my meeting with TJ
+   → cancelplan {"what":"meeting with tj","day":null,"raw":"cancel my meeting with TJ"}
+cancel TJ tomorrow
+   → cancelplan {"what":"tj","day":"2026-12-30","raw":"cancel TJ tomorrow"}
+push coffee with TJ to 7:30
+   → move {"day":"2026-12-29","what":"coffee with tj","to":{"h":7,"m":30,"ap":null},"dayless":true}
+my meeting with TJ is at 7 not 6:30
+   → PLAN Meeting with TJ | 2026-12-30 07:00-08:00 | TJ | guess
+change the meeting with TJ to 6:30 AM
+   → move {"day":"2026-12-29","what":"meeting with tj","to":{"h":6,"m":30,"ap":"am"},"dayless":true}
+Abby and I are going to the movies Friday at 7
+   → PLAN Movies with Abby | 2027-01-01 19:00-20:00
+We're going to see the Harpers Saturday at 4
+   → PLAN See the Harpers | 2027-01-02 16:00-17:00
+I'm going to see Dr Smith Thursday at 2
+   → PLAN See Dr Smith | 2026-12-31 14:00-15:00
+visit with Grandma Sunday at 3
+   → PLAN Visit with Grandma | 2027-01-03 15:00-16:00
+I have a 9 AM tomorrow
+   → PLAN Meeting | 2026-12-30 09:00-10:00
+estimate at the Johnson house Thursday at 4:30
+   → PLAN Estimate | 2026-12-31 16:30-17:30 | at the Johnson house
+walkthrough with the Smiths Friday at 10 at 412 Maple Street
+   → PLAN Walkthrough with the Smiths | 2027-01-01 10:00-11:00 | at 412 Maple Street
+I'm doing an estimate for Linda tomorrow at 4 in Hayden
+   → PLAN Estimate for Linda | 2026-12-30 16:00-17:00 | at Hayden
+meet the inspector at the church tomorrow at 1
+   → PLAN Meeting with the inspector | 2026-12-30 13:00-14:00 | at the church
+Inspector coming tomorrow at 1
+   → PLAN Inspector coming | 2026-12-30 13:00-14:00
+Furnace guy is coming between 8 and noon Thursday
+   → PLAN Furnace guy coming | 2026-12-31 08:00-12:00
+Avista is coming Thursday between 10 and 2
+   → PLAN Avista coming | 2026-12-31 10:00-14:00
+babysitter Friday at 6
+   → PLAN Babysitter | 2027-01-01 18:00-19:00
+Aaron's birthday party January 16 at 2 at his house
+   → PLAN Aaron's birthday party | 2027-01-16 14:00-16:00 | at his house
+baby shower for Rachel January 23rd from 1 to 3
+   → PLAN Baby shower for Rachel | 2027-01-23 13:00-15:00
+Greek class starts January 12th at 6 PM
+   → PLAN Greek class | 2027-01-12 18:00-19:00
+I start class January 12 at 6
+   → PLAN Class | 2027-01-12 18:00-19:00 | guess
+Tee time Saturday at 8:20 at Avondale
+   → PLAN Tee time | 2027-01-02 08:20-09:20 | at Avondale | guess
+Reservation at the Beachhouse Friday at 6:30 for four
+   → PLAN Reservation for four | 2027-01-01 18:30-19:30 | at the Beachhouse
+volunteer training on the 9th from 9 to noon
+   → PLAN Volunteer training | 2027-01-09 09:00-12:00
+Leadership meeting tomorrow 7 to 8:30 am
+   → PLAN Leadership meeting | 2026-12-30 07:00-08:30
+Meeting w/ Chris 2pm tomorrow
+   → PLAN Meeting with Chris | 2026-12-30 14:00-15:00 | Chris
+mtg w Seth thurs 10a
+   → PLAN Meeting with Seth | 2026-12-31 10:00-11:00 | Seth
+lunch w/ TJ fri 12:30
+   → PLAN Lunch with TJ | 2027-01-01 12:30-13:30 | TJ
+dr appt 1/14 9:40am
+   → PLAN Doctor appointment | 2027-01-14 09:40-10:40
+Pick up Abby at 5 tomorrow
+   → TASK Pick up Abby | 2026-12-30 17:00
+grab lunch with TJ tomorrow at noon
+   → PLAN Lunch with TJ | 2026-12-30 12:00-13:00 | TJ
+have dinner with my parents Sunday at 5
+   → PLAN Dinner with my parents | 2027-01-03 17:00-19:00
+I want to have coffee with Marty Friday at 7
+   → PLAN Coffee with Marty | 2027-01-01 07:00-08:00 | Marty | guess
+I'd like to meet with Pastor Mike next week
+   → TASK Meet with Pastor Mike | 2027-01-04
+Set up a meeting with Pastor Mike next week
+   → TASK Set up a meeting with Pastor Mike | 2027-01-04
+I promised Aaron I'd help him move Saturday at 9
+   → PLAN Help Aaron move | 2027-01-02 09:00-10:00
+I volunteered to serve at the food bank Saturday at 8
+   → PLAN Serve | 2027-01-02 08:00-09:00 | at the food bank | guess
+I'm on call Friday from 6 to 10
+   → PLAN On call | 2027-01-01 18:00-22:00
+I'm covering for Seth Saturday 7 to 3
+   → PLAN Covering for Seth | 2027-01-02 07:00-15:00 | guess
+Someone needs to unlock the building at 6 tomorrow
+   → TASK Unlock the building | 2026-12-30 06:00
+Open the building for the funeral Thursday at 9
+   → TASK Open the building for the funeral | 2026-12-31 09:00
+There's a wedding rehearsal at the church Friday at 5 so I need to unlock at 4
+   → few {"text":"There's a wedding rehearsal at the church Friday at 5 so I need to unlock at 4"}
+Water heater guy between 1 and 3 tomorrow
+   → PLAN Water heater guy | 2026-12-30 13:00-15:00
+Take the truck in tomorrow at 7:30
+   → TASK Take the truck in | 2026-12-30 07:30 | guess
+The truck has an appointment at Les Schwab tomorrow at 7:30
+   → PLAN Truck's appointment | 2026-12-30 07:30-08:30 | at Les Schwab | guess
+We have the building inspection next Wednesday at 10
+   → PLAN Building inspection | 2027-01-06 10:00-11:00
+Elder meeting every first Tuesday at 6:30
+   → SAID date | Elder meeting | 2027-01-05 18:30 {"interval":1,"freq":"month","monthMode":"nth","nth":1,"wd":2,"anchor":"2027-01-05"}
+Small group every Wednesday at 6:30
+   → SAID date | Small group | 2026-12-30 18:30 {"interval":1,"freq":"week","days":[3],"anchor":"2026-12-30"}
+Date night every other Friday
+   → SAID date | Date night | 2027-01-01 {"interval":2,"freq":"week","days":[5],"anchor":"2027-01-01"}
+trash every mon wed fri
+   → SAID date | Trash | 2026-12-30 {"interval":1,"freq":"week","days":[1,3,5],"anchor":"2026-12-30"}
+change filters on the first of every month
+   → TASK Change filters | 2027-01-01 {"interval":1,"freq":"month","monthMode":"date","monthDay":1,"anchor":"2027-01-01"}
+we're gonna reset the coffee at 3
+   → TASK Reset the coffee | 2026-12-29 15:00
+make the breakfast sausages at 3
+   → TASK Make the breakfast sausages | 2026-12-29 15:00
+schedule the furnace guy at 3
+   → TASK Schedule the furnace guy | 2026-12-29 15:00
+print the meeting notes Thursday at 3
+   → TASK Print the meeting notes | 2026-12-31 15:00
+buy coffee filters Friday
+   → TASK Buy coffee filters | 2027-01-01
+coffee filters at 3
+   → SAID today | Coffee filters | 2026-12-29 15:00
+I'm fixing the deck tomorrow at 9
+   → TASK Fix the deck | 2026-12-30 09:00
+we're going to paint the lobby Saturday
+   → TASK Paint the lobby | 2027-01-02
+I'm running 20 minutes late
+   → running {"mins":20,"to":null}
+half past six tomorrow morning breakfast with my dad at the Garnet
+   → PLAN Breakfast with my dad | 2026-12-30 06:30-07:30 | at the Garnet | Dad
+quarter to seven tonight call with TJ
+   → PLAN Call with TJ | 2026-12-29 18:45-19:45 | TJ
+noon Friday lunch with Seth at Panera
+   → PLAN Lunch with Seth | 2027-01-01 12:00-13:00 | at Panera | Seth
+Friday, no wait, Saturday at 9 I have a meeting with Chris
+   → PLAN Meeting with Chris | 2027-01-02 09:00-10:00 | Chris
+meeting with Chris at 3, no 4, on Friday
+   → PLAN Meeting with Chris | 2027-01-01 16:00-17:00 | Chris
+dinner with the Harpers a week from Friday at 6
+   → PLAN Dinner with the Harpers | 2027-01-08 18:00-20:00
+the day after tomorrow at ten thirty in the morning I've got a haircut
+   → PLAN Haircut | 2026-12-31 10:30-11:30
+in two weeks I have a dentist appointment at 8 in the morning
+   → PLAN Dentist appointment | 2027-01-12 08:00-09:00
+John 3 16 tomorrow morning at 6
+   → SAID date | John 3 16 | 2026-12-30 06:00
+read Romans 8 at 5:30 tomorrow morning
+   → TASK Read Romans 8 | 2026-12-30 05:30
+meet at room 204 tomorrow at 9
+   → PLAN Meeting | 2026-12-30 09:00-10:00 | at Room 204
+the gate code is 1130
+   → remember {"text":"The gate code is 1130","strong":false}
+call the guy about unit 630 tomorrow
+   → TASK Call the guy about unit 630 | 2026-12-30
+order 2 by 6 boards Friday at 8
+   → TASK Order 2 by 6 boards | 2027-01-01 08:00 | guess
+at one point I need to clean the shop
+   → TASK Clean the shop | no day
+we have about 7 people coming Friday at 6
+   → PLAN 7 people coming | 2027-01-01 18:00-19:00 | guess

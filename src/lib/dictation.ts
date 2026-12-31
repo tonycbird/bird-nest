@@ -82,7 +82,16 @@ export function fixSoundAlikes(text: string): string {
     .replace(new RegExp(String.raw`\bright\b(?=\s+(?:${REF_AHEAD}|${WRITE_THING}|(?:him|her|them)\s+(?:a|an|back)\b))`, "gi"), cap);
 }
 
+const SIZE: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, sixteen: 16, twenty: 20, "twenty-four": 24 };
+const SZ = `(?:\\d{1,3}|${Object.keys(SIZE).join("|")})`;
+const size = (w: string) => SIZE[w.toLowerCase()] ?? w;
+/** "2 by 4s", "four by four posts", "20 by 25 by 4" → "2x4s", "4x4 posts", "20x25x4" (Dec 29: "2 by 4s" became "due 4"). */
+export function fixSizes(text: string): string {
+  return text.replace(new RegExp(`(?<!\\b(?:at|from|until|till|before|after)\\s)\\b(${SZ})\\s+(?:by|x)\\s+(${SZ}?)(?:\\s+(?:by|x)\\s+(${SZ}))?(?='?(?:s|es)?\\b)(?!\\s*(?:o'?clock|am\\b|pm\\b|a\\.m|p\\.m|:\\d))('?(?:s|es)\\b)?`, "gi"),
+    (m: string, a: string, b: string, c: string | undefined, pl: string | undefined) => (b ? `${size(a)}x${size(b)}${c ? "x" + size(c) : ""}${pl ? "s" : ""}` : m));
+}
+
 /** Everything above, in order. */
 export function fixDictation(text: string): string {
-  return fixSoundAlikes(fixReferences(text));
+  return fixSizes(fixSoundAlikes(fixReferences(text)));
 }

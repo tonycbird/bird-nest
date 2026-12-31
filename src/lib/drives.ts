@@ -6,7 +6,7 @@ import { db, type Block } from "./db";
 import { addBlock } from "./river";
 import { startMin } from "./coach";
 import { GONE } from "./calendar-accept";
-import { cut } from "./text";
+import { nameCut } from "./text";
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const sigOf = (b: { start: string; end: string | null }) => `${b.start}|${b.end ?? ""}`;
@@ -33,13 +33,13 @@ export async function placeDrives(day: string): Promise<number> {
     const d = drives.find((x) => x.source_id === sid);
     if (!want) continue;
     if (!d) {
-      const { id } = await addBlock({ day, start: want.start, end: want.end, kind: "life", icon: "drive", title: cut(`Drive · ${m.title}`, 48), steps: [], source_type: "drive", source_id: sid });
+      const { id } = await addBlock({ day, start: want.start, end: want.end, kind: "life", icon: "drive", title: nameCut(`Drive · ${m.title}`), steps: [], source_type: "drive", source_id: sid });
       await db.blocks.update(id, { cal_sig: sigOf(want) });
       n++;
     } else if (d.deleted_at) {
       if (d.cal_sig === GONE) { await db.blocks.update(d.id, { deleted_at: null, start: want.start, end: want.end, cal_sig: sigOf(want), updated_at: t }); n++; } // Perch took it off; it's back
-    } else if (d.status === "open" && d.cal_sig === sigOf(d) && sigOf(d) !== sigOf(want)) {
-      await db.blocks.update(d.id, { start: want.start, end: want.end, cal_sig: sigOf(want), updated_at: t }); n++;
+    } else if (d.status === "open" && d.cal_sig === sigOf(d) && (sigOf(d) !== sigOf(want) || d.title !== nameCut(`Drive · ${m.title}`))) { // moved, or called something else now
+      await db.blocks.update(d.id, { start: want.start, end: want.end, title: nameCut(`Drive · ${m.title}`), cal_sig: sigOf(want), updated_at: t }); n++;
     }
   }
   // No meeting (canceled, he said No) or no drive any more: off, if he hadn't changed it.

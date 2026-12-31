@@ -107,7 +107,7 @@ function relLabel(s3, opts = {}) {
   const d3 = parseYmd(s3);
   if (dd > 1 && dd < 7 && !opts.long) return WD_SHORT[d3.getDay()];
   const base = `${MON_SHORT[d3.getMonth()]} ${d3.getDate()}`;
-  return d3.getFullYear() === parseYmd(t4).getFullYear() ? base : `${base}, ${d3.getFullYear()}`;
+  return d3.getFullYear() === parseYmd(t4).getFullYear() || (dd > 0 && dd < 300) ? base : `${base}, ${d3.getFullYear()}`; // "Jan 5", said in December, needs no year (Dec 29)
 }
 function longLabel(s3) {
   const d3 = parseYmd(s3);

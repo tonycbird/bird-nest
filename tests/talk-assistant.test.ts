@@ -35,7 +35,7 @@ describe("what he means", () => {
     expect(u("remind me in 20 minutes to check the oven")).toEqual({ k: "remind", text: "Check the oven", inMin: 20 });
     expect(u("Remind me to lock the gym in 45 minutes.")).toEqual({ k: "remind", text: "Lock the gym", inMin: 45 });
     expect(u("remind me in half an hour to flip the meat")).toMatchObject({ inMin: 30 });
-    expect(u("remind me tomorrow at 5 am to salt the walks")).toEqual({ k: "task", text: "Salt the walks tomorrow at 5 am", sure: true, remind: true });
+    expect(u("remind me tomorrow at 5 am to salt the walks")).toEqual({ k: "task", text: "Salt the walks tomorrow at 5 AM", sure: true, remind: true });
     expect(u("remind me every monday to take out the trash")).toMatchObject({ k: "task", text: "Take out the trash every monday" });
     expect(u("remind me when I get to work to unlock the gym")).toEqual({ k: "remindAt", text: "Unlock the gym", place: "work" });
     expect(u("remind me when I'm off work to buy diapers")).toMatchObject({ place: "off" });
@@ -108,7 +108,7 @@ describe("a reminder reminds", () => {
     expect(by).toEqual({ "Call Dave": "09:00", "Text Abby": "19:00", "Call Chris": null });
   });
   it("with Buzz off it says how to turn it on, never a promise it can't keep", async () => {
-    expect((await say("remind me at 5 to salt the walks")).reply.text).toBe("Added: Salt the walks · today 5:00 PM. Turn on Buzz in Settings and I'll remind you out loud.");
+    expect((await say("remind me at 5 to salt the walks")).reply.text).toBe("Added: Salt the walks · today 5:00 PM. Turn on Buzz in Settings and I'll remind you.");
     setPushPrefs({ on: true });
     expect((await say("remind me at 6 to feed the dog")).reply.text).toBe("Added: Feed the dog · today 6:00 PM. I'll buzz you then.");
     expect((await say("remind me in 30 minutes to flip the meat")).reply.text).toBe("I'll buzz you at 10:30 AM: Flip the meat.");
@@ -164,7 +164,7 @@ describe("done, undone, moved", () => {
   });
   it("done with study: the block on Today", async () => {
     await fillWeek(TODAY, null);
-    expect((await say("done with study")).reply.text).toBe("Study is done.");
+    expect((await say("done with study")).reply.text).toBe("Study is done. Well done."); // it wasn't on today: he did it, so it counts
     expect((await loadDay(TODAY)).find((b) => b.title === "Study")!.status).toBe("done");
   });
   it("everything to tomorrow, and back", async () => {
@@ -188,7 +188,7 @@ describe("answers", () => {
     await fillWeek(TOM, null);
     for (const x of ["Check the meat", "Clean the smoker", "Wrap the gift", "Buy letters"]) { vi.setSystemTime(Date.now() + 1000); await H.createTask({ title: x, when: TOM }); }
     const t = (await say("what do I have tomorrow")).reply.text;
-    expect(t).toMatch(/^Tomorrow: Morning at 4:30/);
+    expect(t).toMatch(/^Tomorrow: Work 8:00–4:30/);
     expect(t).toMatch(/4 to do: Check the meat, Clean the smoker, Wrap the gift and 1 more\.$/);
     expect((await say("what do I have this week")).reply.text).toBe("Tomorrow: 4 to do.");
   });

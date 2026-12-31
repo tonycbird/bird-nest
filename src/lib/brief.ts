@@ -4,7 +4,7 @@
 import { db } from "./db";
 import { addDays, minutes, nowHHMM, shortTime, today as todayKey } from "./time";
 import { hello, headsUp, oneFor, weather, wxLook, type HeadsUp, type Wx } from "./morning";
-import { blocksFor, dowOf, loadWeek, WEEKDAY, weekKeyOf } from "./week";
+import { blocksFor, dowOf, isExtraKey, loadWeek, WEEKDAY, weekKeyOf } from "./week";
 import { kindOf } from "./week";
 import { loadDay } from "./river";
 import { calendarNames, dayPrefs, pickedCalendars } from "./autofill";
@@ -18,6 +18,7 @@ import { fmtMoney } from "./money";
 import { focusNow } from "./focus";
 import { speakingNow } from "./ahead";
 import { upWords } from "./headsup";
+import { clock } from "./talk-words";
 
 export interface BriefFacts {
   hour: number; day: string; tomorrow: boolean;                                // tomorrow: he's asking tonight about the day after
@@ -25,6 +26,7 @@ export interface BriefFacts {
   wx: { word: string; hi: number; lo: number } | null; ups: string[];
   meetings: { title: string; start: string | null; place: string | null }[]; tasks: string[]; one: string | null; oneDone: boolean;
   special: string[]; dateDay: boolean; study: string | null; lists: string[]; bills?: string[]; money?: string | null; soon?: string[];
+  /** The extras he said yes to (Dec 30). */ picked?: string[];
 }
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const list = (x: string[]) => (x.length <= 1 ? x.join("") : x.length === 2 ? x.join(" and ") : `${x.slice(0, -1).join(", ")}, and ${x[x.length - 1]}`);
@@ -43,7 +45,7 @@ export function briefWords(f: BriefFacts): string[] {
   if (f.wx) out.push(`${f.wx.word}, high of ${f.wx.hi}°, low of ${f.wx.lo}°.${f.ups.length ? " " + f.ups.join(" ") : ""}`);
   if (f.dateDay) out.push("It's Date day. Pull a card and go.");
   if (f.meetings.length) {
-    const say = (m: BriefFacts["meetings"][number]) => `${trim(m.title)}${m.start ? ` at ${shortTime(m.start)}` : ", all day"}${m.place ? `, ${trim(m.place)}` : ""}`;
+    const say = (m: BriefFacts["meetings"][number]) => `${trim(m.title)}${m.start ? ` at ${clock(m.start)}` : ", all day"}${m.place ? `, ${trim(m.place)}` : ""}`;
     out.push(f.meetings.length === 1 ? `One thing on your calendar: ${say(f.meetings[0])}.` : `${cap(few(f.meetings.length))} things on your calendar.`);
     if (f.meetings.length > 1) for (const m of f.meetings.slice(0, 5)) out.push(`${cap(say(m))}.`);
     if (f.meetings.length > 5) out.push(`And ${f.meetings.length - 5} more.`);
@@ -54,6 +56,7 @@ export function briefWords(f: BriefFacts): string[] {
   if (f.lists.length) out.push(`${list(f.lists)} ${f.lists.length === 1 ? "is" : "are"} waiting when you start.`);
   if (f.tasks.length) out.push(f.tasks.length === 1 ? `One thing to do: ${trim(f.tasks[0])}.` : f.tasks.length <= 3 ? `${cap(few(f.tasks.length))} things to do: ${list(f.tasks.map(trim))}.` : `${cap(few(f.tasks.length))} things to do. First up: ${list(f.tasks.slice(0, 3).map(trim))}.`);
   else if (!f.tomorrow) out.push("Your list is clear.");
+  if (f.picked?.length) out.push(`You picked ${list(f.picked)}.`);
   if (f.study) out.push(`Tonight's study is ${trim(f.study)}.`);
   if (f.one && !f.oneDone) out.push(`And the one that matters most: ${trim(f.one)}.`);
   out.push(f.tomorrow ? "That's tomorrow. Rest well." : f.oneDone ? "Your one thing is already done. Well done." : f.hour < 12 ? "That's your day. Go get it." : "That's the rest of it. You've got this.");
@@ -79,7 +82,7 @@ export async function briefFacts(day: string, now = { today: todayKey(), min: mi
     tasks: tasks.filter((x) => !x.grocery && !x.someday && !x.waiting && !!x.when && (tomorrow ? x.when === day : x.when <= day) && x.id !== one?.taskId).sort((a, b) => Number(b.important) - Number(a.important) || (a.time ?? "99").localeCompare(b.time ?? "99") || a.createdAt - b.createdAt).map((x) => x.title),
     one: one?.text ?? null, oneDone: !!one && (one.done || (!!one.taskId && (await db.tasks.get(one.taskId))?.status === "done")),
     special: comingUp(dates.map((d) => ({ ...d, seen: [] })), day).filter((x) => x.days <= 2 || x.days === 7).map((x) => `${nameOf(x.d)} is ${tomorrow && x.days === 0 ? "tomorrow" : whenIn(x)}`),
-    dateDay: dateDayToday(dd, day) === "today", study: turn ? turn.p.title : null, lists: lists.map((l) => l.name),
+    dateDay: dateDayToday(dd, day) === "today", study: turn ? turn.p.title : null, picked: blocks.filter((b) => b.status === "open" && isExtraKey(weekKeyOf(b)) && !(turn && b.id === evening?.id)).map((b) => (/^(?:Study|Gym|Devotional|Wind down)$/.test(b.title) ? `${b.title === "Devotional" ? "your devotional" : b.title === "Gym" ? "the gym" : b.title.toLowerCase()}` : trim(b.title))), lists: lists.map((l) => l.name),
     bills: focusNow().bills ? (await dueBills(now.today, tomorrow ? 1 : 0, 0).catch(() => [])).filter((b) => !b.paid && b.date === day).map((b) => `${b.name}, ${fmtMoney(b.amount, true)},`) : [],
     soon: tomorrow ? [] : await speakingNow(day).then((xs) => xs.map((x) => upWords(x, day))).catch(() => []),
     money: focusNow().money && !tomorrow ? await moneyNow(day).then((m) => (m ? moneySaid(m, day) : null)).catch(() => null) : null,

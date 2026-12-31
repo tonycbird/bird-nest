@@ -3,6 +3,7 @@
    old sent up), Body's logs join, and when nothing changes nothing is sent. Also the sync watch (one buzz two mornings out).
    Run:  URL=http://localhost:4183/ node tests/e2e/twoway.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, URL0 = process.env.URL || 'http://localhost:4183/';
 const rows = new Map(); let sent = 0; const log = [];
@@ -51,7 +52,7 @@ const cloud = (name) => async (route) => {
     const all = (t) => new Promise((ok) => { h.transaction(t).objectStore(t).getAll().onsuccess = (e) => ok(e.target.result); });
     const out = await (0, eval)('(' + src + ')')({ all }, a); h.close(); return out;
   }, [f.toString(), arg]);
-  const talk = async (d, t) => { const { p } = d; if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); const r = await p.locator('.tb.nest .tb-x').last().innerText().catch(() => ''); await p.keyboard.press("Escape"); await p.waitForTimeout(350); return r; };
+  const talk = async (d, t) => { const { p } = d; if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); const r = await said(p).catch(() => ''); await p.keyboard.press("Escape"); await p.waitForTimeout(350); return r; };
   const live = (d, day) => db(d, async ({ all }, x) => (await all('blocks')).filter((k) => k.day === x && !k.deleted_at).map((k) => `${k.start} ${k.title} ${k.status}`).sort(), day);
   const titles = (d) => db(d, async ({ all }) => (await all('tasks')).map((t) => `${t.title}|${t.status}`).sort());
   const same = (a, c) => JSON.stringify(a) === JSON.stringify(c);

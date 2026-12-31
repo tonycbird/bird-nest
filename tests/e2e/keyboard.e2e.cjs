@@ -40,7 +40,7 @@ const SHOTS = process.env.SHOTS; // a folder: a picture of each place with the k
   const tab = async (t) => { await p.click('[aria-label="Open menu"]'); await p.click(`.side-nav >> text=${t}`); await p.waitForTimeout(450); };
 
   // 1. A block on Today: the title and Save.
-  await p.locator('.nx:not(.nx-strip)').first().click(); await p.waitForTimeout(300);
+  await p.locator('.scroller .dr.fixed .dr-main').first().click(); await p.waitForTimeout(400); await p.click('.ps-days >> text=More'); await p.waitForTimeout(400);
   await p.click('.menu >> text=Change time or steps'); await p.waitForTimeout(400);
   await up('.sheet input');
   await inSight('.sheet input >> nth=0', 'Block: the title');
@@ -79,8 +79,7 @@ const SHOTS = process.env.SHOTS; // a folder: a picture of each place with the k
   await inSight('.mo-add input', 'Prayer list: the box');
   await inSight('.flow-foot .btn.primary', 'Prayer list: Next'); await shot('pray');
   await down();
-  await p.click('.flow-foot >> text=Next'); await p.waitForTimeout(300);
-  await p.click('.flow-foot >> text=Next'); await p.waitForTimeout(300);
+  await p.click('.flow-foot >> text=Next'); await p.waitForTimeout(300); // the dump is right after prayer now (Dec 30)
   await up('textarea.dump');
   await inSight('textarea.dump', 'Morning dump: the box');
   await inSight('.flow-foot .btn', 'Morning dump: Nothing more'); await shot('dump');

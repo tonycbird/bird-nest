@@ -17,6 +17,6 @@ ok('Start January fresh' in a.txt('h1'),'the fresh start'); ok('3 paychecks' in 
 a.go(); ok(a.txt('.tmoney b')=='$260 till tomorrow','Today: '+a.txt('.tmoney b')); ok(not a.wide(),'fits'); a.shot('money-today')
 a.go('/?open=shutdown'); a.click('.flow-foot button','Begin',.6); ok(a.txt('.flow .lede')=='2 to place. One tap each.','tonight: '+a.txt('.flow .lede')); ok('Hudsons' in a.txt('.msort'),'the burger first'); a.shot('money-tonight')
 a.click('.mt-card .mchip','Dining Out',.9); ok('looks like a bill' in a.txt('.msort') and a.txt('.mt-card .mchip.on')=='Rent','rent is known by its amount'); a.click('.mt-card .mchip.on',wait=.9); ok(a.txt('.flow .lede')=='All placed.' and not a.wide(),'all placed')
-a.set('2027-01-08T04:35'); a.go(); a.d.execute_async_script(PUT,{'bank':[bank(140,a.now)]}); a.go('/?open=morning'); [a.click('.flow-foot button',b) for b in ('Begin','Next','Next')]
+a.set('2027-01-08T04:35'); a.go(); a.d.execute_async_script(PUT,{'bank':[bank(140,a.now)]}); a.go('/?open=morning'); [a.click('.flow-foot button',b) for b in ('Begin','Next','Next','Nothing more')]
 ok('Payday' in a.txt('.pd') and 'on its way' in a.txt('.pd') and '$144' in a.txt('.pd-big'),'payday morning: '+a.txt('.pd-big')); ok(not a.wide(),'fits'); a.shot('payday'); ok(a.errs()==[],f'no errors {a.errs()}')
 a.end(); print(f'--- {wkwalk.PASS} passed, {wkwalk.FAIL} failed')

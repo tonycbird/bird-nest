@@ -13,7 +13,7 @@ import { toast } from "./toast";
 /** Where a block sat before Perch moved it, and how Perch left it (same as now → he hasn't touched it since). */
 export interface Fit { start: string; end: string | null; sig: string; for?: string | null }
 type Unit = "gym" | "study" | "drive-in" | "drive-home";
-export type FitBlock = Pick<Block, "id" | "start" | "end" | "status" | "source_type" | "source_id" | "deleted_at" | "created_at" | "updated_at" | "title"> & { shift?: Fit | null; started?: boolean };
+export type FitBlock = Pick<Block, "id" | "start" | "end" | "status" | "source_type" | "source_id" | "deleted_at" | "created_at" | "updated_at" | "title"> & { shift?: Fit | null; started?: boolean; loose?: Block["loose"] };
 export interface FitChange { id: string; start: string; end: string | null; shift: Fit; unit: Unit; back: boolean; around: string | null }
 
 /* What a moved block may sit on: a day off is open time; the drives may run into family time (he's not home yet).
@@ -24,7 +24,7 @@ const OPEN_FOR: Record<Unit, Set<string>> = {
 };
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const sigOf = (b: { start: string; end: string | null }) => `${b.start}|${b.end ?? ""}`;
-const live = (b: FitBlock) => !b.deleted_at && b.status !== "skipped";
+const live = (b: FitBlock) => !b.deleted_at && b.status !== "skipped" && !b.loose; // with no clock, there's nothing to move
 const overlaps = (a: Span, b: Span) => a.from < b.to && b.from < a.to;
 
 export function unitOf(b: Pick<Block, "source_type" | "source_id">): Unit | null {

@@ -1,0 +1,1149 @@
+okay so tomorrow I have a meeting at 6:30 in the morning with TJ at Union coffee and then I need to be at work by 8 and I gotta empty the baptismal and check the boilers and then Abby has a doctor's appointment at 2 so I need to leave by 1:30
+  event: Meeting with TJ · 12-30 06:30-07:30 @ Union Coffee
+  PERCH: Be at work by 8 [Work starts at 8 · tomorrow]
+  do: Empty the baptismal · 12-30
+  do: Check the boilers · 12-30
+  event: Abby's doctor appointment · 12-30 14:00-15:00
+  do: Leave · 12-30 13:30
+
+alright um I need to call Seth about the safety team schedule and also figure out who's covering Sunday and then I have to order more radios maybe and check the batteries in the ones we have
+  do: Call Seth about the safety team schedule
+  do: Figure out who's covering Sunday
+  do: Order more radios
+  do: Check the batteries in the ones we have
+
+so for work tomorrow I need to vacuum the sanctuary clean the bathrooms restock the paper towels and change the filter in the lobby and then I need to set up for the wedding on Saturday which starts at 2 so I need to be there at noon
+  do: Vacuum the sanctuary · 12-30
+  do: Clean the bathrooms · 12-30
+  shop: Paper towels · 12-30
+  do: Change the filter in the lobby · 12-30
+  do: Set up for the wedding · 01-02
+      (I need to set up for the wedding on Saturday which starts at 2.)
+  do: Be there · 01-02 12:00
+
+hey so I'm supposed to meet with the Harpers on Thursday at 4 to look at their bathroom and I need to bring the tile samples and then I have to send them a quote by Friday
+  event: Meeting with the Harpers to look at their bathroom · 12-31 16:00-17:00
+  do: Bring the tile samples · 12-31
+  do: Send the Harpers a quote · due 01-01
+
+I need to study for my Greek quiz which is Wednesday at 11:59 PM and I also have a paper due on the 8th on Romans 8 and I haven't started it yet
+  do: Study for my Greek quiz · due 12-30
+      (I need to study for my Greek quiz which is Wednesday at 11:59 PM.)
+  do: Paper on Romans 8 · due 01-08
+      (I haven't started it yet.)
+
+can you remind me to pick up diapers wipes and formula on the way home and also we need more coffee and I think we're low on dog food
+  shop: Diapers
+  shop: Wipes
+  shop: Formula
+  shop: Coffee
+  shop: Dog food
+
+Abby wants me to hang the shelves in the nursery and fix the dresser drawer and she also asked if I could take the baby to his appointment on Tuesday at 10
+  do: Hang the shelves in the nursery
+      (Abby wants me to hang the shelves in the nursery.)
+  do: Fix the dresser drawer
+  event: Take the baby to his appointment · 01-05 10:00-11:00
+
+tomorrow morning I'm meeting Marty at 7 at Java to talk about the men's breakfast and after that I need to run to Home Depot and get 2 by 4s and deck screws for the shed and then at 3 I have to pick up the trailer from Dave
+  event: Meeting with Marty about the men's breakfast · 12-30 07:00-08:00 @ Java
+  do: Run to Home Depot · 12-30
+  do: Get 2x4s and deck screws for the shed #Shed build
+  do: Pick up the trailer from Dave · 12-30 15:00
+
+I have rehearsal tonight at 6 and then tomorrow is my day off so I want to work on the shed and mow the lawn and maybe take Abby out to dinner around 6
+  event: Rehearsal · 12-29 18:00-19:00
+  PERCH: Tomorrow is my day off [Makes tomorrow a day off]
+  do: Work on the shed · 12-30 #Shed build
+  do: Mow the lawn · 12-30
+  event: Dinner with Abby · 12-30 18:00-20:00
+
+the heater in the kids wing isn't working so I need to call the HVAC guy and tell Pastor Mike and maybe put a sign up
+  do: Call the HVAC guy
+      (The heater in the kids wing isn't working.)
+  do: Tell Pastor Mike
+  do: Put up a sign
+
+don't let me forget the rent is due on the 1st and the truck insurance is due on the 15th and I need to renew the tabs on the trailer by the end of the month
+  do: Rent · due 01-01
+  do: Truck insurance · due 01-15
+  do: Renew the tabs on the trailer · due 12-31
+
+so I was thinking we should probably do a deep clean of the kitchen before Christmas eve service and I need to ask Seth if his team can help
+  do: Do a deep clean of the kitchen · due 12-24
+      (We should probably do a deep clean of the kitchen before Christmas eve service.)
+  do: Ask Seth if his team can help
+
+um meeting with Aaron moved to Friday at 10 and small group is at our house this week on Thursday at 6:30 so we need to clean the house and buy snacks
+  event: Meeting with Aaron · 01-01 10:00-11:00
+  event: Small group · 12-31 18:30-19:30 @ our house
+  do: Clean the house · due 12-31
+  shop: Snacks
+
+I need to fix the leaky faucet in the men's bathroom and replace the ballast in the hallway light and also order the ice melt because it's supposed to snow on Friday
+  do: Fix the leaky faucet in the men's bathroom
+  do: Replace the ballast in the hallway light
+  do: Order the ice melt
+      (Order the ice melt because it's supposed to snow on Friday.)
+
+call mom call the bank about the card and email professor Davis about the extension
+  do: Call Mom
+  do: Call the bank about the card
+  do: Email Professor Davis about the extension
+
+Friday I have a haircut at 9 lunch with John at noon and then church at 6
+  event: Haircut · 01-01 09:00-10:00
+  event: Lunch with John · 01-01 12:00-13:00
+  event: Church · 01-01 18:00-19:00?
+
+okay brain dump I need to change the oil in the truck get new wiper blades wash the truck clean out the cab and put the bins in the back before we go hunting on Saturday morning at 5
+  do: Change the oil in the truck
+  do: Get new wiper blades
+  do: Wash the truck
+  do: Clean out the cab
+  do: Put the bins in the back before we
+  do: Go hunting · 01-02 05:00
+
+I need to make a list of everything for the California trip and book the flights and the rental car and find someone to watch the dog
+  do: Make a list of everything for the California trip
+  do: Book the flights and the rental car
+  do: Find someone to watch the dog
+
+next week I need to start on the Jon Wolfe kitchen so demo is Monday and the cabinets come Wednesday and I need to have the plumbing done before that
+  do: Start on the Jon Wolfe kitchen · 01-04 #Jon Wolfe kitchen
+  do: Demo · 01-04 #Jon Wolfe kitchen
+  do: Cabinets come · 01-06 #Jon Wolfe kitchen
+  do: Have the plumbing done · due 01-06 #Jon Wolfe kitchen
+
+I told Linda I would send her the invoice today and I also need to deposit the check from the Smiths
+  do: Send Linda the invoice · 12-29
+  do: Deposit the check from the Smiths
+
+let's do date night on Friday at 7 and find a babysitter for that and make a reservation at the Cedars
+  event: Date night · 01-01 19:00-21:00
+  do: Find a babysitter · due 01-01
+  do: Make a reservation at the Cedars
+
+remind me every Sunday night to put the trash out and every other Thursday to do the recycling
+  do: Put out the trash · 01-03 · every 1 week 0
+  do: Do the recycling · 12-31 · every 2 week 4
+
+set up chairs for youth on Wednesday by 5 and tear down after and lock up at 9
+  do: Set up chairs for youth · 12-30 17:00
+  do: Tear down · 12-30
+  do: Lock up · 12-30 21:00
+
+I've got to write the lesson for kids church this Sunday and cut out the crafts and print the coloring pages and buy more glue sticks
+  do: Write the lesson for kids church · due 01-03
+  do: Cut out the crafts · due 01-03
+  do: Print the coloring pages · due 01-03
+  shop: Glue sticks
+
+okay so what do I have to do today I have to clean the lobby I have to mop the kitchen I have to fix the door on the women's bathroom and I have to take the garbage out to the dumpster
+  do: Clean the lobby · 12-29
+  do: Mop the kitchen · 12-29
+  do: Fix the door on the women's bathroom · 12-29
+  do: Take the garbage out to the dumpster · 12-29
+
+I need to talk to Pastor Mike about the budget for the new vacuum and see if we can get two and then I need to research which one is the best
+  do: Talk to Pastor Mike about the budget
+      (I need to talk to Pastor Mike about the budget for the new vacuum and see if we can get two.)
+  do: Research which one is the best
+
+The Millers want their deck stained before the 4th and I need to give them a price it's about 400 square feet
+  do: Stain the Millers' deck · due 01-04
+  do: Give the Millers a price
+      (It's about 400 square feet.)
+
+Dentist Tuesday at 10:15 then pick up the prescription and then I have safety team at 6 at the PF building
+  event: Dentist · 01-05 10:15-11:15
+  do: Pick up the prescription · 01-05
+  event: Safety team · 01-05 18:00-19:00? @ the PF building
+
+I'm so behind on school I need to read chapters 4 through 6 by Monday and do the discussion post by Wednesday night
+  thought: I'm so behind on school
+  do: Read chapters 4 through 6 · due 01-04
+  do: Do the discussion post · due 12-30
+
+Oh and tell Abby that I'll be home at 5:30 and that we're having chicken for dinner
+  do: Tell Abby: I'll be home at 5:30
+      (Tell Abby that I'll be home at 5:30 and that we're having chicken for dinner.)
+
+I need to get up at 5 tomorrow and go to the gym and then be at the church at 7 to unlock the doors for the plumber who's coming at 7:30
+  do: Get up · 12-30 05:00
+  do: Go to the gym · 12-30
+  do: Be at the church to unlock the doors for the plumber · 12-30 07:00
+      (Be at the church at 7 to unlock the doors for the plumber who's coming at 7:30.)
+
+Meet the inspector at the Post Falls campus at 9:30 on Monday and have the panel cover off before he gets there
+  event: Meeting with the inspector · 01-04 09:30-10:30 @ the Post Falls campus
+  do: Have the panel · due 01-04
+  do: Cover off before he gets there
+
+we're out of trash bags at church and also toilet paper and I should order more hand soap from Amazon
+  shop: Trash bags for church
+  shop: Toilet paper for church
+  do: Order more hand soap from Amazon
+
+put up the Christmas lights take down the fall decorations and find the extension cords in the shed
+  do: Put up the Christmas lights
+  do: Take down the fall decorations
+  do: Find the extension cords in the shed
+
+I have a job at the Hendersons Saturday from 9 to 3 replacing their back door and I need to pick up the door from Lowe's on Friday after work
+  event: Replace their back door · 01-02 09:00-15:00 @ the Hendersons
+      (I have a job at the Hendersons Saturday from 9 to 3 replacing their back door.)
+  do: Pick up the door from Lowe's after work · 01-01
+
+some day I'd like to build a sauna and also a chicken coop but first I need to finish the shed
+  someday: Build a sauna
+      (Some day I'd like to build a sauna.)
+  someday: Build a chicken coop
+  do: Finish the shed #Shed build
+
+the wifi password at church is Heart2024 and the alarm code is 4471 and I need to change the batteries in the smoke detectors
+  thought: The wifi password at church is Heart2024
+  fact: The alarm code is 4471
+  do: Change the batteries in the smoke detectors
+
+what I need to do is get the baptismal filled by Sunday so that means start filling it Saturday at noon and check the temperature Saturday night
+  do: Get the baptismal filled · due 01-03
+  do: Start filling the baptismal · 01-02 12:00
+  do: Check the temperature · 01-02
+
+I have to be at the church at 6 AM on Sunday to turn on the heat and then I'm on the safety team for both services and then we're going to Aaron's for lunch at 1
+  do: Be at the church to turn on the heat · 01-03 06:00
+  do: On the safety team for both services · 01-03
+  event: Lunch · 01-03 13:00-14:00 @ Aaron's
+
+pay Thomas back 40 dollars and ask him if he still has my drill
+  do: Pay Thomas back 40 dollars
+  do: Ask Thomas if he still has my drill
+
+I've got a bunch to do this week the toilet in the family restroom is running so I need a new flapper and fill valve then I need to touch up the paint in the hallway and the exit sign by the gym is out
+  do: Get a new flapper and fill valve · due 01-01
+      (The toilet in the family restroom is running.)
+  do: Touch up the paint in the hallway · due 01-01
+  do: Fix the exit sign by the gym
+      (The exit sign by the gym is out.)
+
+okay Wednesday I'm working 7 to 3:30 then I have to run over to the Garcias to measure for the fence and be back by 5 because Abby has bible study at 6:30
+  PERCH: Wednesday I'm working 7 to 3:30 [Work 7 to 3:30 · tomorrow]
+  do: Run over to the Garcias to measure for the fence · 12-30
+  do: Be back · 12-30 17:00
+      (Be back by 5 because Abby has bible study at 6:30.)
+
+Saturday is men's breakfast at 8 and I'm in charge of the sausages so I need to thaw them Thursday and smoke them Friday night
+  event: Men's breakfast · 01-02 08:00-09:00
+      (I'm in charge of the sausages.)
+  do: Thaw the sausages · 12-31
+  do: Smoke the sausages · 01-01
+
+note to self the boiler room key is on the hook behind Seth's desk and also I need to get a copy made
+  fact: The boiler room key is on the hook behind Seth's desk
+  do: Get a copy made
+
+I forgot to tell you that we have a parent teacher thing next Thursday at 4:30 at the school
+  event: Parent teacher thing · 01-07 16:30-17:30 @ the school
+
+so Pastor Mike asked me to build a new stage platform for the youth room and he needs it by the 20th and I need to figure out the materials and get a cost estimate to him by Friday
+  do: Build a new stage platform for the youth room · due 01-20
+      (Pastor Mike asked me to build a new stage platform for the youth room. Pastor Mike needs it by the 20th.)
+  do: Figure out the materials
+  do: Get a cost estimate to Pastor Mike · due 01-01
+
+I want to surprise Abby for our anniversary on the 14th so I need to order flowers book a sitter and get reservations somewhere nice
+  do: Surprise Abby for our anniversary · 01-14
+  do: Order flowers · due 01-14
+  do: Book a sitter · due 01-14
+  do: Get reservations somewhere nice · due 01-14
+
+text Seth and Marty about Sunday and see who can open
+  do: Text Seth and Marty about Sunday
+      (Text Seth and Marty about Sunday and see who can open.)
+
+grab lunch with Aaron sometime next week and also catch up with my brother
+  do: Grab lunch with Aaron · 01-04
+  do: Catch up with my brother
+
+tomorrow at 10 the fire inspector's coming so make sure all the exits are clear and the extinguishers are tagged
+  event: Fire inspector coming · 12-30 10:00-11:00
+  do: Make sure all the exits are clear · due 12-30
+      (Make sure all the exits are clear and the extinguishers are tagged.)
+
+I need gas in the truck and I need to get the oil changed before we leave for California in March
+  do: Get gas in the truck
+  do: Get the oil changed before we leave for California in March
+
+we need to get the baby's passport no wait his social security card and I need to call the pediatrician about his shots
+  do: Get his social security card
+  do: Call the pediatrician about his shots
+
+I need to be at the PF building tomorrow at 5:45 to shovel the sidewalks and put down ice melt before staff gets there at 8
+  do: Be at the PF building to shovel the sidewalks · 12-30 05:45
+  do: Put down ice melt
+      (Put down ice melt before staff gets there at 8.)
+
+finish chapter 3 of my hermeneutics reading by tomorrow night write two pages on the paper and email professor Lee to ask about the extension
+  do: Finish chapter 3 of my hermeneutics reading · due 12-30
+  do: Write two pages on the paper
+  do: Email Professor Lee to ask about the extension
+
+after church on Sunday we're going to my parents' for lunch and then I want to take a nap and then get ready for the week
+  do: Lunch at my parents' · 01-03
+  do: Take a nap
+  do: Get ready for the week
+
+I need to replace the furnace filter it's a 20 by 25 by 4 and we have one in the closet
+  do: Replace the furnace filter
+      (It's a 20x25x4. We have one in the closet.)
+
+Linda's gate sticks and she wants me to look at it Thursday afternoon and I told her it'd be about 80 bucks
+  do: Look at Linda's gate · 12-31
+      (She wants me to look at it Thursday afternoon. Linda's gate sticks. I told her it'd be about 80 bucks.)
+
+let's see groceries milk eggs bread chicken thighs rice and some of those little oranges
+  shop: Milk
+  shop: Eggs
+  shop: Bread
+  shop: Chicken thighs
+  shop: Rice
+  shop: Little oranges
+
+got a call from a guy named Rob who needs his gutters cleaned his number is 208-555-0143 and I need to call him back tomorrow
+  do: Call Rob back · 12-30
+      (Got a call from a guy named Rob who needs his gutters cleaned his number is 208-555-0143.)
+
+I should start waking up at 5 and doing devotions before the baby gets up
+  do: Start waking up and doing devotions · 12-30 05:00
+      (I should start waking up at 5 and doing devotions before the baby gets up.)
+
+cancel the dumpster order and call Waste Management to see if they can come Tuesday instead
+  do: Cancel the dumpster order
+  do: Call Waste Management: can they come Tuesday instead?
+
+remind me to check the oven at 6 and pull the roast out at 6:30
+  do: Check the oven · 12-29 18:00?
+  do: Pull the roast out · 12-29 18:30?
+
+next month I have to renew my truck registration and also get my contractor's license renewed which is due February 1st
+  do: Renew my truck registration · 01-01
+  do: Get my contractor's license renewed · due 02-01
+      (Get my contractor's license renewed which is due February 1st.)
+
+the kids check in table needs new labels the printer is out of ink and I need to laminate the signs
+  do: Get new labels for the kids check-in table
+  shop: Ink for the printer
+  do: Laminate the signs
+
+we need to have a talk about the budget Sunday night after the baby goes down
+  do: Talk about the budget after the baby goes down · 01-03
+
+Monday off so sleep in then take the family to the lake and grill burgers for dinner at 6
+  do: Sleep in · 01-04
+  do: Take the family to the lake · 01-04
+  do: Grill burgers for dinner · 01-04 18:00
+
+mow at the Hendersons at 9 tomorrow then the Smiths at 11 then lunch then the church lawn at 2
+  do: Mow at the Hendersons · 12-30 09:00
+  do: Mow at the Smiths · 12-30 11:00
+  do: Lunch · 12-30
+  do: Mow the church lawn · 12-30 14:00
+
+tell Thomas thanks for the tools and drop them off at his house on Friday and also pick up my ladder while I'm there
+  do: Tell Thomas thanks for the tools
+  do: Drop them off at his house · 01-01
+  do: Pick up my ladder · 01-01
+
+for the shed I still need to do the siding the roof trim and the door and I want it done by the end of January
+  do: Do the siding, the roof trim and the door · due 01-31 #Shed build
+      (I want it done by the end of January.)
+
+I'm preaching on January 10th so I need to start the sermon and pick a passage by this weekend and finish the outline by Wednesday
+  do: Preach · 01-10
+  do: Start the sermon · due 01-10
+  do: Pick a passage · due 01-01
+  do: Finish the outline · due 12-30
+
+call the insurance company at 9 when they open and then call the bank
+  do: Call the insurance company · 12-30 09:00
+      (Call the insurance company at 9 when they open.)
+  do: Call the bank
+
+set an alarm for 4:30 because I'm going hunting with John and pack the truck tonight
+  PERCH: Set an alarm for 4:30 [Buzzes you · 4:30 AM]
+  do: Pack the truck · 12-29
+
+I need to clean out the gutters rake the leaves winterize the sprinklers and put the patio furniture in the shed before it snows
+  do: Clean out the gutters
+  do: Rake the leaves
+  do: Winterize the sprinklers
+  do: Put the patio furniture in the shed
+      (Put the patio furniture in the shed before it snows.)
+
+we have company coming Friday so we need to clean the guest room and wash the sheets and figure out dinner
+  do: Company coming · 01-01
+  do: Clean the guest room · due 01-01
+  do: Wash the sheets · due 01-01
+  do: Figure out dinner · due 01-01
+
+dentist at 3 today don't let me forget and pick up the baby from Abby's mom's at 4:30
+  event: Dentist · 12-29 15:00-16:00
+  do: Pick up the baby from Abby's mom's · 12-29 16:30
+
+order more sharpies the big easel pads and name tags for Sunday school and see if Costco has the big coffee
+  do: Order more sharpies, the big easel pads and name tags for Sunday school
+  do: See if Costco has the big coffee
+
+I need to pay the Visa and the power bill today and move 200 to savings
+  do: Pay the Visa and the power bill · 12-29
+  do: Move 200 to savings
+
+my truck's making a weird noise so I need to get it into the shop and see if Dave can look at it this week
+  do: Get my truck into the shop
+      (My truck's making a weird noise.)
+  do: See if Dave can look at my truck · due 01-01
+
+I need to work on my Greek flash cards for 20 minutes every day and read a chapter of Machen every night
+  do: Work on my Greek flash cards · 12-29 · every 1 day
+  do: Read a chapter of Machen · 12-29 · every 1 day
+
+what time is rehearsal tomorrow and I need to bring my guitar
+  do: What time is rehearsal · 12-30
+  do: Bring my guitar
+
+alright so this morning I need to unlock the building at 7:30 turn on all the lights start the coffee and check that the heat is on and then at 10 I've got the elevator guy coming and I need to walk him down to the basement
+  do: Unlock the building · 12-29 07:30
+  do: Turn on all the lights · 12-29
+  do: Start the coffee · 12-29
+  do: Check that the heat is on · 12-29
+  event: Elevator guy coming · 12-29 10:00-11:00
+  do: Walk him down to the basement · 12-29
+
+I have to pick up Micah from the nursery at noon and get him down for a nap and then I've got like an hour to study
+  do: Pick up Micah from the nursery · 12-30 12:00
+  do: Get him down for a nap
+  do: Study
+
+ok things for the job tomorrow at the Petersons bring the tile saw two buckets of thinset spacers and the grout float and I need to be there at 8:30
+  do: Bring the tile saw two buckets of thinset spacers and the grout float · 12-30
+      (For the job tomorrow at the Petersons.)
+  do: Be there · 12-30 08:30?
+
+I keep forgetting to send Aaron the pictures from Thanksgiving so do that today
+  do: Send Aaron the pictures from Thanksgiving · 12-29
+
+what I'm thinking for the backyard is rent a skid steer the second weekend of April and get the old concrete hauled off before that
+  do: Rent a skid steer · 04-10 #Backyard redo
+  do: Get the old concrete hauled off · due 04-10 #Backyard redo
+
+I need to schedule a call with professor Davis about my grade and it needs to be before Thursday
+  do: Schedule a call with Professor Davis about my grade · due 12-31
+
+Seth is out Sunday so I have to cover the front door from 8 to 12
+  do: Cover the front door · 01-03 08:00
+      (Seth is out Sunday.)
+
+we got invited to the Johnsons on New Year's Eve at 7 and we're supposed to bring a dessert
+  event: Dinner · 12-31 19:00-21:00 @ the Johnsons
+  do: Bring a dessert · 12-31
+
+the church van needs an oil change and the back tire looks low and somebody needs to clean it out
+  do: Get an oil change for the church van
+  do: Fix the back tire
+      (The back tire looks low.)
+  do: Clean the back tire out
+
+I promised Abby I'd put the crib together this week and also the stroller
+  do: Put the crib together · due 01-01
+  do: Put the stroller together
+
+small group tonight at 6:30 at the Clarks and we're bringing salad so I need lettuce tomatoes and dressing
+  event: Small group · 12-29 18:30-19:30 @ the Clarks
+  do: Bring salad · 12-29
+  shop: Lettuce
+  shop: Tomatoes
+  shop: Dressing
+
+um so yeah tomorrow is crazy I've got staff meeting at 9 a walkthrough with a new client at 11:30 in Hayden and then I need to be back by 3 to set up for the funeral
+  event: Staff meeting · 12-30 09:00-10:00
+  event: Walkthrough with a new client · 12-30 11:30-12:30 @ Hayden
+  do: Be back to set up for the funeral · 12-30 15:00
+
+let me think I need to print 40 bulletins for the funeral fold them and put them in the foyer and get the sound system checked and set out tissues
+  do: Print 40 bulletins for the funeral
+  do: Fold the bulletins
+  do: Put the bulletins in the foyer
+  do: Get the sound system checked
+  do: Set out tissues
+
+buy a birthday gift for my mom her birthday's the 9th
+  do: Buy a birthday gift for my mom · due 01-09
+      (Her birthday's the 9th.)
+
+I need to return the library books and the Redbox and mail the package to my sister and grab stamps while I'm at it
+  do: Return the library books and the Redbox
+  do: Mail the package to my sister
+  do: Grab stamps
+
+okay so the plan for Saturday is get up early go hunting be back by noon shower and then we have the Christmas party at 4
+  do: Get up early · 01-02
+  do: Go hunting · 01-02
+  do: Be back · 01-02 12:00
+  do: Shower · 01-02
+  event: Christmas party · 01-02 16:00-18:00
+
+Thursday I have a physical at 8:15 and I can't eat before it so remind me Wednesday night not to eat after midnight
+  event: Physical · 12-31 08:15-09:15?
+      (I can't eat before it.)
+  do: Don't eat after midnight · 12-30
+
+talk to Abby about the vacation days and then let Pastor Mike know by Monday which days I want off
+  do: Talk to Abby about the vacation days
+  do: Let Pastor Mike know · due 01-04
+      (Let Pastor Mike know by Monday which days I want off.)
+
+finish the drywall mud in the shed sand it and prime it before the paint shows up on Friday
+  do: Finish the drywall mud in the shed #Shed build
+  do: Sand the drywall mud #Shed build
+  do: Prime the drywall mud · due 01-01 #Shed build
+      (Prime it before the paint shows up on Friday.)
+
+I owe Marty 60 bucks for the deer processing and I still need to pick up the meat it's ready
+  do: Pay Marty 60 bucks for the deer processing
+      (It's ready.)
+  shop: Meat
+
+send a thank you card to the Wilsons for the crib and to my grandma for the check
+  do: Send a thank you card to the Wilsons
+      (Send a thank you card to the Wilsons for the crib and to my grandma for the check.)
+
+need to update my resume and email it to John by tomorrow and also ask him what time the interview is
+  do: Update my resume
+  do: Email it to John · due 12-30
+  do: Ask John what time the interview is
+
+so I was at church today and noticed the women's restroom sink is leaking and there's a ceiling tile missing in the hall so put those on my list for tomorrow
+  do: Fix the women's restroom sink · 12-30
+      (The women's restroom sink is leaking.)
+  do: Ceiling tile missing in the hall · 12-30
+
+we should do a family budget meeting on the first Sunday of every month after dinner
+  do: Do a family budget meeting after dinner · 01-03 · every 1 month
+
+every weekday at 6 am I want to read my Bible and pray and every Saturday morning go for a run
+  do: Read my Bible and pray · 12-29 06:00 · every 1 week 12345
+  do: Go for a run · 01-02 · every 1 week 6
+
+pick a new paint color for the nursery order it and paint it before February
+  do: Pick a new paint color for the nursery
+  do: Order the new paint color
+  do: Paint the new paint color · due 02-01
+
+check in with Dave on the trailer check on the ice melt shipment and check the salt in the softener
+  do: Check-in with Dave on the trailer
+  do: Check on the ice melt shipment
+  do: Check the salt in the softener
+
+I need to get my hair cut before the wedding which is on the 16th
+  do: Get my hair cut before the wedding · due 01-16
+      (I need to get my hair cut before the wedding which is on the 16th.)
+
+remind me that trash day is moved to Friday this week because of the holiday
+  do: Trash day · 01-01
+
+can you put down that I need to call the vet about the dog's shots and also we're almost out of his food
+  do: Call the vet about the dog's shots
+  shop: His food
+
+Greek vocab quiz Friday reading response due Sunday at midnight and I need to register for spring classes by the 5th
+  do: Greek vocab quiz · 01-01
+  do: Reading response · due 01-03
+  do: Register for spring classes · due 01-05
+
+meeting with the elders Tuesday at 7 pm I need to have the maintenance report ready and copies printed for 8 people
+  event: Meeting with the elders · 01-05 19:00-20:00
+  do: Have the maintenance report ready and copies printed for 8 people · due 01-05
+
+I want to start a podcast someday and also write a book on fatherhood
+  someday: Start a podcast
+  someday: Write a book on fatherhood
+
+get the snowblower running order a shear pin and stock up on gas before the storm on Thursday
+  do: Get the snowblower running
+  do: Order a shear pin
+  do: Stock up on gas · due 12-31
+      (Stock up on gas before the storm on Thursday.)
+
+text the volunteers that setup is at 7 instead of 8 on Sunday and bring donuts
+  do: Text the volunteers: setup is
+      (Text the volunteers that setup is at 7 instead of 8 on Sunday.)
+  do: Bring donuts
+
+go by the bank deposit the two checks and get 100 in cash for the plumber
+  do: Go by the bank
+  do: Deposit the two checks
+  do: Get 100 in cash for the plumber
+
+grandma's coming in on the 3rd and flying out on the 10th so we need to get the guest bed set up and I need to pick her up at the airport at 2:40
+  do: Grandma's coming in and flying out on the 10th · 01-03
+  do: Get the guest bed set up · due 01-03
+  do: Pick her up at the airport · 01-03 14:40
+
+I gotta figure out what's wrong with the dryer it's not heating and call the repair guy if I can't fix it by tomorrow
+  do: Figure out what's wrong with the dryer
+      (It's not heating.)
+  do: Call the repair guy if I can't fix it by tomorrow
+
+new job for the Kims replace two exterior doors patch the drywall and paint the trim they want it done before the 15th and I need to send an estimate
+  do: Replace two exterior doors
+  do: Patch the drywall
+  do: Paint the trim
+  do: Send an estimate
+
+okay last thing I need to lock up the shop and take my vitamins
+  do: Lock up the shop
+  do: Take my vitamins
+
+Hey perch so tomorrow I work at 7 and then I get off at 3:30 and I need to swing by Lowe's for some PVC and then I'm helping Marty move a couch at 5
+  PERCH: Tomorrow I work at 7 [Work starts at 7 · tomorrow]
+  PERCH: I get off at 3:30 [Work ends at 3:30 · tomorrow]
+  do: Swing by Lowe's for some PVC · 12-30
+  event: Help Marty move a couch · 12-30 17:00-18:00
+
+alright the to do list for this weekend clean the garage organize my tools take a load to the dump and help Abby with the Christmas decorations
+  do: Clean the garage · 01-02
+  do: Organize my tools · 01-02
+  do: Take a load to the dump · 01-02
+  do: Help Abby with the Christmas decorations · 01-02
+
+I need to book a dentist appointment for me and Abby and ask if they do kids his age
+  do: Book a dentist appointment for me and Abby
+  do: Ask if they do kids his age
+
+Pastor Mike wants the sanctuary set up for a wedding rehearsal Friday at 5 and the wedding is Saturday at 1 so I need 150 chairs out by Friday at noon
+  do: Set up the sanctuary for a wedding rehearsal · 01-01 17:00
+  event: Wedding · 01-02 13:00-15:00
+  do: Get 150 chairs out · 01-01 12:00
+
+remind me to take the chicken out of the freezer and start the rice at 5
+  do: Take the chicken out of the freezer
+  do: Start the rice · 12-29 17:00
+
+what else oh yeah I need to renew my first aid certification it expires in February
+  do: Renew my first aid certification
+      (It expires in February.)
+
+order the thing for the sink you know the cartridge it's a Moen 1225
+  do: Order the thing for the sink the cartridge
+      (It's a Moen 1225.)
+
+I have to lead devotions at staff meeting next Tuesday so I need to pick a verse and write something short
+  do: Lead devotions at staff meeting · 01-05
+  do: Pick a verse · due 01-05
+  do: Write something short · due 01-05
+
+please put lunch with my dad on Thursday at noon at the Garnet and remind me to bring his drill
+  event: Lunch with my dad · 12-31 12:00-13:00 @ the Garnet
+  do: Bring his drill · 12-31
+
+clean the baptistry filter call the chlorine guy and make sure somebody turned the heater back on
+  do: Clean the baptistry filter
+  do: Call the chlorine guy
+  do: Make sure somebody turned the heater back on
+
+three things call the bank fix the back gate and find Micah's blue blanket
+  do: Call the bank
+  do: Fix the back gate
+  do: Find Micah's blue blanket
+
+today I got the flooring done so now I need to put the baseboards back and caulk them and then the Wolfes can move their stuff back in
+  do: Put the baseboards back and caulk them · 12-29
+      (I got the flooring done. The Wolfes can move their stuff back in.)
+
+I told Seth I'd cover his shift on Sunday the 3rd from 8 to noon
+  do: Cover his shift · 01-03 08:00
+
+we need to start looking at daycares and also set up a savings account for Micah
+  do: Start looking at daycares
+  do: Set up a savings account for Micah
+
+text Dave happy birthday and ask him if he wants to go hunting next month
+  do: Text Dave happy birthday
+      (Text Dave happy birthday and ask him if he wants to go hunting next month.)
+
+I need to call my grandma back she called this morning
+  do: Call my grandma back
+      (She called this morning.)
+
+the plumber is coming between 9 and 11 tomorrow so somebody has to be at the building
+  event: Plumber coming · 12-30 09:00-11:00
+  do: Be at the building · due 12-30
+
+finish reading Exodus this week and take notes on chapters 20 through 24
+  do: Finish reading Exodus · due 01-01
+  do: Take notes on chapters 20 through 24
+
+I need to make a spreadsheet for the maintenance budget and send it to the board before the meeting on the 12th
+  do: Make a spreadsheet for the maintenance budget
+  do: Send it to the board · due 01-12
+      (Send it to the board before the meeting on the 12th.)
+
+can't forget Abby's birthday is March 3rd and our anniversary is June 14th
+  PERCH: Can't forget Abby's birthday is March 3rd [A date to remember, every year]
+  PERCH: Our anniversary is June 14th [A date to remember, every year]
+
+get the oil changed at 10 tomorrow at Jiffy Lube and then grab groceries milk cheese tortillas and ground beef
+  do: Get the oil changed at Jiffy Lube · 12-30 10:00
+  shop: Milk
+  shop: Cheese
+  shop: Tortillas
+  shop: Ground beef
+
+okay for the Hendersons I need to order the door get the trim and schedule the install and then for the Garcias I need to finish the quote
+  do: Order the door
+      (For the Hendersons.)
+  do: Get the trim
+      (For the Hendersons.)
+  do: Schedule the install
+      (For the Hendersons.)
+  do: Finish the quote
+      (For the Garcias.)
+
+I want to try to be in bed by 9:30 every night
+  do: Be in bed · 12-29 21:30 · every 1 day
+
+I have an exam next Wednesday on Romans 1 through 8 and a paper on justification due the 20th
+  do: Exam on Romans 1 through 8 · 01-06
+  do: Paper on justification · due 01-20
+
+so the men's retreat is February 5th through the 7th and I need to sign up by the 15th and pay the deposit which is 75 dollars
+  do: Men's retreat · 02-05
+      (The men's retreat is February 5th through the 7th.)
+  do: Sign up · due 01-15
+  do: Pay the deposit
+      (Pay the deposit which is 75 dollars.)
+
+take the truck in Thursday morning at 8 for new tires and get a ride to work with Seth
+  do: Take the truck in for new tires · 12-31 08:00
+  do: Get a ride to work with Seth
+
+look up how to fix a running toilet
+  do: Look up how to fix a running toilet
+
+send the elders the maintenance report by end of day and cc Pastor Mike
+  do: Send the elders the maintenance report · 12-29
+      (Send the elders the maintenance report by end of day and cc Pastor Mike.)
+
+don't schedule anything Monday morning I'm sleeping in
+  do: Don't schedule anything I'm sleeping · 01-04
+
+check if the Post Falls campus has extra folding tables and if not order ten
+  do: Check if the Post Falls campus has extra folding tables
+      (Check if the Post Falls campus has extra folding tables and if not order ten.)
+
+the garage door opener is acting up again I probably need to replace the sensor and grease the track
+  do: Fix the garage door opener
+      (The garage door opener is acting up again.)
+  do: Replace the sensor
+  do: Grease the track
+
+haircut at 4:30 today and then pick up pizza for youth group
+  event: Haircut · 12-29 16:30-17:30
+  do: Pick up pizza for youth group · 12-29
+
+I need to buy a card for Aaron and Beth's baby shower on Saturday and wrap the gift
+  do: Buy a card for Aaron and Beth's baby shower · due 01-02
+  do: Wrap the gift · due 01-02
+
+start the smoker at 6 am Saturday put the brisket on at 7 and wrap it around 1
+  do: Start the smoker · 01-02 06:00
+  do: Put the brisket on · 01-02 07:00?
+  do: Wrap the brisket · 01-02 13:00
+
+write down that the key to the storage unit is in the top drawer of my desk
+  fact: The key to the storage unit is in the top drawer of my desk
+
+call me crazy but I think we should repaint the living room before the baby's birthday party in May
+  do: Repaint the living room before the baby's birthday party in May
+
+I need to pray for Thomas he's having surgery Thursday
+  pray: Thomas
+      (He's having surgery Thursday, Dec 31.)
+
+move the couch vacuum under it and put it back before company comes tonight at 6
+  do: Move the couch vacuum under it
+  do: Put the couch vacuum back · due 12-29
+      (Put it back before company comes tonight at 6 PM.)
+
+ask Abby what she wants for dinner and thaw something
+  do: Ask Abby what she wants for dinner
+  do: Thaw something
+
+I've gotta get better about invoicing so every Friday send invoices and every month on the 1st do the books
+  do: Get better about invoicing
+  do: Send invoices · 01-01 · every 1 week 5
+  do: Do the books · 01-01 · every 1 month
+
+vacuum the upstairs hallway fix the paper towel dispenser in the men's room and email Linda about the key fobs
+  do: Vacuum the upstairs hallway
+  do: Fix the paper towel dispenser in the men's room
+  do: Email Linda about the key fobs
+
+I have a doctor's appointment on the 12th at 10:20 and I need to get blood work done before then
+  event: Doctor appointment · 01-12 10:20-11:20
+  do: Get blood work done · due 01-12
+
+call the Hendersons and see if Thursday still works then order their door and tell Seth I need the trailer that day
+  do: Call the Hendersons and see if Thursday still works
+  do: Order their door
+  do: Tell Seth I need the trailer that day
+
+for school this week I've got a quiz on Thursday a discussion post due Friday and I need to start my research paper
+  do: Quiz · 12-31
+  do: Discussion post · due 01-01
+  do: Start my research paper · due 01-01
+
+we're having people over Saturday around 5 so I need to clean the grill get ice buy hot dogs and buns and pick up the yard
+  event: People over · 01-02 17:00-18:00
+  do: Clean the grill · due 01-02
+  do: Get ice · due 01-02
+  shop: Hot dogs
+  shop: Buns
+  do: Pick up the yard · due 01-02
+
+take Abby's car in for an oil change sometime this week and rotate the tires on the truck
+  do: Take Abby's car in for an oil change · due 01-01
+  do: Rotate the tires on the truck
+
+tomorrow first thing I need to let the electrician in at 7 and then mop the gym before the homeschool group gets there at 10
+  do: Let the electrician in · 12-30 07:00
+  do: Mop the gym · 12-30
+      (Mop the gym before the homeschool group gets there at 10.)
+
+Marty's coming over tonight at 7 to help me hang the TV mount
+  event: Marty coming over to help me hang the TV mount · 12-29 19:00-20:00
+
+buy a new mop head some Windex and those green scrubby pads for church
+  do: Buy a new mop head, some Windex and those green scrubby pads for church
+
+the Smiths paid me so deposit that check and mark their invoice paid
+  do: Deposit that check and mark their invoice paid
+      (The Smiths paid me.)
+
+I need to talk to Seth about Sunday security and make sure we have six guys and also the radios need to be charged
+  do: Talk to Seth about Sunday security
+  do: Make sure we have six guys
+  do: Charge the radios
+
+next Saturday is the fall cleanup from 9 to 1 and I'm supposed to bring rakes and the leaf blower
+  event: Fall cleanup · 01-09 09:00-13:00
+  do: Bring rakes and the leaf blower · 01-09
+
+I want to get up at 5:30 tomorrow and work out and then do my devotions before work
+  do: Get up · 12-30 05:30
+  PERCH: Work out [Goes on tomorrow]
+  PERCH: Do my devotions before work [Goes on tomorrow]
+
+pay the water bill and the internet bill and call Verizon about the phone
+  do: Pay the water bill and the internet bill
+  do: Call Verizon about the phone
+
+I need to finish the trim at Jon Wolfe's and touch up the paint and send him the final invoice
+  do: Finish the trim at Jon Wolfe's #Jon Wolfe kitchen
+  do: Touch up the paint #Jon Wolfe kitchen
+  do: Send Jon Wolfe the final invoice #Jon Wolfe kitchen
+
+put the baby's crib mattress on the list and wipes and size 3 diapers
+  shop: Baby's crib mattress
+  shop: Wipes
+  shop: Size 3 diapers
+
+Tuesday I've got class at 6 and then Wednesday it's youth group at 6:30 and I still need to read the chapter for Tuesday
+  event: Class · 01-05 18:00-19:00?
+  event: Youth group · 12-30 18:30-19:30
+  do: Read the chapter · due 01-05
+
+the bathroom fan at church is really loud so I should look at that and also the light over the stage is flickering
+  do: Look at the bathroom fan at church
+      (The bathroom fan at church is really loud.)
+  do: Fix the light over the stage
+      (The light over the stage is flickering.)
+
+remember that Pastor Mike likes the heat set at 68 on Sundays
+  fact: Pastor Mike likes the heat set at 68 on Sundays
+
+I should call my brother and wish him a happy birthday it's tomorrow
+  do: Call my brother
+  do: Wish him a happy birthday · 12-30
+
+schedule the septic guy get a quote for gravel and measure the driveway
+  do: Schedule the septic guy
+  do: Get a quote for gravel
+  do: Measure the driveway
+
+Friday night is date night so find a sitter and pick a movie
+  do: Date night · 01-01
+  do: Find a sitter · due 01-01
+  do: Pick a movie · due 01-01
+
+tomorrow morning drop the baby off at grandma's at 8 then go to the dump and then meet the Garcias at 11 to go over the bid
+  do: Drop the baby off at Grandma's · 12-30 08:00
+  do: Go to the dump · 12-30
+  event: Meeting with the Garcias about the bid · 12-30 11:00-12:00
+
+rake leaves bag them and take them to the transfer station Saturday morning
+  do: Rake leaves
+  do: Bag leaves
+  do: Take leaves to the transfer station · 01-02
+
+I need to turn in my timesheet by Friday at noon and request the 24th off
+  do: Turn in my timesheet · 01-01 12:00
+  do: Request the 24th off
+
+get the projector working for Sunday and print the slides and find the clicker
+  do: Get the projector working · due 01-03
+  do: Print the slides · due 01-03
+  do: Find the clicker · due 01-03
+
+I can't find the receipt for the faucet so I need to look through the truck and email Home Depot
+  do: Find the receipt for the faucet
+  do: Look through the truck
+  do: Email Home Depot
+
+ask Abby if she wants to go to the lake Saturday and if she does pack the cooler
+  do: Ask Abby if she wants to go to the lake Saturday
+      (Ask Abby if she wants to go to the lake Saturday and if she does.)
+  do: Pack the cooler
+
+weld the trailer hitch grease the bearings and check the lights before the trip on the 9th
+  do: Weld the trailer hitch
+  do: Grease the bearings
+  do: Check the lights · due 01-09
+      (Check the lights before the trip on the 9th.)
+
+we need a gift for the Johnson's baby shower and it's on Sunday at 2 at the church
+  do: Get a gift for the Johnson's baby shower · due 01-03
+      (It's on Sunday at 2 at the church.)
+
+I have to stay late Thursday until 8 for the elders meeting so tell Abby not to wait on dinner
+  do: Stay late · 12-31
+      (I have to stay late Thursday until 8 for the elders meeting.)
+  do: Tell Abby not to wait on dinner · due 12-31
+
+sweep the sidewalks salt the steps and put the wet floor signs out
+  do: Sweep the sidewalks
+  do: Salt the steps
+  do: Put out the wet floor signs
+
+start a load of laundry unload the dishwasher and give the dog a bath
+  do: Start a load of laundry
+  do: Unload the dishwasher
+  do: Give the dog a bath
+
+I need to memorize Romans 8:28 and review my Greek vocab before class on Tuesday
+  do: Memorize Romans 8:28
+  do: Review my Greek vocab · due 01-05
+      (Review my Greek vocab before class on Tuesday.)
+
+order the elk tag apply for the Montana draw and look at dates for the trip in October
+  do: Order the elk tag
+  do: Apply for the Montana draw
+  do: Look at dates for the trip in October
+
+set up a meeting with the roofers for next week and get the leak in the foyer tarped before it rains tomorrow
+  do: Set up a meeting with the roofers · 01-04
+  do: Get the leak in the foyer tarped · due 12-30
+      (Get the leak in the foyer tarped before it rains tomorrow.)
+
+change the smoke detector batteries upstairs and downstairs and test the carbon monoxide one
+  do: Change the smoke detector batteries upstairs and downstairs
+  do: Test the carbon monoxide one
+
+get Abby flowers on the way home and don't forget the dry cleaning
+  do: Get Abby flowers on the way home
+  do: Don't forget the dry cleaning
+
+send Pastor Mike the pictures of the water damage and call the insurance adjuster at 208-555-0199
+  do: Send Pastor Mike the pictures of the water damage
+  do: Call the insurance adjuster at 208-555-0199
+
+clean out the fridge defrost the freezer in the garage and throw out the old venison
+  do: Clean out the fridge
+  do: Defrost the freezer in the garage
+  do: Throw out the old venison
+
+okay tomorrow at the church I need to swap out the light bulbs in the foyer tighten the handrail and restock the bathrooms and then at 1 I'm meeting with the carpet guy
+  do: Swap out the light bulbs in the foyer · 12-30
+  do: Tighten the handrail · 12-30
+  do: Restock the bathrooms · 12-30
+  event: Meeting with the carpet guy · 12-30 13:00-14:00
+
+remind me to ask Abby about Christmas money and we need to figure out what we're getting her parents
+  do: Ask Abby about Christmas money
+  do: Figure out what we're getting her parents
+
+Aaron's birthday is January 22nd and I want to get him a new knife so look for one
+  PERCH: Aaron's birthday is January 22nd [A date to remember, every year]
+  do: Get Aaron a new knife
+  do: Look for one
+
+I have to be in Spokane Friday at 8 for a job so I need to load the truck Thursday night and get gas
+  event: Job · 01-01 08:00-09:00? @ Spokane
+  do: Load the truck · 12-31
+  do: Get gas
+
+get the baby's bottles washed and pack the diaper bag for church and lay out clothes
+  do: Get the baby's bottles washed
+  do: Pack the diaper bag for church
+  do: Lay out clothes
+
+there's a leak under the kitchen sink so I need to get a new P trap and some plumber's putty and fix it tonight
+  do: Fix the leak under the kitchen sink
+  do: Get a new P trap and some plumber's putty
+  do: Fix the leak · 12-29
+
+my shift on Thursday got moved to 9 to 5 so I can't make the lunch with Marty and I need to tell him
+  PERCH: My shift on Thursday got moved to 9 to 5 so I can't make the lunch with Marty [Work 9 to 5 · Thursday]
+  do: Tell Marty
+
+finish the invoice for the Smiths and start the estimate for the Garcias and follow up with the Wilsons
+  do: Finish the invoice for the Smiths
+  do: Start the estimate for the Garcias
+  do: Follow up with the Wilsons
+
+at some point this month I need to go through the garage and sell the old bike and the baby swing
+  do: Go through the garage · due 12-31
+  do: Sell the old bike and the baby swing · due 12-31
+
+Wednesday night we have family dinner at Abby's parents at 5:30 and I'm supposed to bring rolls
+  event: Family dinner · 12-30 17:30-19:30 @ Abby's parents
+  do: Bring rolls · 12-30
+
+ok I've got 3 estimates to write the Clarks' bathroom the Lees' deck and the back door at Tom's
+  do: I've got 3 estimates to write the Clarks' bathroom
+      (I've got 3 estimates to write the Clarks' bathroom the Lees' deck and the back door at Tom's.)
+
+I need to read two chapters of Grudem write a one page summary and post it by Sunday night
+  do: Read two chapters of Grudem
+  do: Write a one page summary
+  do: Post the one page summary · due 01-03
+
+clean the smoker grab pellets and pull a pork shoulder out to thaw for Saturday
+  do: Clean the smoker
+  do: Grab pellets
+  do: Pull a pork shoulder out to thaw · due 01-02
+
+we should probably get the carpets cleaned before the baby starts crawling
+  do: Get the carpets cleaned before the baby starts crawling
+
+the water heater at the rental is making noise can you remind me to look at it Saturday
+  do: Look at the water heater at the rental · 01-02
+      (The water heater at the rental is making noise.)
+
+order name tags print the sign in sheet and email all the volunteers the schedule for Sunday
+  do: Order name tags
+  do: Print the sign in sheet
+  do: Email all the volunteers the schedule · due 01-03
+
+I need to get with Seth about the camera that's not recording and see what a new one costs
+  do: Get with Seth about the camera
+      (That's not recording and see what a new one costs.)
+
+tonight I need to do the dishes take the trash to the curb and iron my shirt for tomorrow
+  do: Do the dishes · 12-29
+  do: Take the trash to the curb · 12-29
+  do: Iron my shirt · 12-29 · due 12-30
+
+set up the coffee for the women's Bible study on Thursday it starts at 9:30
+  do: Set up the coffee for the women's Bible study · 12-31
+      (It starts at 9:30.)
+
+I'm taking Monday off to go hunting with my dad so I have to get everything done by Sunday
+  do: Take off to go hunting with my dad · 01-04
+  do: Get everything done · due 01-03
+
+mow the lawn trim the hedges edge the sidewalk and blow everything off
+  do: Mow the lawn
+  do: Trim the hedges
+  do: Edge the sidewalk
+  do: Blow everything off
+
+can we move the elders meeting to Thursday and let everybody know
+  do: Move the elders meeting to Thursday
+  do: Let everybody know
+
+pick up Abby's prescription before 6 when the pharmacy closes
+  do: Pick up Abby's prescription before 6
+      (Pick up Abby's prescription before 6 when the pharmacy closes.)
+
+the baby has his six month checkup on the 11th at 9:45 and I need to fill out the forms before we go
+  event: Baby's six month checkup · 01-11 09:45-10:45
+  do: Fill out the forms before we go
+
+figure out a gift for Pastor Mike's 10 year anniversary and get everybody to sign a card
+  do: Figure out a gift
+      (Figure out a gift for Pastor Mike's 10 year anniversary.)
+  do: Get everybody to sign a card
+
+I told the Lees I'd be there Friday between 10 and noon to look at their deck
+  do: Look at the Lees' deck · 01-01 10:00
+
+back up my laptop update the budget and cancel the gym membership
+  do: Back up my laptop
+  do: Update the budget
+  do: Cancel the gym membership
+
+I need to preach on John 15 on the 17th so start studying this week and have a rough draft by the 10th
+  do: Preach on John 15 · 01-17
+  do: Start studying · due 01-01
+  do: Have a rough draft · due 01-10
+
+buy lumber for the shed roof two sheets of plywood ten 2 by 6s and a box of screws
+  do: Buy lumber for the shed roof two sheets of plywood ten 2x6s #Shed build
+      (Buy lumber for the shed roof two sheets of plywood ten 2x6s and a box of screws.)
+
+the kids program is on the 20th at 6 we need to build the set find costumes and rehearse on Wednesdays
+  event: Kids program · 01-20 18:00-19:00?
+  do: Build the set find costumes and rehearse on Wednesdays
+
+take a picture of the breaker panel and send it to the electrician
+  do: Take a picture of the breaker panel
+  do: Send it to the electrician
+
+I've got to be better about calling my mom so call her Sunday afternoon
+  do: Be better about calling my mom
+  do: Call her · 01-03
+
+drop the trailer off at Dave's by noon tomorrow and text him when I'm on my way
+  do: Drop the trailer off at Dave's · 12-30 12:00
+  do: Text Dave when I'm on my way
+
+tell Abby I need the car Tuesday morning for the dentist
+  do: Tell Abby I need the car for the dentist · 01-05
+
+Seth needs the keys to the storage room and somebody needs to order more trash bags
+  do: Get Seth the keys to the storage room
+  shop: Trash bags
+
+I need to change my oil at 5000 miles which is coming up and also get new tires before winter
+  do: Change my oil at 5000 miles
+      (I need to change my oil at 5000 miles which is coming up.)
+  do: Get new tires before winter
+
+put gas in the mower sharpen the blade and fix the pull cord
+  do: Put gas in the mower
+  do: Sharpen the blade
+  do: Fix the pull cord
+
+schedule posts for the church Facebook page and make a flyer for the potluck on the 24th
+  do: Schedule posts for the church Facebook page
+  do: Make a flyer for the potluck · due 01-24
+
+let's go to the farmers market Saturday morning and then get breakfast with Beth and Aaron at 10
+  do: Go to the farmers market · 01-02
+  event: Breakfast with Beth and Aaron · 01-02 10:00-11:00
+
+I need a haircut and new boots and I need to call the bank about that charge
+  do: Get a haircut and new boots
+  do: Call the bank about that charge

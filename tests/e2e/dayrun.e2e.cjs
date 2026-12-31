@@ -30,11 +30,11 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   const seen = new Set(); let steps = 0, sawDrive = false, sawLunch = false;
   for (let i = 0; i < 80; i++) { // 3:50 AM Wed → about 6:30 AM Thu
     await p.clock.fastForward('00:20:00'); await p.waitForTimeout(140);
-    const now = await p.locator('.now h2').first().innerText().catch(() => '');
-    if (!now) throw new Error('ASSERT: Now is empty at step ' + i);
+    const now = await p.locator('.hero h2').first().innerText().catch(() => '');
+    if (!now) throw new Error('ASSERT: the top is empty at step ' + i);
     seen.add(now);
-    if (/Drive · Youth Pastor Lunch/.test(now)) sawDrive = true;
-    if (/Youth Pastor Lunch/.test(now)) sawLunch = true;
+    if (/Drive to Youth Pastor Lunch/.test(now)) sawDrive = true;
+    if (/^Youth Pastor Lunch/.test(now)) sawLunch = true;
     if (i % 9 === 4) { await p.click('[aria-label^="Talk to Perch"]'); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
     if (i % 13 === 6) { const row = p.locator('.now-steps .now-row:not(.ok)').first(); if (await row.count()) { await row.click(); steps++; await p.waitForTimeout(150); } }
   }

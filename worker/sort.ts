@@ -127,7 +127,7 @@ export function cleanSort(raw: unknown): SortResult | null {
   return { when: str(o.when, 60), where: str(o.where, 60), items };
 }
 
-export interface Ai { run(model: string, input: unknown): Promise<unknown> }
+export interface Ai { run(model: string, input: unknown, options?: unknown): Promise<unknown> }
 
 /** Ask the model. JSON mode first; if the model can't meet it, once more as plain text. */
 export async function runSort(ai: Ai, input: SortInput): Promise<SortResult | null> {

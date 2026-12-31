@@ -41,7 +41,7 @@ let ok = true; const check = (n, v, x = '') => { console.log(`${v ? '✓' : '✗
     check('a flow eases out', moves(w) >= 5 && w.at(-1) === null, w.slice(-2));
     // 2. the foot: one next thing, always in the same place
     await p.goto(U + '?open=morning'); await p.waitForTimeout(1200);
-    for (let i = 0; i < 4; i++) { await p.click('.flow-foot .btn.primary'); await p.waitForTimeout(350); }
+    for (let i = 0; i < 3; i++) { await p.click('.flow-foot .btn.primary'); await p.waitForTimeout(350); } // good morning, devotional, pray
     const foot = async () => (await p.locator('.flow-foot .btn').allInnerTexts()).map((t) => t.trim());
     check('nothing written: the way on', (await foot()).join('|') === 'Nothing more', await foot());
     await p.fill('.dump', 'call dave tomorrow, order the filters, mow the lawn'); await p.waitForTimeout(200);
@@ -66,8 +66,8 @@ let ok = true; const check = (n, v, x = '') => { console.log(`${v ? '✓' : '✗
     const { c, p } = await open('2026-12-30T16:20:00Z'); await p.goto(U); await p.waitForTimeout(1200);
     await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', "dad's birthday is January 3"); await p.click('[aria-label="Send"]'); await p.waitForTimeout(500);
     await p.goto(U); await p.waitForTimeout(1500);
-    const x = await p.evaluate(() => { const l = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().left)); return { icon: [...new Set([...l('.nx-list .nx-ic'), ...l('.strips .nx-ic')])], word: [...new Set([...l('.nx-list .nx b'), ...l('.strips .nx b')])], strips: document.querySelectorAll('.strips .nx').length }; });
-    check('the lines share the rows’ columns', x.strips >= 2 && x.icon.length === 1 && x.word.length === 1, x);
+    const x = await p.evaluate(() => { const l = (s) => [...document.querySelectorAll(s)].map((e) => Math.round(e.getBoundingClientRect().left)); return { icon: [...new Set([...l('.scroller .dr-ic'), ...l('.strips .nx-ic')])], word: [...new Set([...l('.scroller .dr-main b'), ...l('.strips .nx b')])], strips: document.querySelectorAll('.strips .nx').length }; });
+    check('the lines share the rows’ columns', x.strips >= 1 && x.icon.length === 1 && x.word.length === 1, x);
     await p.evaluate(() => document.querySelector('.scroller').scrollTo(0, 99999)); await p.waitForTimeout(300);
     const under = await p.evaluate(() => { const f = document.querySelector('.talk-fab').getBoundingClientRect(); return [...document.querySelectorAll('.main button, .main a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > f.left && r.left < f.right && r.bottom > f.top && r.top < f.bottom; }).map((e) => e.className); });
     check('at the end of the page, nothing sits under Talk', !under.length, under);

@@ -1,94 +1,76 @@
-/* Today as a coach (Nov 19): his usual week fills the River, Now/Next/Later follow the clock, tasks show up
-   where they fit, and the week changes from the River ("Every Wednesday", "Not on Wednesdays").
+/* Today, through his Wednesday (Nov 19; rebuilt Dec 30: "design it about what I'm actually doing"). The top says where he is, the rows
+   say what's left, and only what's real is on it: work, the drives, home, his calendar. The week changes from Today ("Every Wednesday",
+   "Not on Wednesdays"), and a day can be another kind of day.
    Run:  npx vite build --mode e2e --outDir <dir> && npx vite preview --outDir <dir> --port 4181 &
          URL=http://localhost:4181/ node tests/e2e/coach.e2e.cjs */
 const { chromium } = require('playwright');
+const { time: pickTime, hero, rows, row } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
-const SHOTS = process.env.SHOTS;
+const SHOTS = process.env.SHOTS, URL = process.env.URL || 'http://localhost:4181/';
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
-  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ lighter: false }))); // this test checks Study's steps
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/coach-${n}.png` }); };
-  await p.clock.install({ time: new Date('2026-11-18T15:45:00Z') }); // Wednesday 7:45 AM Pacific
-  await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1500);
+  const at = async (iso) => { await p.clock.setFixedTime(new Date(iso)); await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(700); };
+  await p.clock.install({ time: new Date('2026-11-18T14:05:00Z') }); // Wednesday 6:05 AM Pacific
+  await p.goto(URL); await p.waitForTimeout(1800);
 
-  // 7:45 on a Wednesday: driving to work, Work next.
-  assert(await p.locator('.now h2').innerText() === 'Drive to work', 'Now: Drive to work');
-  assert(/7:40–8:00/.test(await p.locator('.now-kick').innerText()), 'with its time and what is left');
-  assert(await p.locator('.nx', { hasText: 'Work' }).locator('.nx-l >> text=Next').count() === 1, 'Next: Work at 8:00');
-  // A call lands in the drive by itself.
-  await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Dave back'); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
-  assert(await p.locator('.now-fits', { hasText: 'On the drive' }).locator('text=Call Dave back').count() === 1, 'a call shows up on the drive');
-  await shot('drive');
-  await p.click('.now-fits [aria-label="Done: Call Dave back"]'); await p.waitForTimeout(500);
-  assert(await p.locator('.now-fits >> text=Call Dave back').count() === 0, 'ticked: done and gone');
+  // 6:05 AM: open, and only what's real on the day. No gym, no 4:30, no study he didn't pick.
+  let h = await hero(p); assert(h.title === 'Open until 7:40' && h.sub === 'Then you leave for work.', '6:05 AM: ' + Object.values(h).join(' | '));
+  let r = await rows(p); assert(r.join(' / ') === '8:00 Work · until 4:30 · leave by 7:40 / 5:00 Home · Abby + baby · until 7 / 7:00 Open · the evening is yours', 'the day: ' + r.join(' / '));
+  assert(!/gym|workout|warm-up|cool-down|study|wind down|shutdown|close the day/i.test(await p.locator('.scroller').innerText().then((t) => t.replace(/\+?\s*Study/g, ''))), 'nothing on it he doesn’t do');
+  assert(await p.locator('.pc.ex', { hasText: 'Devotional' }).count() === 1 && await p.locator('.pc.ex', { hasText: 'Study' }).count() === 1, 'the extras ask, quietly');
+  await shot('6am');
 
-  // 9:45: at work. Nothing else crowds in.
-  await p.clock.fastForward('02:00:00'); await p.waitForTimeout(800);
-  assert(await p.locator('.now h2').innerText() === 'Work', 'Now: Work');
-  assert(await p.locator('.now-fits').count() === 0, 'no tasks at work');
+  // Driving: one line that says so. A call is there to make.
+  await at('2026-11-18T15:45:00Z'); h = await hero(p); assert(h.kick === 'Now' && h.title === 'Drive to work' && h.sub === 'Work starts at 8.', '7:45: ' + Object.values(h).join(' | '));
+  await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Dave back'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+  assert(await p.locator('.pc', { hasText: 'Call Dave back' }).count() === 1, 'a new thing lands loose, on Today');
+  await p.click('[aria-label="Done: Call Dave back"]'); await p.waitForTimeout(600);
+  assert(await p.locator('.pc', { hasText: 'Call Dave back' }).count() === 0 && await p.locator('.er-h >> text=1 done today').count() === 1, 'ticked: gone from the pieces, counted under it');
 
-  // 7:30 PM: study, with its steps; Start opens step by step.
-  await p.clock.fastForward('09:45:00'); await p.waitForTimeout(800);
-  assert(await p.locator('.now h2').innerText() === 'Study', 'Now: Study');
-  assert(await p.locator('.now-steps li').count() === 3, 'its three steps show');
-  await p.locator('.now-steps .now-row').first().click(); await p.waitForTimeout(300);
-  assert(await p.locator('.now-steps .now-row.ok').count() === 1, 'a step ticks in place');
-  await shot('study');
+  // At work, then home, then the open evening.
+  await at('2026-11-18T17:45:00Z'); h = await hero(p); assert(h.kick === 'Now, until 4:30' && h.title === 'Work', '9:45: ' + Object.values(h).join(' | '));
+  assert(await p.locator('.door').count() === 0, 'at work no doors to the Morning or the evening');
+  await at('2026-11-19T01:30:00Z'); h = await hero(p); assert(h.title === 'Home' && h.sub === 'Abby + baby', '5:30 PM: ' + Object.values(h).join(' | '));
+  await at('2026-11-19T03:30:00Z'); h = await hero(p); assert(h.title === 'The evening is open', '7:30 PM: ' + Object.values(h).join(' | '));
+  assert(await p.locator('.door >> text=Close the day').count() === 1, 'and the door to close the day');
+  assert(await p.locator('.tmrw h2 >> text=Tomorrow').count() === 1, 'tomorrow opens up under it');
+  await shot('evening');
+  await p.click('.door >> text=Close the day'); await p.waitForTimeout(500); assert(await p.locator('.flow[aria-label="Close the day"]').count() === 1, 'the door opens Close the day'); await p.click('.flow [aria-label="Close"]'); await p.waitForTimeout(400);
+  await at('2026-11-19T06:15:00Z'); h = await hero(p); assert(h.title === 'Sleep well.' && /^Tomorrow: work starts at 8\.$/.test(h.sub), '10:15 PM: ' + Object.values(h).join(' | '));
+  assert(await p.locator('.any').count() === 0, 'and the loose things wait for morning');
 
-  // Change Study to 7:45 and keep it every Wednesday.
-  await p.click('.whole-t'); await p.waitForTimeout(300);
-  await p.locator('.tr', { hasText: 'Study' }).locator('.bc-main').click(); await p.waitForTimeout(300);
-  assert(await p.locator('.menu >> text=Every Wednesday').count() === 0, "the week's own block doesn't offer 'Every Wednesday'");
-  await p.click('.menu >> text=Change time or steps'); await p.waitForTimeout(300);
-  await p.fill('input[aria-label="Start"]', '19:45'); await p.click('.sheet-actions >> text=Save'); await p.waitForTimeout(400);
-  await p.locator('.tr', { hasText: 'Study' }).locator('.bc-main').click(); await p.waitForTimeout(300);
-  await p.click('.menu >> text=Every Wednesday'); await p.waitForTimeout(500);
-  assert(await p.locator('.toast >> text=Every Wednesday').count() === 1, 'kept for every Wednesday');
-  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(400);
-  assert(await p.locator('.kv', { hasText: 'Wed' }).locator('text=/study 7:45/').count() === 1, 'Settings → Your day shows Wednesday with study at 7:45');
-  assert(await p.locator('.kv', { hasText: 'Thu' }).locator('text=/study 7:30/').count() === 1, 'Thursday is unchanged');
-  await shot('settings-week');
-  await p.click('text=Back to the week you first gave'); await p.waitForTimeout(500);
-  assert(await p.locator('.kv', { hasText: 'Wed' }).locator('text=/study 7:30/').count() === 1, 'and back to the week he first gave');
+  // His hours changed, for one Thursday, then for every Thursday.
+  await at('2026-11-19T14:05:00Z'); assert((await p.locator('.t-day').innerText()).startsWith('Thursday'), 'Thursday');
+  await row(p, 'Work').locator('.dr-main').click(); await p.waitForTimeout(400); await pickTime(p, 'End', '17:00'); await p.waitForTimeout(700);
+  assert(await p.locator('.toast >> text=Today: work 8 to 5').count() === 1, 'a new end for today: ' + await p.locator('.toast').last().innerText());
+  await p.click('.ps-days >> text=More'); await p.waitForTimeout(400); await p.click('.menu >> text=Every Thursday'); await p.waitForTimeout(600);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Settings'); await p.waitForTimeout(500);
+  assert(await p.locator('.kv', { hasText: 'Thu' }).locator('text=/Work 8–5$/').count() === 1 && await p.locator('.kv', { hasText: 'Wed' }).locator('text=/Work 8–4:30$/').count() === 1, 'Settings: Thursdays are 8 to 5 now, Wednesdays as before');
+  await p.click('text=Back to the week you first gave'); await p.waitForTimeout(600);
+  assert(await p.locator('.kv', { hasText: 'Thu' }).locator('text=/Work 8–4:30$/').count() === 1, 'and back to the week he first gave');
   await p.click('[aria-label="Back to Today"]'); await p.waitForTimeout(500);
 
-  // Not on Wednesdays: Wind down goes off the week and off today.
-  await p.click('.whole-t'); await p.waitForTimeout(300);
-  await p.locator('.tr', { hasText: 'Wind down' }).locator('.bc-main').click(); await p.waitForTimeout(300);
-  await p.click('.menu >> text=Not on Wednesdays'); await p.waitForTimeout(500);
-  assert(await p.locator('.tr', { hasText: 'Wind down' }).count() === 0, '"Not on Wednesdays" takes it off today');
-  await p.click('.toast >> text=Undo'); await p.waitForTimeout(500);
-  assert(await p.locator('.tr', { hasText: 'Wind down' }).count() === 1, 'Undo puts it back');
+  // Not on Thursdays: home time goes off the week and off today; Undo puts it back.
+  await row(p, 'Home').locator('.dr-main').click(); await p.waitForTimeout(400); await p.click('.ps-days >> text=More'); await p.waitForTimeout(400);
+  await p.click('.menu >> text=Not on Thursdays'); await p.waitForTimeout(600); assert(await row(p, 'Home').count() === 0, '"Not on Thursdays" takes it off today');
+  await p.click('.toast >> text=Undo'); await p.waitForTimeout(600); assert(await row(p, 'Home').count() === 1, 'Undo puts it back');
 
-  // 9:30 PM: done for today, tomorrow's first block named.
-  await p.clock.fastForward('02:00:00'); await p.waitForTimeout(800);
-  assert(await p.locator('.now h2').innerText() === 'Done for today', 'after Wind down: done for today');
-  assert(await p.locator('.now-p >> text=Tomorrow starts 4:30 with Morning.').count() === 1, "tomorrow's start is named");
-  await shot('night');
+  // Not a usual day: tap the date, make tomorrow (Friday) a day off, and back.
+  await p.click('.t-day'); await p.waitForTimeout(300); assert(await p.locator('.sheet h2 >> text=Not a usual day?').count() === 1, 'tapping the date asks what kind of day');
+  await p.locator('.dk').nth(1).locator('.dk-c', { hasText: 'Day off' }).click(); await p.waitForTimeout(600); await p.click('.sheet-x'); await p.waitForTimeout(300);
+  assert(await p.locator('.t-foot button', { hasText: 'Tomorrow' }).locator('text=A day off.').count() === 1, 'tomorrow is a day off');
+  await p.locator('.t-foot button', { hasText: 'Tomorrow' }).click(); await p.waitForTimeout(500);
+  r = await rows(p, '.tmrw-s'); assert(r.length === 3 && r.every((x) => /Open/.test(x)), 'three easy stretches: ' + r.join(' / ')); await shot('dayoff'); await p.click('.tmrw-s .sheet-x'); await p.waitForTimeout(300);
+  await p.click('.t-day'); await p.locator('.dk').nth(1).locator('.dk-c', { hasText: 'Usual' }).click(); await p.waitForTimeout(600); await p.click('.sheet-x'); await p.waitForTimeout(300);
+  assert(await p.locator('.t-foot button', { hasText: 'Tomorrow' }).locator('text=Work starts at 11.').count() === 1, 'and back to usual');
 
-  // Close the day: 7 PM Thursday, Begin opens it.
-  await p.clock.fastForward('21:35:00'); await p.waitForTimeout(1500);
-  assert(await p.locator('.now h2').innerText() === 'Close the day', 'Thursday 7 PM: Close the day');
-  await p.click('.now-acts >> text=Begin'); await p.waitForTimeout(500);
-  assert(await p.locator('.flow-foot').count() === 1, 'Begin opens Close the day');
-
-  // Not a usual day: tap the date, make tomorrow (Friday) a day off; the River for tomorrow changes; back to usual.
-  await p.keyboard.press('Escape').catch(() => {}); await p.goto(process.env.URL || 'http://localhost:4181/'); await p.waitForTimeout(1200);
-  await p.click('.t-day'); await p.waitForTimeout(300);
-  assert(await p.locator('.sheet h2 >> text=Not a usual day?').count() === 1, 'tapping the date asks what kind of day');
-  await p.locator('.dk').nth(1).locator('.dk-c', { hasText: 'Day off' }).click(); await p.waitForTimeout(500);
-  assert(await p.locator('.dk').nth(1).locator('.dk-c.on', { hasText: 'Day off' }).count() === 1, 'tomorrow is marked a day off');
-  await p.click('.sheet-x'); await p.waitForTimeout(200);
-  await p.click('.whole-t'); await p.click('.whole-day'); await p.waitForTimeout(400);
-  const fri = await p.locator('.tr .bc-main b').allInnerTexts();
-  assert(fri.includes('Day off') && !fri.includes('Work'), "tomorrow's River is a day off: " + fri.join(', '));
-  await p.click('.t-day'); await p.locator('.dk').nth(1).locator('.dk-c', { hasText: 'Usual' }).click(); await p.waitForTimeout(500); await p.click('.sheet-x');
-  const fri2 = await p.locator('.tr .bc-main b').allInnerTexts();
-  assert(fri2.includes('Work') && !fri2.includes('Day off'), 'and back to usual');
+  // His day starts when he says: the open time with it.
+  await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('my day starts at 5:30 now'); await p.keyboard.press('Enter'); await p.waitForTimeout(700); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await p.locator('.t-foot button', { hasText: 'Tomorrow' }).click(); await p.waitForTimeout(500); r = await rows(p, '.tmrw-s'); assert(/^5:30 Open/.test(r[0]), 'tomorrow opens at 5:30: ' + r[0]);
 
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

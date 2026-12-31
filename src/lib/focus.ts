@@ -9,9 +9,9 @@ import { db } from "./db";
     Shutdown and Wind down without step lists (Dec 10, "only what's real"). */
 /** extras (Dec 13, ROADMAP N6 cut pass): Body, What now, Ramble, Plan my day, Weekly review, Process inbox, Anytime,
     Someday and the extra task fields (contexts, energy, estimate, priority). Hidden, nothing deleted. */
-/** bird: the wire on Today. sounds: small chirps when something gets done. speak: Talk answers out loud (the speaker at the top of Talk). */
-export interface Focus { money: boolean; grocery: boolean; bills: boolean; lighter: boolean; extras: boolean; bird: boolean; sounds: boolean; speak: boolean } // true = shown / on
-export const FOCUS_DEFAULTS: Focus = { money: false, grocery: false, bills: true, lighter: true, extras: false, bird: true, sounds: false, speak: false };
+/** bird: the wire on Today. sounds: small chirps when something gets done. aloud: Talk answers out loud (the speaker at the top of Talk). Off until he turns it on; the old robot's switch ("speak") is ignored. */
+export interface Focus { money: boolean; grocery: boolean; bills: boolean; lighter: boolean; extras: boolean; bird: boolean; sounds: boolean; aloud: boolean } // true = shown / on
+export const FOCUS_DEFAULTS: Focus = { money: false, grocery: false, bills: true, lighter: true, extras: false, bird: true, sounds: false, aloud: false };
 const LS = "nest:focus";
 
 function load(): Focus {

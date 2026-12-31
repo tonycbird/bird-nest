@@ -5,6 +5,7 @@ import { itemStore, newId, type Item } from "./items";
 import { setSetting } from "./settings";
 import { db } from "./db";
 import { today as todayKey } from "./time";
+import { minsSaid } from "./when";
 import { joy } from "./joy";
 
 export interface JobPart { id: string; name: string; cents: number }
@@ -109,6 +110,7 @@ export type JobSaid =
   | { do: "start"; name: string; what?: string } | { do: "pause" } | { do: "resume" } | { do: "finish"; id: string } | { do: "paid"; id: string }
   | { do: "quote"; client: string; what: string; hours: number | null; materials: number; price: number | null } | { do: "yes"; id: string } | { do: "no"; id: string }
   | { do: "made"; span: "month" | "lastmonth" | "year" } | { do: "pot"; pot: "tax" | "savings" | "hunting" } | { do: "spend"; pot: "tax" | "savings" | "hunting"; cents: number; what: string; add?: boolean } | { do: "goal"; cents: number; name: string } | { do: "hold"; cents: number } | { do: "split" }
+  | { do: "hours"; id: string; mins: number } // "add 3 hours to the Smith job" (Dec 29)
   | { do: "part"; id: string | null; name: string; cents: number } | { do: "owed" } | { do: "open"; id: string | null };
 type Named = Pick<Job, "id" | "client" | "what" | "clock" | "doneAt" | "paidAt" | "made"> & Partial<Pick<Job, "quote">>;
 const cash = (s: string) => Math.round(+s.replace(/[$,]/g, "") * 100);
@@ -169,6 +171,13 @@ export function jobSaid(said: string, jobs: Named[], q: boolean): JobSaid | null
   if (/^(?:start|new) (?:a )?(?:new )?job$/.test(s)) return { do: "start", name: "" };
   if (live && /^(?:pause|stop|break|lunch|clock out|(?:pause|stop) (?:the )?(?:clock|job)|(?:i.?m )?(?:taking|on) (?:a |my )?(?:lunch )?(?:break|lunch)|lunch break|break time)$/.test(s)) return { do: "pause" };
   if (open.length && /^(?:resume|back (?:to work|on the clock|at it)|clock (?:back )?in|(?:re)?start (?:the )?clock(?: again)?|resume (?:the )?(?:clock|job))$/.test(s)) return { do: "resume" };
+  // "Track 3 hours at the Smith job", "I worked two and a half hours on the Harper fence"
+  const hr = q ? null : /^(?:(?:please )?(?:add|log|track|put|count)|(?:i|we) (?:just )?(?:worked|spent|did|put in|was there(?: for)?))\s+(?:about |another |an extra )?(half an?|an?|one|two|three|four|five|six|seven|eight|\d+(?:\.\d+)?)(\s+and a half)?\s*(hours?|hrs?|minutes?|mins?)(\s+and a half)?\s+(?:of (?:work|labor) )?(?:to|on|at|for|in on|over at)\s+(?:the |my )?(.+?)(?:\s+job)?(?:\s+today)?$/i.exec(t);
+  const hj = hr ? jobNamed(hr[5], open) : null;
+  const tk = q || hr ? null : /^(?:the |my )?(.+?)(?:\s+job)?\s+took\s+(?:me |us )?(?:about |around )?(.+?)(?:\s+today)?$/i.exec(t) ?? /^(?:i|we) (?:just )?(?:worked|was|were)\s+(?:on|at|over at)\s+(?:the |my )?(.+?)(?:\s+job)?\s+(?:for\s+)?(?:about |around )?((?:half an?|an?|one|two|three|four|five|six|seven|eight|\d+(?:\.\d+)?)\s*(?:and a half\s+)?(?:hours?|hrs?|minutes?|mins?).*?)(?:\s+today)?$/i.exec(t);
+  const tj = tk ? jobNamed(tk[1], open) : null, tm = tk && tj ? minsSaid(tk[2]) : 0;
+  if (tj && tm) return { do: "hours", id: tj.id, mins: tm };
+  if (hr && hj) { const W: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 }, w = hr[1].toLowerCase(), n = (/^half/.test(w) ? 0.5 : W[w] ?? +w) + (hr[2] || hr[4] ? 0.5 : 0); return { do: "hours", id: hj.id, mins: Math.round(n * (/^h/i.test(hr[3]) ? 60 : 1)) }; }
   m = /^(?:finish(?:ed)?|done with|wrap(?:ped)? up|close(?:d)? out|i'?m done with|completed?)\s+(.+?)(?:\s+job)?$/i.exec(t);
   if (m) { const j = jobNamed(m[1], open); if (j && (/\bjob\b/i.test(t) || key(m[1]) === key(j.client))) return { do: "finish", id: j.id }; }
   m = q ? null : /^(.+?)\s+(?:just |finally )?(?:paid(?: me| up)?|has paid(?: me)?)(?:\s+(?:for|in|with|today|cash|\$?\d).*)?$/i.exec(t);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DayField } from "../ui/DayPicker";
 import { removeBill, saveBill, setPlanAmount, SKIP, useBudget, useOlder, usePlan, type Purchase } from "../lib/budget";
 import { amt, SortCard, titleOf } from "../ui/SortCard";
 import { fmtMoney } from "../lib/money";
@@ -261,7 +262,7 @@ function BillForm(props: { id?: string; cat?: string; income?: boolean; onClose:
       <div className="kv mform"><span>How often</span>
         <select className="field sm mselect" aria-label="How often" value={f.cadence} onChange={(e) => set({ cadence: e.target.value })}>{OFTEN.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       {f.cadence === "biweekly"
-        ? <div className="kv mform"><span>{income ? "A payday" : "A due date"}</span><input className="field sm mselect" type="date" aria-label="A date" value={f.anchor} onChange={(e) => set({ anchor: e.target.value || f.anchor })} /></div>
+        ? <div className="kv mform"><span>{income ? "A payday" : "A due date"}</span><DayField label={income ? "A payday" : "A due date"} className="df-in" value={f.anchor} min={null} onPick={(d) => { if (d) set({ anchor: d }); }} /></div>
         : <div className="kv mform"><span>Day</span><input className="field sm mday-in" aria-label="Day of the month" inputMode="numeric" value={f.dueDay} maxLength={2} onChange={(e) => set({ dueDay: e.target.value.replace(/\D/g, "") })} /></div>}
       {(f.cadence === "quarterly" || f.cadence === "semiannual" || f.cadence === "yearly") &&
         <div className="kv mform"><span>{f.cadence === "yearly" ? "Month" : "Starting"}</span>

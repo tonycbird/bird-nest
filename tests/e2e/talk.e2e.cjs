@@ -3,6 +3,7 @@
    Run:  npx vite build --mode e2e --outDir <dir> && npx vite preview --outDir <dir> --port 4181 &
          URL=http://localhost:4181/ node tests/e2e/talk.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS;
 (async () => {
@@ -20,11 +21,11 @@ const SHOTS = process.env.SHOTS;
   }, [fn.toString(), arg]);
   const D = '2026-11-18';
   const block = (title) => idb(async ({ all }, [d, t]) => (await all('blocks')).find((x) => x.day === d && x.title === t && !x.deleted_at), [D, title]);
-  const last = () => p.locator('.tb.nest .tb-x').last().innerText();
+  const last = () => said(p);
   const talk = async (t) => { await p.fill('textarea.talk-in', t); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(600); };
 
-  // Study is a quiet line now (lighter days): no steps.
-  assert((await idb(async ({ all }, d) => { const s = (await all('blocks')).find((x) => x.day === d && x.title === 'Study'); return (await all('steps')).filter((x) => x.block_id === s.id && !x.deleted_at).length; }, D)) === 0, 'Study comes without steps');
+  // Study waits for his yes (Dec 30).
+  assert(!(await block('Study')), 'no Study on the day until he says so');
 
   // Open: hello, where the day is, a few things to tap. The keyboard is up.
   await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(600);
@@ -38,22 +39,22 @@ const SHOTS = process.env.SHOTS;
 
   // It says what it will do before he sends.
   await p.fill('textarea.talk-in', 'push study to 8:30'); await p.waitForTimeout(400);
-  assert(await p.locator('.talk-hint').innerText() === 'Moves study · today', 'the line under the box says what will happen');
+  assert(await p.locator('.talk-hint').innerText() === 'Moves study to 8:30 · today', 'the line under the box says what will happen');
   await p.keyboard.press('Enter'); await p.waitForTimeout(700);
-  assert(await last() === 'Study is at 8:30 PM tonight now (was 7:30). It overlaps Wind down.', 'moved, with what it overlaps');
-  assert((await block('Study')).start === '20:30', 'study is at 8:30 on the River');
+  assert(await last() === 'Study is on tonight at 8:30 PM.', 'that\'s a yes, and its time');
+  assert((await block('Study')).start === '20:30' && !(await block('Study')).loose, 'study is at 8:30 on the day'); await talk('push study to 7:30'); assert(await last() === 'Study is at 7:30 PM tonight now (was 8:30).', 'moved, and where it was'); await p.locator('.talk-chips .chip >> text=Undo').last().click(); await p.waitForTimeout(500);
   await shot('moved');
-  await p.click('.talk-chips .chip >> text=Undo'); await p.waitForTimeout(600);
-  assert(await last() === 'Changed back.' && (await block('Study')).start === '19:30', 'Undo puts it back');
+  assert(await last() === 'Changed back.' && (await block('Study')).start === '20:30', 'Undo puts it back');
 
   await talk('skip study tonight');
   assert(await last() === 'Skipped Study tonight. Pick it back up tomorrow.', 'skipped, gently');
   assert((await block('Study')).status === 'skipped', 'study is skipped on the River');
 
   await talk("what's next?");
-  assert(/Home · Abby \+ baby is now, until 7:00\. Then Close the day at 7:00\./.test(await last()), 'what is next');
+  assert(/Home · Abby \+ baby is now, until 7:00\. Then it's open\./.test(await last()), 'what is next');
   await talk("How's tomorrow?");
-  assert(await last() === 'Tomorrow: Morning at 4:30, the workout at 5:00, Work 8:00–4:30, Home · Abby + baby at 5:00, and 3 more.', 'tomorrow, in a line: ' + await last());
+  assert(await last() === 'Tomorrow: Work 8:00–4:30 and Home · Abby + baby at 5:00.', 'tomorrow, in a line: ' + await last());
+  assert(await p.locator('.talk-chips .chip >> text=Add devotional').count() === 1, 'and the extras he might want on it, one tap each'); await p.locator('.talk-chips .chip >> text=Add devotional').click(); await p.waitForTimeout(700); assert(await last() === 'Devotional is on tomorrow.', 'a yes, the night before: ' + await last());
 
   await talk('hide the steps');
   assert(await last() === "They're already quiet lines.", 'steps already off');

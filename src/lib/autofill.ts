@@ -1,31 +1,32 @@
 /* Phase 7 · the day fills itself. No more approving Claude's ideas one by one:
    - Claude's useful finds go straight in: a task from mail lands in the Head Inbox, groceries on the list.
      The rest (a whole-day plan, recaps, gym bookings…) is set aside quietly; Perch builds the day itself.
-   - On a gym day the workout goes on the River by itself (warm-up, lifts, cool-down), today and tomorrow.
    - Events from the calendars he picks become River blocks by themselves.
-   - His usual week (src/lib/week.ts) fills the rest: Morning, the drive, Work, Home, Study, Wind down.
+   - What's real in his usual week (src/lib/week.ts) goes in: Work, the drives, home. Extras wait for his yes (Dec 30).
+   - Body's workout only when he's switched it on ("workouts on"); it's off until he does.
    - A meeting on the gym, study or a drive moves that block to open time (src/lib/fit-around.ts, Dec 9).
    Each lands once: anything he takes off the River stays off (its deleted copy remembers). */
 import { liveQuery } from "dexie";
 import { db, type CalEvent, type Proposal } from "./db";
 import { approve, decline } from "./apply";
 import { acceptEvent, dropGone, followCalendar, reviveGone } from "./calendar-accept";
-import { addDays, minutes, nowHHMM, today } from "./time";
+import { addDays, today } from "./time";
 import { fitApi, fitState } from "../body/host";
 import { putPlanOnRiver } from "../body/river-body";
 import { fillWeek, loadWeek } from "./week";
-import { slotToday } from "./slots";
 import { fitAround } from "./fit-around";
 import { placeDrives } from "./drives";
 import { groceryOn } from "./focus";
 import { caughtUp } from "./sync";
+import { startAsking } from "./extras";
+import { activePlans } from "./study";
 
 /** What goes in by itself. Everything else Claude suggests is set aside. */
 export const AUTO_APPLY = new Set(["task", "grocery", "ramble_split"]);
 
-/** meetBuzz (Dec 11): a buzz 10 minutes before each of his meetings (Supabase reads it: 0009). */
-export interface DayPrefs { workout: boolean; calendars: string[] | null; week: boolean; meetBuzz: boolean }
-export const DAY_DEFAULTS: DayPrefs = { workout: true, calendars: null, week: true, meetBuzz: true };
+/** meetBuzz (Dec 11): a buzz 10 minutes before each of his meetings (Supabase reads it: 0009). wake (Dec 30): "I begin my day around 6am now." */
+export interface DayPrefs { workout: boolean; calendars: string[] | null; week: boolean; meetBuzz: boolean; wake: string }
+export const DAY_DEFAULTS: DayPrefs = { workout: false, calendars: null, week: true, meetBuzz: true, wake: "06:00" };
 export async function dayPrefs(): Promise<DayPrefs> {
   return { ...DAY_DEFAULTS, ...(((await db.settings.get("day"))?.value as Partial<DayPrefs> | undefined) ?? {}) };
 }
@@ -109,7 +110,21 @@ const hhmmOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${
 export async function fillUsual(day: string): Promise<number> {
   const prefs = await dayPrefs();
   if (!prefs.week) return 0;
-  return fillWeek(day, prefs.workout ? gymStart(day) : null, await loadWeek()); // no workout on the River → no drive to the gym either
+  // A paper with evenings planned: Study is part of that day, he asked for it when he made the plan.
+  const also = (await activePlans(day).catch(() => [])).some((p) => p.due > day) ? ["study"] : [];
+  return fillWeek(day, prefs.workout ? gymStart(day) : null, await loadWeek(), also); // no workout on the River → no drive to the gym either
+}
+
+/** One day, laid out: the workout, his calendar, the drives, his usual week. Asked twice, it adds nothing. */
+async function layOut(day: string): Promise<void> {
+  await fillWorkout(day).catch(() => 0); await fillCalendar(day).catch(() => 0); await placeDrives(day).catch(() => 0); await fillUsual(day).catch(() => 0);
+  await fitAround(day).catch(() => 0); // the gym, study and drives step around meetings (and back when they go)
+}
+/** He says something about a day further on ("skip the gym Friday"): it's laid out now, so there's a gym to skip (Dec 30: "I don't see gym
+    on Friday's day"). When that day comes, it's as he left it. */
+export async function dayReady(day: string): Promise<void> {
+  if (day <= addDays(today(), 1) || day > addDays(today(), 60) || (await db.blocks.where("day").equals(day).filter((b) => b.source_type === "week" || b.source_type === "workout").count())) return;
+  await layOut(day);
 }
 
 let running = false, again = false;
@@ -118,15 +133,12 @@ export async function fillDays(): Promise<void> {
   running = true;
   try {
     await caughtUp(); // the other device may have laid out today already
+    await (await import("./cleanup")).openHandOnce().catch(() => 0); // once: the day opens up (Dec 30)
     do {
       again = false;
-      const t = today();
-      for (const day of [t, addDays(t, 1)]) {
-        await fillWorkout(day).catch(() => 0); await fillCalendar(day).catch(() => 0); await placeDrives(day).catch(() => 0); await fillUsual(day).catch(() => 0);
-        await fitAround(day).catch(() => 0); // the gym, study and drives step around meetings (and back when they go)
-      }
-      // Things he dumped for today ahead of time get their times, once, after the day's blocks are in.
-      if (fitState.get().ready || !(await dayPrefs()).workout) await slotToday(t, minutes(nowHHMM())).catch(() => 0);
+      const t = today(), { placeTimedTasks } = await import("../head/river-bridge");
+      for (const day of [t, addDays(t, 1)]) { await layOut(day); await placeTimedTasks(day).catch(() => 0); } // things with a time of their own sit at it; the rest stay loose (Dec 30)
+      await startAsking(t).catch(() => undefined);
     } while (again);
   } finally { running = false; }
 }
@@ -143,6 +155,8 @@ export function startAutofill(): void {
   liveQuery(async () => (await db.calendar.toArray()).map((e) => `${e.id}${e.start}${e.end}${e.title}${e.drive ?? ""}`).join()).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.settings.get("day")).subscribe({ next: soon, error: () => undefined });
   liveQuery(() => db.settings.get("week")).subscribe({ next: soon, error: () => undefined });
+  liveQuery(async () => (await db.settings.where("key").startsWith("study:").toArray()).map((x) => x.key + x.updated_at).join()).subscribe({ next: soon, error: () => undefined }); // a new study plan: tonight has Study
+  liveQuery(async () => (await db.tasks.where("when").equals(addDays(today(), 1)).filter((x) => !!x.time && x.status === "open").primaryKeys()).join()).subscribe({ next: soon, error: () => undefined }); // a time tomorrow, said today
   liveQuery(() => db.proposals.where("status").equals("pending").count()).subscribe({ next: (n) => { if (n) void settleProposals(); }, error: () => undefined });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") soon(); });
   soon();

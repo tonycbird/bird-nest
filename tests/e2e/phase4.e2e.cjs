@@ -5,6 +5,7 @@
          npx vite preview --outDir dist-cloud --port 4183 &
          URL=http://localhost:4183/ node tests/e2e/phase4.e2e.cjs */
 const { chromium } = require('playwright');
+const { said, allStrips, hero, rows, row } = require('./help.cjs');
 const path = require('path');
 const fs = require('fs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
@@ -66,10 +67,10 @@ async function fakeSupabase(route) {
   // Nest opens straight to Today, signed out. Nothing is locked.
   assert(await p.locator('.talk-fab').count() === 1 && await p.locator('text=Welcome home.').count() === 0, 'Nest opens without signing in');
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
-  // His usual week fills the River by itself (Saturday: Morning, the drive, Work 2–8…).
-  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(600); await p.click('.whole-t'); await p.waitForTimeout(300);
-  const before = await p.locator('.tr .bc-main b').allInnerTexts();
-  assert(before.includes('Morning') && before.includes('Work'), 'his usual Saturday is on the River: ' + before.join(', '));
+  // His usual week is on the day by itself, just what's real (Saturday: Work 2–8 and the drive to it).
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(900);
+  const names = () => p.locator('.scroller .drs:not(.tmrw .drs) .dr-main b').allInnerTexts(), before = await names();
+  assert(before.includes('Work') && !before.includes('Devotional') && !before.includes('Study'), 'his usual Saturday, and nothing he didn\'t ask for: ' + (await rows(p)).join(' | '));
 
   // The tab bar is Today · Head · ＋ · Body · Settings while Money waits (Dec 9: scheduling first); Claude is connected from Settings.
   assert(await p.locator('.side-nav >> text=Settings').count() === 1 && await p.locator('.side-nav >> text=Money').count() === 0 && await p.locator('.side-nav >> text=Claude').count() === 0, 'Settings holds the last tab while Money waits');
@@ -81,10 +82,10 @@ async function fakeSupabase(route) {
   assert(server.otp === 1, 'account made with email + password');
   await shot(p, '40-settings-connected');
   assert(await p.locator('.lbl', { hasText: /^Claude$/ }).locator('xpath=following-sibling::div[1]').locator('.kv >> text=anthony@example.com').count() === 1, 'Settings shows connected');
-  assert(await p.locator('.lbl', { hasText: 'Your day' }).locator('xpath=following-sibling::div[1]').locator('.kv', { hasText: 'The Heart Staff' }).locator('input:not(:checked)').count() === 1, 'Your day: his calendars listed, a shared one off by default');
+  assert(await p.locator('.lbl', { hasText: 'Lands by itself' }).locator('xpath=following-sibling::div[1]').locator('.kv', { hasText: 'The Heart Staff' }).locator('input:not(:checked)').count() === 1, 'Lands by itself: his calendars listed, a shared one off by default');
   assert(server.claimed >= 1, "Claude's door claimed for this account");
   const tbls = new Set([...server.rows.values()].map((r) => r.tbl));
-  assert(['blocks', 'steps', 'areas', 'settings', 'derived'].every((t) => tbls.has(t)), 'the phone copy went up: ' + [...tbls].join(','));
+  assert(['blocks', 'areas', 'settings', 'derived'].every((t) => tbls.has(t)), 'the phone copy went up: ' + [...tbls].join(','));
   assert(server.rows.has('derived|prefs'), 'prefs for Claude went up');
 
   // Claude's suggestions came down and settled themselves: no approving, no Claude section.
@@ -95,11 +96,10 @@ async function fakeSupabase(route) {
   assert(st('p-mail') === 'applied', 'the mail task went straight in (marked applied)');
   assert(st('p-plan') === 'declined' && st('p-gym') === 'declined', 'the day plan and the gym booking were set aside');
   assert(['applied', 'declined'].includes(st('p-groc')), 'groceries settled too (' + st('p-groc') + ')');
-  if (!(await p.locator('.tl').count())) { await p.click('.whole-t'); await p.waitForTimeout(300); }
-  const after = await p.locator('.tr .bc-main b').allInnerTexts();
-  assert(before.every((x) => after.includes(x)) && !after.includes('Smith quote'), `the River wasn't replaced (${after.join(', ')})`);
+  const after = await names();
+  assert(before.every((x) => after.includes(x)) && !after.includes('Smith quote'), `the day wasn't replaced (${after.join(', ')})`);
   // His own calendar's event became a block by itself; shared ones and all-day items stay in Google Calendar.
-  assert(await p.locator('.tr .bc-main b', { hasText: 'Coffee with Landyn' }).count() === 1, 'his own event is on the River by itself');
+  assert(await row(p, 'Coffee with Landyn').count() === 1, 'his own event is on the day by itself');
   assert(await p.locator('text=Dentist').count() === 0 && await p.locator('text=Payday').count() === 0, "a shared event and an all-day item don't clutter Today");
   await shot(p, '42-river-fills-itself');
 
@@ -112,16 +112,16 @@ async function fakeSupabase(route) {
   await ctx.setOffline(true);
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(200);
   await p.waitForTimeout(300);
-  assert(await p.locator('.now h2 >> text=Morning').count() === 1, "5 AM Saturday: Now is his Morning");
-  await p.locator('.now-steps .now-row:not(.ok)').first().click(); await p.waitForTimeout(300);
-  const stepsBefore = [...server.rows.values()].filter((r) => r.tbl === 'steps' && r.data.done_at).length;
+  assert(/^Open until /.test((await hero(p)).title), '5 AM Saturday: open until his first thing: ' + (await hero(p)).title);
+  const up = () => [...server.rows.values()].filter((r) => r.tbl === 'blocks' && /\|morning$/.test(r.data.source_id || '') && !r.data.deleted_at).length;
+  await p.click('.any .ex >> text=Devotional'); await p.waitForTimeout(700);
+  assert(await row(p, 'Devotional').count() === 1 && up() === 0, 'offline: he says yes to the devotional, and it waits to go up');
   await ctx.setOffline(false);
   await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1500);
-  const stepsAfter = [...server.rows.values()].filter((r) => r.tbl === 'steps' && r.data.done_at).length;
-  assert(stepsAfter > stepsBefore, 'a step ticked offline went up when back online');
+  assert(up() === 1, 'back online: it went up');
 
   // Talk (Dec 10): what Nest can't do itself goes to Claude; the answer comes back with a change he can tap.
-  const lastNest = () => p.locator('.tb.nest .tb-x').last().innerText();
+  const lastNest = () => said(p);
   await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(500);
   await p.fill('textarea.talk-in', 'Can you find time to call my dad this week?'); await p.waitForTimeout(300);
   assert(await p.locator('.talk-hint').innerText() === 'Goes to Claude', 'it says this one goes to Claude');

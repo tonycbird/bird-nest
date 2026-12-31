@@ -3,7 +3,7 @@
 # Once: apt-get install -y webkit2gtk-driver xvfb && pip install --break-system-packages selenium pillow
 set -e; cd "$(dirname "$0")/../.."; mkdir -p /tmp/ws; D=/tmp/wkdist
 pkill -f 'MiniBrowser --automation' || true   # one left over from a crashed run slows everything
-npx vite build --mode e2e --outDir $D > /tmp/wk-build.log 2>&1
+npx vite build --mode e2e --emptyOutDir --outDir $D > /tmp/wk-build.log 2>&1
 python3 - <<'PY'
 p='/tmp/wkdist/index.html'; s=open(p).read(); s=s.replace('<head>','<head><script>'+open('tests/webkit/prelude.js').read()+'</script>',1); open(p,'w').write(s)
 PY

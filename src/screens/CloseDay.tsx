@@ -3,9 +3,12 @@
    2. Still open: each one to tomorrow or done, or all to tomorrow in one tap.
    3. Money today (Dec 27, only when Money is on and something was bought): purchases to place, one tap each.
    Then loose ends: invites, people to confirm, asks from Slack and mail.
-   4. Tomorrow: its shape, and tomorrow's one thing.
+   4. Tomorrow: what's really on it, the extras to say yes to ("allowing the fluff to be accepted the night before", Dec 30), its one thing.
    5. Day closed: the rings, and anything to pray about tonight.
    Every door to "Shutdown" (the 7 PM buzz, the Now card, Talk, Head) opens this. */
+import { Board, useDay } from "./Board";
+import { dayLine } from "../lib/shape";
+import { WEEKDAY, dowOf } from "../lib/week";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type CalEvent } from "../lib/db";
@@ -192,8 +195,7 @@ function LooseEnds({ day, tomorrow }: { day: string; tomorrow: string }) {
 /* ---------- 4. Tomorrow ---------- */
 function Tomorrow({ day, tomorrow, step, steps, onBack, onNext }: { day: string; tomorrow: string; step: number; steps: number; onBack: () => void; onNext: () => void }) {
   const { data } = useHeadData();
-  const blocks = useLiveQuery(() => loadDay(tomorrow), [tomorrow], [] as RiverBlock[]);
-  const rows = (blocks ?? []).filter((b) => !b.deleted_at && b.status === "open").sort((a, b) => startMin(a) - startMin(b));
+  const v = useDay(tomorrow);
   const options = useMemo(() => [...data.tasks.values()]
     .filter((t) => t.status === "open" && !t.grocery && !t.someday && ((!!t.when && t.when <= tomorrow) || (!!t.due && t.due <= tomorrow)))
     .sort((a, b) => Number(!!b.important) - Number(!!a.important) || (a.due ?? "9").localeCompare(b.due ?? "9") || a.createdAt - b.createdAt)
@@ -205,21 +207,13 @@ function Tomorrow({ day, tomorrow, step, steps, onBack, onNext }: { day: string;
     if (chosen) await setOne({ day: tomorrow, text: chosen.text.charAt(0).toUpperCase() + chosen.text.slice(1), taskId: chosen.taskId, done: false });
     onNext();
   };
-  void day;
   return (
     <FlowShell title="Close the day" step={step} steps={steps} onBack={onBack}
-      foot={<><span className="grow" /><button className="btn primary" onClick={() => void save()}>{chosen ? "Set it" : "Skip"} <I n="chevR" /></button></>}>
+      foot={<><span className="grow" /><button className="btn primary" onClick={() => void save()}>{chosen ? "Set it" : "Next"} <I n="chevR" /></button></>}>
       <h2>Tomorrow</h2>
-      <p className="lede">{rows.length ? `Starts with ${rows[0].title}${rows[0].start ? " at " + shortTime(rows[0].start) : ""}.` : "Nothing planned yet."}</p>
-      {rows.length > 0 && (
-        <div className="mo-day">
-          {rows.slice(0, 5).map((b) => {
-            const look = blockLook(b);
-            return <div key={b.id} className="mo-row"><span className="mo-t">{shortTime(b.start)}</span><span className="mo-ic" style={k(look.color)}><Icon n={look.icon} size={15} /></span><span className="grow">{b.title}</span></div>;
-          })}
-        </div>
-      )}
-      <div className="lbl" style={{ marginTop: 18 }}>Tomorrow's one thing</div>
+      <p className="lede">{WEEKDAY[dowOf(tomorrow)]}. {v ? dayLine(v.shape) : ""}</p>
+      <Board day={tomorrow} night bare />
+      <div className="lbl" style={{ marginTop: 30 }}>Tomorrow's one thing</div>
       {options.length > 0 && (
         <div className="mo-ones" role="radiogroup" aria-label="Tomorrow's one thing">
           {options.map((t) => (

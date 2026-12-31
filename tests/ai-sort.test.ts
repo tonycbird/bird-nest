@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as C from "../src/head/core/clearhead.js";
 import * as H from "../src/head/store";
 import { planDump } from "../src/head/dump-sort";
-import { checkAi, planFromAi, smartPlan, type AiSort } from "../src/lib/ai-sort";
+import { checkAi, fixesFrom, planFromAi, secondLook, type AiSort } from "../src/lib/ai-sort";
+import type { DumpItem } from "../src/head/dump-sort";
 import { cleanSort, runSort, sortInput, sortMessages, SORT_MODEL } from "../worker/sort";
 
 /* Dec 11: Brain dump asks AI first, the phone's own sorter underneath. These check the part that runs on the phone
@@ -80,32 +81,49 @@ describe("the answer → the same plan the phone makes", () => {
     expect(row("Diapers").dest).toBe("shop");
     expect(row("Stressed about money this week").dest).toBe("thought");
     expect(row("Build a treehouse for the kids").dest).toBe("someday");
-    expect(row("Abby's dentist appointment")).toMatchObject({ dest: "date", when: "2026-12-17", time: "15:00" });
+    expect(row("Abby's dentist appointment")).toMatchObject({ dest: "event", when: "2026-12-17", time: "15:00" });
     expect(p.projects.map((x) => x.name)).toEqual(["Jones fence"]);
     expect(p.items.filter((i) => i.newProject === p.projects[0].key).length).toBe(2);
   });
-  it("a thing already on the list is left unchecked", async () => {
-    await H.createTask({ title: "Do the floors in the lobby" });
-    const d2 = await H.loadData();
-    const p = planFromAi(GOOD, d2, s);
-    expect(p.items.find((i) => i.title === "Do the floors in the lobby")?.keep).toBe(false);
+  it("a thing already on the list is never a second one: left out, or it gets the day he said", async () => {
+    const t = await H.createTask({ title: "Do the floors in the lobby" });
+    const p = planFromAi(GOOD, await H.loadData(), s).items.find((i) => i.title === "Do the floors in the lobby")!;
+    expect([p.dupOf, p.adds, p.keep]).toEqual([t.id, true, true]);
+    await H.updateTask(t.id, { when: p.when });
+    const q = planFromAi(GOOD, await H.loadData(), s).items.find((i) => i.title === "Do the floors in the lobby")!;
+    expect([q.dupOf, q.adds, q.keep]).toEqual([t.id, false, false]);
   });
 });
 
-describe("AI first, the phone underneath", () => {
-  it("no answer (offline, signed out, slow): the phone sorts it", async () => {
-    const r = await smartPlan(DEC11, data, s, async () => null);
-    expect(r.by).toBe("phone");
-    expect(r.plan.items.length).toBe(5);
+describe("the phone first, then a second look (Dec 29)", () => {
+  const T = (t: string, x: Partial<DumpItem> = {}): DumpItem => ({ id: "p-" + t, title: t, dest: "later", keep: true, when: null, due: null, time: null, tod: null, est: null, contexts: [], areaId: null, projectId: null, notes: null, newProject: null, ...x });
+  const show = (f: ReturnType<typeof fixesFrom>) => f.map((x) => `${x.out.map((o) => o.slice(2)).join(" + ")} → ${x.in.map((i) => `${i.title}${i.when ? " · " + i.when + (i.time ? " " + i.time : "") : ""}`).join(" | ")}`);
+  it("no answer (offline, signed out, slow), a broken one, an error: nothing changes", async () => {
+    const plan = planDump(DEC11, data, s);
+    expect(plan.items.length).toBe(5);
+    expect(await secondLook(DEC11, plan, data, s, async () => null)).toEqual([]);
+    expect(await secondLook(DEC11, plan, data, s, async () => ({ when: "", where: "", items: [] }))).toEqual([]);
+    expect(await secondLook(DEC11, plan, data, s, async () => { throw new Error("x"); })).toEqual([]);
   });
-  it("a good answer is used", async () => {
-    const r = await smartPlan(DEC11, data, s, async () => GOOD);
-    expect(r.by).toBe("ai");
-    expect(r.plan.items[0].title).toBe("Clean all the garbage cans");
+  it("when the phone had it right, his list doesn't move", async () => {
+    expect(await secondLook(DEC11, planDump(DEC11, data, s), data, s, async () => GOOD)).toEqual([]);
+    expect(await secondLook(MIXED, planDump(MIXED, data, s), data, s, async () => MIXED_AI)).toEqual([]);
   });
-  it("a broken answer or an error: the phone sorts it", async () => {
-    expect((await smartPlan(DEC11, data, s, async () => ({ when: "", where: "", items: [] }))).by).toBe("phone");
-    expect((await smartPlan(DEC11, data, s, async () => { throw new Error("x"); })).by).toBe("phone");
+  it("two things the phone ran together come apart, on the day he said", () => {
+    const mine = [T("Order the elk tag apply to the Montana draw", { dest: "date", when: SAT, from: 0, said: "order the elk tag apply to the Montana draw tomorrow" }), T("Call Dave", { from: 1, said: "call Dave" })];
+    expect(show(fixesFrom([T("Order the elk tag"), T("Apply to the Montana draw"), T("Call Dave")], mine))).toEqual([`Order the elk tag apply to the Montana draw → Order the elk tag · ${SAT} | Apply to the Montana draw · ${SAT}`]);
+  });
+  it("one thing it cut in two goes back together", () => {
+    const mine = [T("Buy a new mop", { from: 0, said: "buy a new mop" }), T("Head and those green scrubby pads for", { from: 1, said: "head and those green scrubby pads for church" })];
+    expect(show(fixesFrom([T("Buy a new mop head and green scrubby pads")], mine))).toEqual(["Buy a new mop + Head and those green scrubby pads for → Buy a new mop head and green scrubby pads"]);
+  });
+  it("half a thought gets its words fixed, and keeps the phone's day and time", () => {
+    const mine = [T("Is the fall cleanup", { dest: "date", when: SAT, time: "09:00", from: 0, said: "Saturday is the fall cleanup at 9" })];
+    expect(show(fixesFrom([T("Fall cleanup", { dest: "date", when: FRI, time: "21:00" })], mine))).toEqual([`Is the fall cleanup → Fall cleanup · ${SAT} 09:00`]);
+  });
+  it("a plan's day, time and place are never the AI's to change", () => {
+    const mine = [T("Meeting with TJ", { dest: "event", when: SAT, time: "06:30", place: "Union Coffee", from: 0, said: "I have a meeting at 6:30 AM with TJ at Union Coffee" })];
+    expect(fixesFrom([T("Meeting with TJ at Union Coffee", { dest: "event", when: SAT, time: "18:30" })], mine)).toEqual([]);
   });
 });
 

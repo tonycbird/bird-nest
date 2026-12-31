@@ -1,4 +1,4 @@
-/* The Morning (Dec 12). His week starts each day at 4:30 with "Water + coffee, Bible + prayer, look over today", and
+/* The Morning (Dec 12). His day starts with "Bible + prayer, look over today" (at six now, Dec 30), and
    he likes to brain-dump his day in the morning. He asked for something that would make him want to use Perch: so the
    Morning is his own routine, made calm and beautiful, five minutes, one step at a time.
    This file is the part with no screen: his devotional (a reminder only), his prayer list, the weather (Open-Meteo,
@@ -8,6 +8,7 @@ import { db } from "./db";
 import { getMark, setMark } from "./marks";
 import { setSetting } from "./settings";
 import { addDays, today as todayKey } from "./time";
+import { datedNote } from "./when";
 
 /* ---------- his devotional ---------- */
 /* Dec 12, his words: "I want to remove all biblical verse of the day / bible info. I ordered a 365 devotional book
@@ -46,6 +47,16 @@ export function addPrayer(text: string, notes = ""): Promise<Prayer | null> {
   if (!t) return Promise.resolve(null);
   const p: Prayer = { id: uid(), text: t, notes: notes.trim() || undefined, added: todayKey(), last: null, answered: null };
   return change((items) => ({ items: [...items, p], out: p }));
+}
+/** "Pray for Thomas", and he's on the list already: the news goes in his notes, never a second Thomas (Dec 30). `had`: he was there. */
+export async function prayFor(text: string, notes = ""): Promise<{ p: Prayer; had: boolean; news: boolean; undo: () => Promise<unknown> } | null> {
+  const same = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/^(?:for|my|the|our) /, "").trim(), n = datedNote(notes.trim(), todayKey()), t = tidy(text);
+  const was = openPrayers(await prayers()).find((x) => same(x.text) === same(t) && same(t));
+  if (!was) { const p = await addPrayer(text, n); return p && { p, had: false, news: true, undo: () => removePrayer(p.id) }; }
+  if (!n || (was.notes ?? "").toLowerCase().includes(n.toLowerCase())) return { p: was, had: true, news: false, undo: async () => undefined };
+  const p = { ...was, notes: [was.notes, n].filter(Boolean).join("\n") };
+  await change((items) => ({ items: items.map((x) => (x.id === was.id ? p : x)), out: undefined }));
+  return { p, had: true, news: true, undo: () => change((items) => ({ items: items.map((x) => (x.id === was.id ? { ...x, notes: was.notes } : x)), out: undefined })) };
 }
 export function togglePrayed(id: string, day = todayKey()): Promise<void> {
   return change((items) => ({ items: items.map((p) => (p.id !== id ? p : p.last === day ? { ...p, last: p.prev ?? null, prev: null } : { ...p, prev: p.last, last: day })), out: undefined }));

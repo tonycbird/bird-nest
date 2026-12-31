@@ -2,7 +2,44 @@
 
 Start every session with ROADMAP.md (the plan and its log); end it by updating that log.
 
-## The top five from the review · Dec 29 (cloud), waiting for his push
+## Today is an open hand · Dec 30 (cloud), waiting for his push
+His words: "The layout of today is so strange? And doesn't make sense. Also remember I haven't worked out since we started this. So how can we design it about what I'm actually doing? And allowing the fluff to be accepted the night before?" Then: "in the morning I want to be able to review my day, and make changes to where I see fit. I begin my day around 6am now. So stop being so locked into things, and treat my day like an open hand with opportunity, and the pieces all spread around."
+
+- [x] Only what's real lands by itself: his calendar, work, the drives, home, handyman days, and what he made weekly. Devotional, study, the gym and winding down are **extras**: they wait for a yes (src/lib/extras.ts). One he never picks stops asking after two weeks. The gym starts resting.
+- [x] A day is a few fixed things with open time between them (src/lib/shape.ts). Everything else is a **piece** with no clock (src/lib/pieces.ts): it sits in a stretch ("Before work", "At work", "Tonight") or under Anytime. One whose stretch goes by isn't late, it's just loose again. A block has `loose` ("in", "any", or a clock) and `auto`; both ride the sync as they are, no migration.
+- [x] Today, top to bottom, always the same: the bird, where he is ("Open until 7:40"), at most one thing that needs him ("2 more" holds the rest), the day, his pieces, tomorrow (src/screens/Board.tsx, Today.tsx). Nothing is said twice.
+- [x] Moving a piece: hold it and carry it to any stretch, Anytime or Tomorrow; flick right for done, left for tomorrow (src/ui/pickup.ts); or tap it and pick a place (PieceSheet.tsx). "Lay it out" puts each one where it belongs. Tap open time to put something in it. One Undo, always.
+- [x] The night before: Close the day's last page is tomorrow, with "Want any of these?" From seven on, tomorrow is on Today too.
+- [x] The Morning ends on "Your day", the same board, to look over and change. Then his one thing.
+- [x] His day starts at 6:00 (Settings, or "I start my day at 6:30 now"). The buzz, the day brief and the open time follow it. The brief is still written early; Perch holds it until then (worker/brief-time.ts). Both buzzes open Today, to look the day over; "Start your morning" is at the top of it.
+- [x] Talk and the dump know it (extra-words.ts, extra-acts.ts): "add study tomorrow night", "gym every Thursday at 6", "no devotional tomorrow", "put the filters before work", "lay out my day", "what extras can I add?" Skipping what isn't on says so, and nothing pings him.
+- [x] Once, on the first open: routine blocks he never touched come off today and later. Anything he ticked, moved or timed himself stays.
+- A practice copy to try before the push, on a made-up Wednesday with four moments to jump to: https://claude.ai/artifact/5nRKuJTfU33UWStymHPAKh (scripts/practice/build.sh makes it).
+- Checks: 1,583 unit tests (Pacific and UTC), every browser walk (one new, 44 checks, with real finger gestures), nine device sizes in both looks, a crawl of 440 screens with random taps, Safari's engine (96 checks), and the helper run for real (63 checks). tests/names.test.ts keeps Today's class names off other screens (they had leaked: Money's "Not spending" couldn't be tapped).
+- Fixed on the way: a drive moved earlier for a huddle, and the top still said the old time; two headings while a dump is sorted; a bill due today sat at 7:30 AM and was gone by 7:45 (it's a loose piece now); a meeting's name was chopped at 48 letters, in the middle of a word (whole now, it wraps); "Open until 6:30" at six in the morning, when it meant tonight (it says PM); the sleeping bird covered his own nest.
+
+## Heard right · Dec 29, evening (cloud), waiting for his push
+His words: "I say that I have something at 6:30 in the morning at automatically pinned it to p.m… dial in the brain dump feature… take as much time to fix this." And: the date box picks a day by itself; "I really really hate all the voices that sound super robotic."
+
+- [x] Times and days the way he says them (src/lib/hear.ts, when.ts). 6:30 in the morning is 6:30 AM. When he doesn't say which half of the day and it could be either, the card shows it with the other one a tap away.
+- [x] The day and time boxes wait for him (src/ui/DayPicker.tsx). Opening one changes nothing; a day he taps is saved, closing it isn't.
+- [x] The phone's robot voice is gone everywhere. Read aloud uses one natural voice from Cloudflare (free, 2,400 letters a day) or stays quiet.
+- [x] The dump is sorted on the phone, at once, with no signal. The AI only takes a second look at a row that reads wrong, and never changes a time.
+- [x] What Perch can simply do, it does (src/lib/dump-do.ts): "I'm off Friday", "skip the gym", "paid Chase", "Dad's birthday is March 3rd". They're listed under "Perch will do" before he taps Put away. Prayers go on his prayer list, the why in the notes with the date.
+- [x] Dumps sent over from Talk now see his lists. They used to sort themselves before the lists had loaded, as if he had no projects.
+- [x] A project gets a thing only when he names it (matchHome). "Wash the truck" used to land in "Truck bed build", and the rest of the sentence went along.
+- [x] Never two of the same (src/head/same.ts). Said again with a day, the one he has moves. Already on his calendar, his groceries or his prayer list: left out, and it says so.
+- [x] One thing on two days is two: "staff meeting Monday and Wednesday at 9". It was one, named "Staff meeting and Wednesday".
+- [x] A task and its block on Today are one thing (river-bridge.ts blockFollows). Moved, retimed, finished or deleted, the other follows, and its buzz too.
+- [x] "Skip the gym" is the warm-up, the lift and the cool-down. Days further on work too: "skip study Friday".
+- [x] "Office Closed" on his calendar while his week says Work: Perch asks once.
+- [x] Things for a later day aren't offered in "Free time" today.
+- Checks: 1,425 unit tests (Pacific and UTC), every browser walk (54, with a new one for a dump with his lists around it), Safari's engine (91 checks). Hand-read sets: 240 real-style dumps, 170 messy ones, 30 new ones with a full list around them (tests/*-dumps.txt); 4,000 spoken plans and 4,500 made-up dumps; every Talk command said inside a list.
+- Honest: on dumps it had never seen, about four rows in five were right before mending. The review page is still worth a look before Put away.
+- Can't be checked from here: how the new voice sounds, and the AI's second look (both need his sign-in).
+- Small things left: "every morning that week" repeats with no end; "let me know when it's going to snow" is cut short; a few sentences with "if I'm free" come out odd.
+
+## The top five from the review · Dec 29, pushed (79a623c)
 His words: "Let's build the top 5 next." The why and the sketches: https://claude.ai/artifact/PEmr1DfAQLaD1DXdNDHN7L
 
 - [x] 1. Heads up (src/lib/headsup.ts, ahead.ts, src/screens/Ahead.tsx). Anything with a date speaks up 30, 14, 7 and 1 day before, in the Morning and one line on Today; it buzzes only at 7 and 1. "Coming up" holds the next 30 days. A window ("opens May 1, closes June 5") counts from the day it opens. Six dates offered once, none ticked for him (IRS January 15, Idaho draws; Montana and Utah are 2026's dates, marked "Check 2027"). The live calendar now reads five weeks (**0010 changed again: paste the newest**).

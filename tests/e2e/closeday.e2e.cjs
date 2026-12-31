@@ -42,11 +42,9 @@ const THEME = process.env.THEME || 'light';
   // The icon's number: only what needs him today (the Slack ask).
   assert(await p.evaluate(() => window.__badge) === 1, 'the icon badge: 1 (the Slack ask)');
 
-  // Today: the two rings; nothing counts days in a row (Dec 29).
-  const rings = p.locator('.wire + .rings');
-  assert(await rings.count() === 1, 'Today: the rings under the wire');
-  assert(await rings.locator('.rg').count() === 2 && await rings.locator('.rg.on').count() === 0, 'two rings, none closed yet today');
-  assert(!/streak|in a row|Open/i.test(await rings.innerText()), 'no streak, and the Morning is not scored');
+  // Today: a door to it, and nothing that counts or scores (Dec 29, Dec 30).
+  assert(await p.locator('.door >> text=Plan your week').count() === 1 && await p.locator('.scroller .rings').count() === 0, 'Sunday evening: the door is Plan your week; no rings to close on Today');
+  assert(!/streak|in a row/i.test(await p.locator('.scroller').innerText()), 'and no streak');
   await shot('today');
 
   // The side panel after 5 PM: Close the day first.
@@ -84,7 +82,8 @@ const THEME = process.env.THEME || 'light';
   await p.click('.flow-foot >> text=Next'); await p.waitForTimeout(400);
 
   // 4. Tomorrow: pick its one thing (the important one is first).
-  assert(await p.locator('.flow h2 >> text=Tomorrow').count() === 1, 'tomorrow');
+  assert(await p.locator('.flow h2 >> text=Tomorrow').count() === 1 && /Monday\. A day off\./.test(await p.locator('.flow .lede').innerText()), 'tomorrow: ' + await p.locator('.flow .lede').innerText());
+  await p.locator('.flow .pc.ex', { hasText: 'Devotional' }).click(); await p.waitForTimeout(500); assert(await p.locator('.flow .pc.ex.on', { hasText: 'Devotional' }).count() === 1, 'a yes to the devotional, the night before');
   const first = p.locator('.mo-ones .mo-one').first();
   assert((await first.innerText()).includes('Text Marty back'), 'tomorrow\'s choices: the important one first');
   await first.click();
@@ -106,9 +105,12 @@ const THEME = process.env.THEME || 'light';
   await p.click('.flow-foot >> text=Done'); await p.waitForTimeout(700);
   assert(await p.locator('.flow').count() === 0, 'closes');
 
-  // Today again: the Close ring is on; tap the rings for the week strip. Monday off reads as rest, never a miss.
-  assert(await rings.locator('.rg.on').count() === 1 && /Day closed/.test(await rings.innerText()), 'Today: Close ring on, Day closed');
-  await rings.click(); await p.waitForTimeout(500);
+  // Today again: the day is closed, and it says rest. The two rings at the end of Close the day open the week strip; Monday off reads as rest, never a miss.
+  assert(await p.locator('.hero h2').innerText() === 'Rest well.' && await p.locator('.door').count() === 0, 'Today: Rest well, and no doors');
+  assert(/Devotional/.test(await p.locator('.tmrw').innerText()), 'tomorrow has what he said yes to');
+  await p.evaluate(() => { document.querySelector('[aria-label="Open menu"]').click(); }); await p.waitForTimeout(400); await p.locator('.side-w', { hasText: 'Close the day' }).click(); await p.waitForTimeout(500);
+  for (let i = 0; i < 7 && !(await p.locator('.flow .rings.big').count()); i++) { await p.locator('.flow-foot .btn.primary').last().click(); await p.waitForTimeout(450); }
+  await p.locator('.flow .rings.big').click(); await p.waitForTimeout(500);
   const dots = p.locator('.wk-dots .wk');
   assert(await dots.count() === 7, 'the week strip: 7 days');
   assert(await dots.nth(0).evaluate((e) => e.className) === 'wk closed', 'Sunday (today) closed');

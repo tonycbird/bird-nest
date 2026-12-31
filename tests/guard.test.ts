@@ -5,6 +5,7 @@ import { db } from "../src/lib/db";
 import { guardFor, guardsOn, hit, keepSaid, keepWords, otherTimes, overShort, overWords } from "../src/lib/guard";
 import { addBlock } from "../src/lib/river";
 import { layAdds } from "../src/lib/adds";
+import { setAuto } from "../src/lib/extras";
 import { isHold } from "../src/lib/headsup";
 import { understand } from "../src/lib/talk-words";
 
@@ -15,8 +16,13 @@ beforeEach(async () => { await Promise.all([db.blocks.clear(), db.calendar.clear
 
 describe("what's protected", () => {
   it("from his usual week, before the day is laid out", async () => {
-    expect((await guardsOn("2026-12-31")).map((g) => [g.kind, g.s, g.e])).toEqual([["morning", 270, 330], ["family", 1020, 1140]]);
-    expect((await guardsOn("2027-01-04")).map((g) => g.kind)).toEqual(["morning", "rest"]); // Monday
+    expect((await guardsOn("2026-12-31")).map((g) => [g.kind, g.s, g.e])).toEqual([["family", 1020, 1140]]);
+    expect((await guardsOn("2027-01-04")).map((g) => g.kind)).toEqual(["rest"]); // Monday
+  });
+  it("his morning with God, on the days he's given it a time (Dec 30: until then the morning is open)", async () => {
+    expect(await guardFor(plan("Breakfast with Seth", "2026-12-30", "06:00", "07:00"))).toBeNull();
+    await setAuto("morning", 3, true, "06:00", "06:00"); // Wednesdays at six
+    expect((await guardFor(plan("Breakfast with Seth", "2026-12-30", "06:00", "07:00")))?.kind).toBe("morning");
   });
   it("dinner with the Harpers lands on Abby and the baby", async () => {
     const g = await guardFor(plan("Dinner with the Harpers", "2026-12-31", "18:00", "20:00")); expect(g?.kind).toBe("family");
@@ -25,7 +31,6 @@ describe("what's protected", () => {
   it("with Abby or the baby is what it's for; work on a day off is not what that's for", async () => {
     expect(await guardFor(plan("Dinner with Abby", "2026-12-31", "17:30", "19:00"))).toBeNull(); expect(await guardFor(plan("Pediatrician", "2026-12-31", "17:00", "18:00"))).toBeNull();
     expect(await guardFor(plan("Coffee with Marty", "2027-01-04", "10:00", "11:00"))).toBeNull(); expect(overWords((await guardFor(plan("Staff meeting", "2027-01-04", "10:00", "11:00")))!)).toBe("on your day off");
-    expect((await guardFor(plan("Breakfast with Seth", "2026-12-30", "05:00", "06:00")))?.kind).toBe("morning");
   });
   it("a few minutes over the edge is fine; no time yet is fine", async () => {
     expect(await guardFor(plan("Quote with Dave", "2026-12-31", "16:00", "17:10"))).toBeNull(); expect(await guardFor({ title: "x", day: "2026-12-31", start: null, end: null })).toBeNull();

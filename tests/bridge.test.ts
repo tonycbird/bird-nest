@@ -22,9 +22,9 @@ describe("Head ⇄ River", () => {
     expect(s[0]).toEqual({ label: "Step 0", done: true });
   });
 
-  it("a task with no checklist gets three plain steps, with its estimate", async () => {
+  it("a task with no checklist gets no made-up steps (Dec 30: only what he said)", async () => {
     const t = await H.createTask({ title: "Write paper", est: 90 });
-    expect(stepsForTask(t).map((x) => x.label)).toEqual(["Get set up", "Work 1h 30m", "Note the next step"]);
+    expect(stepsForTask(t)).toEqual([]);
   });
 
   it("finishing the block finishes the task; undo brings both back", async () => {

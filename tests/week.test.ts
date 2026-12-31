@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../src/lib/db";
 import { loadDay, softDelete, updateBlock } from "../src/lib/river";
-import { blocksFor, dayShape, defaultWeek, dowOf, dropEvery, fillWeek, keepEvery, loadWeek, resetWeek } from "../src/lib/week";
+import { blocksFor, dayShape, defaultWeek, dowOf, dropEvery, fillWeek, isReal, keepEvery, loadWeek, resetWeek, weekKeyOf } from "../src/lib/week";
 import { moment, fitOf, tasksThatFit } from "../src/lib/coach";
 import type { Task } from "../src/head/types";
 import { setFocus } from "../src/lib/focus";
@@ -12,7 +12,7 @@ const titles = async (d: string) => (await loadDay(d)).map((b) => `${b.start} ${
 beforeEach(async () => { await db.delete(); await db.open(); setFocus({ lighter: false }); }); // steps on: these tests check them (lighter days: below)
 
 describe("his usual week", () => {
-  it("matches what he said: up at 4:30, work Wed/Thu 8–4:30, Fri 11–5, Sat 2–8, Sun 6:30–5, Tuesday handyman, Monday off, study evenings", () => {
+  it("matches what he said: up at 6 (Dec 30), work Wed/Thu 8–4:30, Fri 11–5, Sat 2–8, Sun 6:30–5, Tuesday handyman, Monday off", () => {
     const w = defaultWeek();
     expect(dowOf(WED)).toBe(3);
     const work = (d: string) => blocksFor(w, d).find((b) => b.key === "work");
@@ -22,12 +22,12 @@ describe("his usual week", () => {
     expect([work(SUN)?.start, work(SUN)?.end]).toEqual(["06:30", "17:00"]);
     expect(work(MON)).toBeUndefined();
     expect(blocksFor(w, TUE).some((b) => b.title === "Handyman jobs")).toBe(true);
-    for (let i = 0; i < 7; i++) expect(w.days[i][0]).toMatchObject({ key: "morning", start: "04:30" });
+    for (let i = 0; i < 7; i++) expect(w.days[i][0]).toMatchObject({ key: "morning", start: "06:00", title: "Devotional" });
     expect(blocksFor(w, SAT).some((b) => b.key === "study")).toBe(false); // works till 8
     expect(blocksFor(w, THU).find((b) => b.key === "wind")?.steps?.[0].label).toBe("Gym bag by the door"); // Friday is a gym day
     expect(blocksFor(w, SAT).find((b) => b.key === "wind")?.steps?.[0].label).toBe("Phone on charger"); // no gym Sunday
-    // no two blocks of a day overlap, and each ends after it starts
-    for (const day of w.days) {
+    // no two real blocks of a day overlap, and each ends after it starts (the extras wait for his yes, so they may)
+    for (const day of w.days.map((d) => d.filter(isReal))) {
       const s = [...day].sort((a, b) => a.start.localeCompare(b.start));
       for (let i = 0; i < s.length; i++) {
         expect(s[i].end > s[i].start).toBe(true);
@@ -36,18 +36,27 @@ describe("his usual week", () => {
     }
   });
 
-  it("lands on the River once; the gym drive waits for Body; what he takes off stays off", async () => {
-    expect(await fillWeek(WED, undefined)).toBe(8); // Body not ready yet: everything but the gym drive
-    expect(await titles(WED)).toEqual(["04:30 Morning", "07:40 Drive to work", "08:00 Work", "16:30 Drive home", "17:00 Home · Abby + baby", "19:00 Close the day", "19:30 Study", "20:30 Wind down"]);
-    expect(await fillWeek(WED, "06:15")).toBe(1); // ends when Body's workout starts
-    expect((await titles(WED))[1]).toBe("05:55 Drive to the gym");
+  it("only what's real lands by itself, once: no morning, no study, no closing the day, no winding down (Dec 30); what he takes off stays off", async () => {
+    expect(await fillWeek(WED, undefined)).toBe(4);
+    expect(await titles(WED)).toEqual(["07:40 Drive to work", "08:00 Work", "16:30 Drive home", "17:00 Home · Abby + baby"]);
+    expect(await fillWeek(WED, null)).toBe(0);
+    await softDelete((await loadDay(WED)).find((b) => weekKeyOf(b) === "family")!.id);
+    expect(await fillWeek(WED, null)).toBe(0);
+    expect((await titles(WED)).some((t) => /Home/.test(t))).toBe(false);
+    expect(await fillWeek(MON, null)).toBe(1); // his day off, and nothing else on it
+    expect(await titles(MON)).toEqual(["08:00 Day off"]);
+  });
+  it("workouts switched on: the drive to the gym ends when Body's workout starts", async () => {
+    await fillWeek(WED, undefined);
+    expect(await fillWeek(WED, "06:15")).toBe(1);
+    expect((await titles(WED))[0]).toBe("05:55 Drive to the gym");
     expect(await fillWeek(WED, "06:00")).toBe(0);
+  });
+  it("study lands by itself while a paper has evenings planned, in its stretch, with no clock", async () => {
+    expect(await fillWeek(WED, null, undefined, ["study"])).toBe(5);
     const study = (await loadDay(WED)).find((b) => b.title === "Study")!;
+    expect([study.start, study.loose]).toEqual(["19:30", "in"]);
     expect(study.steps.map((s) => s.label)).toEqual(["Open this week's lesson", "Read", "Write 3 notes"]);
-    await softDelete(study.id);
-    expect(await fillWeek(WED, "06:00")).toBe(0);
-    expect((await titles(WED)).includes("19:30 Study")).toBe(false);
-    expect(await fillWeek(MON, null)).toBe(4); // a rest day: no gym drive
   });
 
   it("'Every Wednesday' keeps his change, and today's untouched blocks follow; undo puts it back", async () => {
@@ -64,12 +73,12 @@ describe("his usual week", () => {
 
   it("'Not on Wednesdays' takes it off the week and off today; a block he made joins the week", async () => {
     await fillWeek(WED, null);
-    const study = (await loadDay(WED)).find((b) => b.title === "Study")!;
-    const undo = await dropEvery(study, WED);
-    expect(blocksFor(await loadWeek(), WED).some((b) => b.key === "study")).toBe(false);
-    expect((await titles(WED)).includes("19:30 Study")).toBe(false);
+    const home = (await loadDay(WED)).find((b) => weekKeyOf(b) === "family")!;
+    const undo = await dropEvery(home, WED);
+    expect(blocksFor(await loadWeek(), WED).some((b) => b.key === "family")).toBe(false);
+    expect((await titles(WED)).some((t) => /Home/.test(t))).toBe(false);
     await undo();
-    expect((await titles(WED)).includes("19:30 Study")).toBe(true);
+    expect((await titles(WED)).some((t) => /Home/.test(t))).toBe(true);
     // a block he added himself → every Wednesday
     const { addBlock } = await import("../src/lib/river");
     const { id } = await addBlock({ day: WED, start: "12:00", end: "12:30", kind: "life", title: "Lunch walk", steps: [] });
@@ -78,28 +87,26 @@ describe("his usual week", () => {
     expect(await fillWeek(WED, null)).toBe(0); // it's already there: not twice
   });
 
-  it("a change to the week moves tomorrow's untouched blocks, never ones he changed or ticked", async () => {
+  it("a change to the week moves tomorrow's untouched blocks, never ones he changed", async () => {
     await fillWeek(THU, null);
-    const before = await loadDay(THU);
-    const study = before.find((b) => b.title === "Study")!;
-    const { toggleStep } = await import("../src/lib/river");
-    await toggleStep(study.steps[0].id); // he started studying
-    const w = await loadWeek();
-    const next = { v: 1 as const, days: w.days.map((d, i) => (i === 4 ? d.map((b) => (b.key === "study" || b.key === "morning" ? { ...b, start: b.key === "morning" ? "05:00" : "19:45" } : b)) : d)) };
+    const home = (await loadDay(THU)).find((b) => weekKeyOf(b) === "family")!;
+    await updateBlock(home.id, { start: "17:15", end: "19:00", kind: home.kind, title: home.title, icon: home.icon, steps: [] }); // home a little later on Thursday
+    const w = await loadWeek(), find = async (k: string) => (await loadDay(THU)).find((b) => weekKeyOf(b) === k)?.start;
+    const next = { v: 1 as const, days: w.days.map((d, i) => (i === 4 ? d.map((b) => (b.key === "family" ? { ...b, start: "17:30" } : b.key === "work" ? { ...b, start: "09:00" } : b)) : d)) };
     const { saveWeek } = await import("../src/lib/week");
     await saveWeek(next, WED);
-    const after = await loadDay(THU);
-    expect(after.find((b) => b.title === "Morning")?.start).toBe("05:00");
-    expect(after.find((b) => b.title === "Study")?.start).toBe("19:30");
+    expect([await find("work"), await find("family")]).toEqual(["09:00", "17:15"]);
     await resetWeek(WED);
-    expect((await loadDay(THU)).find((b) => b.title === "Morning")?.start).toBe("04:30");
+    expect(await find("work")).toBe("08:00");
   });
 
-  it("the morning buzz says the day's shape and the first step", () => {
+  it("the morning buzz says the day's shape, and that the rest is open", () => {
     const w = defaultWeek();
-    expect(dayShape(w, WED, { title: "Shoulders & Abs", start: "06:00" })).toEqual({ title: "Shoulders & Abs at 6 · work 8–4:30 · study 7:30", body: "First: Morning — water + coffee.", at: "04:30" });
-    expect(dayShape(w, TUE, null).title).toBe("Handyman jobs · study 7:30");
-    expect(dayShape(w, MON, null).title).toBe("Day off · study 7:30");
+    expect(dayShape(w, WED, null)).toEqual({ title: "Work 8–4:30", body: "Open until 7:40. Look it over and move what you like.", at: "06:00" });
+    expect(dayShape(w, WED, { title: "Shoulders & Abs", start: "06:00" })).toEqual({ title: "Shoulders & Abs at 6 · work 8–4:30", body: "Look it over and move what you like.", at: "06:00" });
+    expect(dayShape(w, TUE, null, "05:30").at).toBe("05:30");
+    expect(dayShape(w, TUE, null).title).toBe("Handyman jobs");
+    expect(dayShape(w, MON, null)).toMatchObject({ title: "Day off", body: "The day is open. Look it over and move what you like." });
   });
 });
 
@@ -143,16 +150,16 @@ describe("a day that isn't like the rest", () => {
   it("Tuesday becomes a work day (Thanksgiving week), then back to usual; what he ticked stays; the week doesn't refill it", async () => {
     const { swapDay, kindOf } = await import("../src/lib/week");
     const { toggleStep } = await import("../src/lib/river");
-    await fillWeek(TUE, null);
-    const morning = (await loadDay(TUE)).find((b) => b.title === "Morning")!;
-    await toggleStep(morning.steps[0].id); // he's had his coffee
+    await fillWeek(TUE, null, undefined, ["study"]);
+    const study = (await loadDay(TUE)).find((b) => b.title === "Study")!;
+    await toggleStep(study.steps[0].id); // the lesson's open already
     const undo = await swapDay(TUE, "work");
     expect(await kindOf(TUE)).toBe("work");
     const t = await titles(TUE);
     expect(t).toContain("08:00 Work");
     expect(t).toContain("07:40 Drive to work");
     expect(t.some((x) => /Handyman/.test(x))).toBe(false);
-    expect(t.filter((x) => /Morning/.test(x))).toEqual(["04:30 Morning"]); // his ticked one stays, and isn't doubled
+    expect(t.filter((x) => /Study/.test(x))).toEqual(["19:30 Study"]); // what he picked stays, and isn't doubled
     expect(await fillWeek(TUE, null)).toBe(0);
     await swapDay(TUE, "usual");
     expect(await kindOf(TUE)).toBe("usual");
@@ -165,19 +172,18 @@ describe("a day that isn't like the rest", () => {
     const { swapDay } = await import("../src/lib/week");
     await fillWeek(THU, null);
     const undo = await swapDay(THU, "off");
-    expect(await titles(THU)).toEqual(["04:30 Morning", "08:00 Day off", "19:30 Study", "20:30 Wind down"]);
+    expect(await titles(THU)).toEqual(["08:00 Day off"]);
     await undo();
     expect((await titles(THU)).includes("08:00 Work")).toBe(true);
   });
 });
 
 describe("lighter days (Dec 10: only what's real)", () => {
-  it("Morning, Study, Shutdown and Wind down come as quiet lines; work and the drives are as before", async () => {
+  it("Study comes as a quiet line; work and the drives are as before", async () => {
     setFocus({ lighter: true });
-    await fillWeek(WED, "06:00");
+    await fillWeek(WED, null, undefined, ["study"]);
     const day = await loadDay(WED);
-    const steps = (t: string) => day.find((b) => b.title === t)?.steps.length;
-    expect([steps("Morning"), steps("Study"), steps("Wind down"), steps("Close the day")]).toEqual([0, 0, 0, 0]);
+    expect(day.find((b) => b.title === "Study")?.steps.length).toBe(0);
     expect(day.map((b) => b.title)).toContain("Drive to work");
   });
 });

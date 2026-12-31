@@ -6,6 +6,7 @@ import { fillWeek, weekKeyOf } from "../src/lib/week";
 import { addBlock } from "../src/lib/river";
 import { dayPrefs } from "../src/lib/autofill";
 import { focusNow, setFocus } from "../src/lib/focus";
+import { setSetting } from "../src/lib/settings";
 import { checkWords, clearThread, fromAct, nextCheck, receive, say, tapChip, threadNow, undoFor, whenLabel } from "../src/lib/talk";
 
 const TODAY = "2026-12-10", TOM = "2026-12-11"; // Thursday, Friday
@@ -27,6 +28,7 @@ describe("Talk to Nest does everyday things itself", () => {
 
   it("moves study, says what changed and what it now overlaps, and undoes", async () => {
     await fillWeek(TODAY, null);
+    expect((await say("study at 7:30 tonight")).reply.text).toBe("Study is on tonight at 7:30 PM."); await say("wind down at 9");
     const r = await say("push study to 8:30");
     expect(r.reply.text).toBe("Study is at 8:30 PM tonight now (was 7:30). It overlaps Wind down.");
     expect(await byKey(TODAY, "study")).toMatchObject({ start: "20:30", end: "21:15" });
@@ -37,14 +39,15 @@ describe("Talk to Nest does everyday things itself", () => {
 
   it("pushes a block back by an hour", async () => {
     await fillWeek(TODAY, null);
-    await say("push wind down back 30 minutes");
+    expect((await say("push wind down back 30 minutes")).reply.text).toBe("Wind down isn't on tonight."); // an extra he hadn't said yes to
+    await say("wind down at 8:30 tonight"); await say("push wind down back 30 minutes");
     expect(await byKey(TODAY, "wind")).toMatchObject({ start: "21:00", end: "21:30" });
   });
 
   it("skips the workout, gently", async () => {
     await addBlock({ day: TODAY, start: "06:00", end: "07:00", kind: "body", icon: "lift", title: "Shoulders & Abs", steps: [{ label: "Warm up" }], source_type: "workout", source_id: TODAY + "|main" });
     const r = await say("skip the gym today");
-    expect(r.reply.text).toBe("Skipped Shoulders & Abs today. Rest counts too.");
+    expect(r.reply.text).toBe("Skipped the gym today. Rest counts too.");
     expect((await loadDay(TODAY)).find((b) => b.title === "Shoulders & Abs")?.status).toBe("skipped");
   });
 
@@ -57,6 +60,7 @@ describe("Talk to Nest does everyday things itself", () => {
   });
 
   it("turns workouts off and takes the untouched ones off the River", async () => {
+    await setSetting("day", { workout: true }); // he'd switched them on (they're off until he does, Dec 30)
     await addBlock({ day: TOM, start: "06:00", end: "07:00", kind: "body", icon: "lift", title: "Legs", steps: [{ label: "Squat" }], source_type: "workout", source_id: TOM + "|main" });
     const r = await say("turn off workouts");
     expect(r.reply.text).toBe("Workouts are off. I took them off today and tomorrow. Say “workouts on” any time.");
@@ -69,7 +73,7 @@ describe("Talk to Nest does everyday things itself", () => {
   });
 
   it("lighter days: quiet blocks without steps, and steps back when he asks", async () => {
-    await fillWeek(TODAY, null);
+    await fillWeek(TODAY, null, undefined, ["study"]);
     expect((await byKey(TODAY, "study")).steps).toHaveLength(0);
     await say("show the steps");
     expect(focusNow().lighter).toBe(false);
@@ -80,8 +84,8 @@ describe("Talk to Nest does everyday things itself", () => {
 
   it("answers what's next and what's left", async () => {
     await fillWeek(TODAY, null);
-    expect((await say("what's next?")).reply.text).toBe("Home · Abby + baby is now, until 7:00. Then Close the day at 7:00.");
-    expect((await say("what do I have today?")).reply.text).toBe("Still ahead today: Home · Abby + baby at 5:00, Close the day at 7:00, Study at 7:30 and Wind down at 8:30.");
+    expect((await say("what's next?")).reply.text).toBe("Home · Abby + baby is now, until 7:00. Then it's open.");
+    expect((await say("what do I have today?")).reply.text).toBe("Still ahead today: Home · Abby + baby at 5:00.");
   });
 
   it("anything else waits for Claude (signed out here: says so, offers a task)", async () => {
@@ -93,7 +97,7 @@ describe("Talk to Nest does everyday things itself", () => {
 
 describe("Claude's side", () => {
   it("an answer with a change waits for Do it, then does it (with Undo)", async () => {
-    await fillWeek(TOM, null);
+    await fillWeek(TOM, null, undefined, ["study"]);
     const r = await say("Can you move study after family time tomorrow?");
     expect(r.intent.k).toBe("claude");
     expect(receive({ id: "x1", said: "Can you move study after family time tomorrow?", reply: "I can move Study to 7:30 tomorrow.", act: [{ type: "move", day: TOM, block: "study", start: "19:45" }, { type: "nope" }], replied_at: new Date().toISOString() })).toBe(true);
@@ -105,7 +109,7 @@ describe("Claude's side", () => {
     await tapChip(m.id, m.chips![0]);
     expect(await byKey(TOM, "study")).toMatchObject({ start: "19:45", end: "20:30" });
     const done = threadNow().at(-1)!;
-    expect(done.text).toBe("Study is at 7:45 PM tomorrow now (was 7:30).");
+    expect(done.text).toBe("Study is on tomorrow at 7:45 PM.");
     await tapChip(done.id, done.chips![0]);
     expect(await byKey(TOM, "study")).toMatchObject({ start: "19:30" });
   });

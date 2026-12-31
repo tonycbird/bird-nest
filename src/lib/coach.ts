@@ -24,7 +24,8 @@ export interface Moment {
   over: boolean;                   // the day's last block has ended
 }
 
-const live = (b: RiverBlock) => b.status === "open";
+/** A piece with no clock (Dec 30) is never "now" or "next": it's his to pick up. */
+const live = (b: RiverBlock) => b.status === "open" && !b.loose;
 
 export function moment(blocks: RiverBlock[], nowMin: number): Moment {
   const open = blocks.filter(live);
@@ -35,7 +36,7 @@ export function moment(blocks: RiverBlock[], nowMin: number): Moment {
   const ahead = open.filter((b) => b !== now && startMin(b) > nowMin).sort((a, b) => startMin(a) - startMin(b) || endOf(b) - endOf(a));
   const next = ahead[0] ?? null;
   const later = ahead[1] ?? null;
-  const all = blocks.filter((b) => b.status !== "skipped");
+  const all = blocks.filter((b) => b.status !== "skipped" && !b.loose);
   const lastEnd = all.length ? Math.max(...all.map(endOf)) : null;
   // What's behind him: blocks that ended, and ones he finished early (free from the moment he did).
   const ended = all.filter((b) => endOf(b) <= nowMin || (b.status === "done" && startMin(b) <= nowMin));

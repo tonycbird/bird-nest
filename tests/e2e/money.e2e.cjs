@@ -64,9 +64,8 @@ const URL0 = process.env.URL || 'http://localhost:4181/';
     await p.reload(); await p.waitForTimeout(900);
     const circle = p.locator('.tmoney', { hasText: '$348 left' });
     assert(await circle.count() === 1, `${theme}: Today shows groceries left in one line`);
-    await p.click('.whole-t'); await p.waitForTimeout(300);
-    const bill = p.locator('.tr', { hasText: 'Pay Internet' });
-    assert(await bill.count() === 1, `${theme}: Internet (due today) is a money block on the River`);
+    const bill = p.locator('.any .pc', { hasText: 'Pay Internet' });
+    assert(await bill.count() === 1 && /due today/.test(await bill.innerText()), `${theme}: Internet is one of today's pieces, due today`);
     await shot('money-today');
 
     await circle.click(); await p.waitForTimeout(400);
@@ -94,8 +93,7 @@ const URL0 = process.env.URL || 'http://localhost:4181/';
         await new Promise((res) => { const tx = db.transaction('blocks', 'readwrite'); tx.objectStore('blocks').put(blk); tx.oncomplete = res; });
       });
       await p.reload(); await p.waitForTimeout(900);
-      await p.click('.whole-t'); await p.waitForTimeout(300);
-      assert(await p.locator('.tr', { hasText: 'Pay Internet' }).count() === 0, 'a deleted bill block stays deleted');
+      assert(await p.locator('.scroller .any').count() === 1 && await p.locator('.scroller', { hasText: 'Pay Internet' }).count() === 0, 'a deleted bill block stays deleted');
     }
     await ctx.close();
   }

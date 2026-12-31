@@ -1,0 +1,204 @@
+hey can you move my meeting with TJ to 7 in the morning  →  move {"day":"2026-12-29","what":"meeting with tj","to":{"h":7,"m":0,"ap":"am"},"dayless":true}
+um what do I have going on tomorrow morning  →  ask {"q":"tomorrow","day":"2026-12-30","part":"morning"}
+what time do I need to be at the church on Sunday  →  ask {"q":"tomorrow","day":"2027-01-03"}
+okay remind me in the morning to salt the walks  →  task {"text":"Salt the walks tomorrow morning","sure":true,"remind":true}
+remind me first thing in the morning to call Avista  →  task {"text":"Call Avista tomorrow morning","sure":true,"remind":true}
+can you remind me at like 4 to pick up diapers  →  task {"text":"Pick up diapers at 4","sure":true,"remind":true}
+hey Perch remind me when I get home to plug in the drill  →  remindAt {"text":"Plug in the drill","place":"home"}
+I need you to remind me to lock the gym at 9 tonight  →  task {"text":"Lock the gym at 9 PM tonight","sure":true,"remind":true}
+don't let me forget to call Dave back tomorrow  →  task {"text":"Call Dave back tomorrow","sure":true,"remind":true}
+don't let me forget the diapers  →  task {"text":"Diapers","sure":true,"remind":true}
+so what's my day look like tomorrow  →  ask {"q":"tomorrow","day":"2026-12-30"}
+hey what's the first thing I have tomorrow  →  ask {"q":"start","day":"2026-12-30"}
+what time does my day start tomorrow  →  ask {"q":"start","day":"2026-12-30"}
+do I have anything after work today  →  ask {"q":"today","day":"2026-12-29","part":"evening"}
+do I have anything going on this weekend  →  ask {"q":"weekend","day":"2027-01-02"}
+what's going on this weekend  →  ask {"q":"weekend","day":"2027-01-02"}
+what am I doing Saturday  →  ask {"q":"tomorrow","day":"2027-01-02"}
+am I doing anything Saturday  →  ask {"q":"tomorrow","day":"2027-01-02"}
+what does Thursday look like  →  ask {"q":"tomorrow","day":"2026-12-31"}
+when's my next day off  →  ask {"q":"off","day":"2026-12-29"}
+how late do I work Saturday  →  ask {"q":"work","day":"2027-01-02"}
+what time do I get off today  →  ask {"q":"work","day":"2026-12-29"}
+when do I get off work Saturday  →  ask {"q":"work","day":"2027-01-02"}
+hey I'm not going to make it to the gym today  →  skip {"day":"2026-12-29","what":"gym"}
+I'm not going to the gym tomorrow  →  skip {"day":"2026-12-30","what":"gym"}
+I'm skipping the gym today  →  skip {"day":"2026-12-29","what":"gym"}
+not studying tonight  →  skip {"day":"2026-12-29","what":"study"}
+I can't study tonight  →  skip {"day":"2026-12-29","what":"study"}
+I'll study tomorrow instead  →  skip {"day":"2026-12-29","what":"study"}
+can we push my study time to 8 tonight  →  move {"day":"2026-12-29","what":"study","to":{"h":8,"m":0,"ap":"pm"}}
+let's do study at 8 tonight  →  move {"day":"2026-12-29","what":"study","to":{"h":8,"m":0,"ap":"pm"}}
+I'm going to bed early tonight  →  night
+I'm sick today I'm staying home  →  day {"day":"2026-12-29","kind":"off"}
+I'm staying home with the baby tomorrow  →  plan {"plan":{"title":"Staying home with the baby","day":"2026-12-30","start":null,"end":null,"place":null,"who":null}}
+I don't work tomorrow  →  day {"day":"2026-12-30","kind":"off"}
+I'm not working Friday  →  day {"day":"2027-01-01","kind":"off"}
+the office is closed tomorrow  →  day {"day":"2026-12-30","kind":"off"}
+the office is closed Wednesday through Friday  →  day {"day":"2026-12-30","kind":"off","to":"2027-01-01"}
+I have tomorrow off  →  day {"day":"2026-12-30","kind":"off"}
+I'm off this weekend  →  day {"day":"2027-01-02","kind":"off","to":"2027-01-03"}
+I have next week off  →  day {"day":"2027-01-04","kind":"off","to":"2027-01-10"}
+I'm on vacation next week  →  day {"day":"2027-01-04","kind":"off","to":"2027-01-10"}
+I'm off until Monday  →  day {"day":"2026-12-29","kind":"off","to":"2027-01-03"}
+we're closed Thursday and Friday  →  day {"day":"2026-12-31","kind":"off","to":"2027-01-01"}
+Abby has the car tomorrow  →  said: date “Abby has the car” 2026-12-30
+I already called Dave  →  done {"what":"call Dave","win":"Called Dave"}
+I already did the filters  →  done {"what":"filters","win":"Finished the filters"}
+yeah I got the filters done  →  done {"what":"filters","win":"Finished the filters"}
+I took care of the gym door  →  done {"what":"gym door","win":"Took care of the gym door"}
+that's done  →  nowdone {"what":null}
+did it  →  nowdone {"what":null}
+I just got done with the filters  →  done {"what":"filters","win":"Finished the filters"}
+just got home  →  here {"where":"home"}
+I'm home  →  here {"where":"home"}
+I'm at work  →  here {"where":"work"}
+I'm leaving now  →  here {"where":"leaving"}
+leaving work  →  nowdone {"what":"work"}
+heading to the gym  →  here {"where":"gym"}
+goodnight  →  night
+I worked out  →  done {"what":"gym","win":"Worked out"}
+I studied  →  done {"what":"study","win":"Studied"}
+clear my afternoon  →  clearday {"day":"2026-12-29","part":"afternoon"}
+clear tomorrow  →  clearday {"day":"2026-12-30","part":null}
+free up my Friday afternoon  →  clearday {"day":"2027-01-01","part":"afternoon"}
+put everything off until Monday  →  pushall {"day":"2027-01-04"}
+put the rest on tomorrow  →  pushall {"day":"2026-12-30"}
+I don't feel like doing the filters today  →  notdone {"what":"filters"}
+the filters can wait till next week  →  moveday {"what":"filters","day":"2027-01-04"}
+let's do the filters Friday instead  →  moveday {"what":"filters","day":"2027-01-01"}
+can you put the filters on Friday  →  moveday {"what":"filters","day":"2027-01-01"}
+I need to do the filters on Friday not today  →  task {"text":"Do the filters on Friday","sure":true}
+make the filters a priority  →  one {"text":"Filters"}
+the filters are the most important thing today  →  one {"text":"Filters"}
+what should I do first  →  ask {"q":"next","day":"2026-12-29"}
+what do I need to do today  →  ask {"q":"today","day":"2026-12-29"}
+what do I need to get done today  →  ask {"q":"today","day":"2026-12-29"}
+what haven't I done  →  ask {"q":"late","day":"2026-12-29"}
+what did I miss  →  ask {"q":"late","day":"2026-12-29"}
+did I forget anything  →  ask {"q":"late","day":"2026-12-29"}
+what's overdue  →  ask {"q":"late","day":"2026-12-29"}
+what's late  →  ask {"q":"late","day":"2026-12-29"}
+is anything late  →  ask {"q":"late","day":"2026-12-29"}
+what's coming up next week  →  ahead {"ask":{"from":"2027-01-04","to":"2027-01-10","label":"next week","due":false}}
+anything big coming up  →  ask {"q":"week","day":"2026-12-29"}
+when is the Greek paper due  →  find {"what":"greek paper","ask":"when"}
+how long till the paper is due  →  find {"what":"paper","ask":"until"}
+how many days until my hunting trip  →  find {"what":"hunting trip","ask":"until"}
+how many days till Christmas  →  find {"what":"december 25","ask":"until"}
+how much time do I have before my meeting  →  find {"what":"","ask":"until"}
+how long until my next thing  →  find {"what":"","ask":"until"}
+what's after this  →  ask {"q":"next","day":"2026-12-29"}
+what's after lunch  →  ask {"q":"today","day":"2026-12-29","part":"afternoon"}
+how long is my meeting with TJ  →  ask {"q":"meetings","day":"2026-12-29"}
+where am I meeting TJ  →  find {"what":"tj","ask":"where"}
+what's TJ's number  →  recall {"q":"what's TJ's number"}
+who am I meeting tomorrow  →  ask {"q":"meetings","day":"2026-12-30"}
+when did I last mow  →  lasttime {"what":"mow"}
+when's the last time I changed the furnace filters  →  lasttime {"what":"changed the furnace filters"}
+how long has it been since I changed the oil  →  lasttime {"what":"changed the oil"}
+can you add Seth's birthday it's May 4th  →  keepdate {"date":{"who":"Seth","what":"birthday","md":"05-04","year":null}}
+Seth's birthday is on the 4th of May  →  keepdate {"date":{"who":"Seth","what":"birthday","md":"05-04","year":null}}
+Abby's birthday is coming up on February 12th  →  keepdate {"date":{"who":"Abby","what":"birthday","md":"02-12","year":null}}
+our anniversary is the 14th of June  →  keepdate {"date":{"who":"","what":"anniversary","md":"06-14","year":null}}
+I need a reminder for the elevator inspection on the 12th  →  task {"text":"Elevator inspection on the 12th","sure":true,"remind":true}
+set a reminder for tomorrow at 7 to unlock the doors  →  task {"text":"Unlock the doors tomorrow at 7","sure":true,"remind":true}
+set a reminder to take out the trash every Tuesday night  →  task {"text":"Take out the trash every Tuesday at night","sure":true,"remind":true}
+make a list for camping: tent, bags, stove, lantern  →  startlist {"name":"Camping","steps":"tent, bags, stove, lantern"}
+start a list of things to pack for California  →  startlist {"name":"Pack for California","steps":""}
+make a new list  →  startlist {"name":"","steps":""}
+what's on my grocery list  →  groc {"do":"show","items":[]}
+clear the grocery list  →  groc {"do":"clear","items":[]}
+take milk off the grocery list  →  groc {"do":"off","items":["milk"]}
+we got the milk  →  groc {"do":"got","items":["milk"]}
+I got milk  →  groc {"do":"got","items":["milk"]}
+I ran out of milk  →  shop {"items":["milk"]}
+we ran out of diapers and wipes  →  shop {"items":["diapers","wipes"]}
+we need more trash bags and paper towels for the church  →  said: shop “Trash bags for the church” + shop “Paper towels for the church”
+order more trash bags for the church  →  task {"text":"Order more trash bags for the church","sure":true}
+the church needs trash bags  →  said: shop “Trash bags for the church”
+write down that the boiler guy's name is Rick  →  remember {"text":"The boiler guy's name is Rick","strong":true}
+the boiler guy's name is Rick  →  remember {"text":"The boiler guy's name is Rick","strong":false}
+save this number 208 555 0188 it's the boiler guy  →  remember {"text":"The boiler guy's number is 208 555 0188","strong":true}
+what's the boiler guy's name  →  recall {"q":"what's the boiler guy's name"}
+text Marty I'm on my way  →  task {"text":"Text Marty I'm on my way","sure":true}
+tell Abby I'll be home at 6  →  task {"text":"Tell Abby I'll be home at 6","sure":true}
+I told Marty I'd meet him at Java at 7:30 Friday morning  →  plan {"plan":{"title":"Meeting with Marty","day":"2027-01-01","start":"07:30","end":"08:30","place":"Java","who":"Marty"}}
+I'm running 20 minutes late  →  running {"mins":20,"to":null}
+running late  →  running {"mins":null,"to":null}
+I'm going to be late for the staff meeting  →  running {"mins":null,"to":"staff meeting"}
+I went to the store  →  done {"what":"go to store","win":"Went to the store"}
+I told Seth yes  →  done {"what":"tell Seth yes","win":"Told Seth yes"}
+I changed my mind  →  chat {"what":"mind"}
+I have a question  →  chat {"what":"listening"}
+track 3 hours at the Smith job  →  job {"job":{"do":"hours","id":"j1","mins":180}}
+I worked two and a half hours on the Smith job  →  job {"job":{"do":"hours","id":"j1","mins":150}}
+I met with Marty  →  done {"what":"meet with Marty","win":"Met with Marty"}
+I moved my dentist appointment to Friday  →  plan {"plan":{"title":"Dentist appointment","day":"2027-01-01","start":null,"end":null,"place":null,"who":null,"moved":true}}
+I moved the chairs  →  done {"what":"move chairs","win":"Moved the chairs"}
+I gave Dave the quote  →  done {"what":"give Dave the quote","win":"Gave Dave the quote"}
+I took the baby to the doctor  →  done {"what":"take baby to the doctor","win":"Took the baby to the doctor"}
+I took off work early  →  claude {"text":"I took off work early"}
+what do I have this afternoon  →  ask {"q":"today","day":"2026-12-29","part":"afternoon"}
+do I have anything tonight  →  ask {"q":"today","day":"2026-12-29","part":"evening"}
+am I free tomorrow morning  →  ask {"q":"free","day":"2026-12-30","part":"morning"}
+am I free this weekend  →  ask {"q":"weekend","day":"2027-01-02"}
+when can I hang out with Aaron this week  →  ask {"q":"freeweek","day":"2026-12-29"}
+I work late tomorrow  →  latework {"day":"2026-12-30"}
+I have to work until 8 tomorrow  →  shift {"day":"2026-12-30","start":null,"end":{"h":8,"m":0,"ap":null}}
+I start at 10 tomorrow  →  shift {"day":"2026-12-30","start":{"h":10,"m":0,"ap":null},"end":null}
+I have to be at work at 6 tomorrow  →  shift {"day":"2026-12-30","start":{"h":6,"m":0,"ap":null},"end":null}
+I work 10 to 6 Saturday  →  shift {"day":"2027-01-02","start":{"h":10,"m":0,"ap":null},"end":{"h":6,"m":0,"ap":null}}
+my shift on Thursday got moved to 9 to 5  →  shift {"day":"2026-12-31","start":{"h":9,"m":0,"ap":null},"end":{"h":5,"m":0,"ap":null}}
+I'm working 7 to 3:30 Wednesday  →  shift {"day":"2026-12-30","start":{"h":7,"m":0,"ap":null},"end":{"h":3,"m":30,"ap":null}}
+I get off at 8 tonight  →  shift {"day":"2026-12-29","start":null,"end":{"h":8,"m":0,"ap":"pm"}}
+I'm off at 4 tomorrow  →  shift {"day":"2026-12-30","start":null,"end":{"h":4,"m":0,"ap":null}}
+I work with Seth at 9 tomorrow  →  said: date “Work with Seth” 2026-12-30 09:00
+work on the paper at 7 tonight  →  task {"text":"Work on the paper at 7 PM tonight","sure":true}
+work out at 6 tomorrow  →  move {"day":"2026-12-30","what":"gym","to":{"h":6,"m":0,"ap":null}}
+swap Friday and Saturday  →  swapdays {"a":"2027-01-01","b":"2027-01-02"}
+what's today's date  →  ask {"q":"date","day":"2026-12-29"}
+what day is it  →  ask {"q":"date","day":"2026-12-29"}
+what's the date Friday  →  ask {"q":"date","day":"2027-01-01"}
+what day is January 9th  →  ask {"q":"date","day":"2027-01-09"}
+did Dave pay me  →  job {"job":{"do":"owed"}}
+how much does Dave owe me  →  job {"job":{"do":"owed"}}
+has Mrs. Harper paid yet  →  job {"job":{"do":"owed"}}
+what's the verse of the day  →  chat {"what":"verse"}
+what time is sunset  →  ask {"q":"sun","day":"2026-12-29"}
+when does it get dark  →  ask {"q":"sun","day":"2026-12-29"}
+what's 15 percent of 240  →  math {"text":"36."}
+what's 12 by 14  →  math {"text":"168 square feet."}
+half of 37  →  math {"text":"18.5."}
+what's a 20 percent tip on 45  →  math {"text":"$9, so $54 in all."}
+directions to Lowe's  →  maps {"to":"Lowe's"}
+how far is it to Spokane  →  maps {"to":"Spokane"}
+add a task  →  chat {"what":"new"}
+start over  →  clearchat
+open the calendar  →  open {"what":"ahead"}
+show me Friday  →  ask {"q":"tomorrow","day":"2027-01-01"}
+show me next week  →  ahead {"ask":{"from":"2027-01-04","to":"2027-01-10","label":"next week","due":false}}
+what about Saturday  →  same {"day":"2027-01-02"}
+and Sunday  →  same {"day":"2027-01-03"}
+who do I need to call  →  listof {"kind":"calls","place":null}
+who do I need to follow up with  →  ask {"q":"waiting","day":"2026-12-29"}
+what errands do I have  →  listof {"kind":"errands","place":null}
+what do I need to buy  →  listof {"kind":"buy","place":null}
+what do I need at Lowe's  →  listof {"kind":"buy","place":"lowe's"}
+what's my one thing  →  ask {"q":"one","day":"2026-12-29"}
+what's due Friday  →  ahead {"ask":{"from":"2027-01-01","to":"2027-01-01","label":"Friday","due":true}}
+is anything due tomorrow  →  ahead {"ask":{"from":"2026-12-30","to":"2026-12-30","label":"tomorrow","due":true}}
+how many things do I have to do  →  ask {"q":"today","day":"2026-12-29"}
+who's coming over tonight  →  claude {"text":"who's coming over tonight"}
+is Abby working tomorrow  →  claude {"text":"is Abby working tomorrow"}
+what am I supposed to bring Sunday  →  claude {"text":"what am I supposed to bring Sunday"}
+how do I get gum out of carpet  →  claude {"text":"how do I get gum out of carpet"}
+did the dishes  →  done {"what":"dishes","win":"Finished the dishes"}
+I haven't sent the Harper invoice yet  →  said: later “Send the Harper invoice”
+Mrs. Harper called about the gate  →  said: later “Call Mrs. Harper back about the gate”
+there's a leak in the hallway  →  said: later “Fix the leak in the hallway”
+the baby has a fever  →  chat {"what":"sick"}
+I need a new pair of boots  →  said: later “Get a new pair of boots”
+turn on the lights  →  task {"text":"Turn on the lights","sure":true}
+order pizza  →  task {"text":"Order pizza","sure":true}
+call my mom  →  task {"text":"Call my mom","sure":true}

@@ -29,8 +29,10 @@ export async function slotsOn(day: string, w: Week): Promise<Slot[]> {
   const extraOf = (b: { source_id?: string | null }) => ((b.source_id ?? "").startsWith("study:") ? b.source_id!.slice(6) : null);
   const slot = (b: (typeof all)[number], key: string): Slot => ({ day, mins: len(b.start, b.end), start: b.start, end: b.end ?? "", id: b.id, key });
   const extra = all.filter((b) => extraOf(b)).map((b) => slot(b, extraOf(b)!)); // time he set aside for one plan
-  const laid = (await db.blocks.where("day").equals(day).toArray()).some((b) => b.source_type === "week") || !!(await db.settings.get("swap:" + day))?.value;
-  const usual = laid ? all.filter((b) => weekKeyOf(b) === "study").map((b) => slot(b, ""))
+  // On the day already (moved, done…): that. Taken off by him: none. Not there yet, or only set aside by Perch: his usual evening (Dec 30:
+  // Study waits for a yes, and a plan is one, so it lands by itself while there's a paper due).
+  const rows = (await db.blocks.where("day").equals(day).toArray()).filter((b) => weekKeyOf(b) === "study"), on = all.filter((b) => weekKeyOf(b) === "study");
+  const usual = on.length ? on.map((b) => slot(b, "")) : rows.some((b) => !(b.deleted_at && b.left)) || (await db.settings.get("swap:" + day))?.value ? []
     : blocksFor(w, day).filter((b) => b.key === "study").map((b) => ({ day, mins: len(b.start, b.end ?? null), start: b.start, end: b.end ?? "", key: "" }));
   return [...extra, ...usual];
 }
@@ -173,9 +175,7 @@ export function dueDay(t: string, today: string): { day: string; rest: string } 
   const low = t.toLowerCase(), r = dayRef(low, today);
   if (!r.day) return null;
   const w = /\b(?:(?:is |are )?(?:due|by|for|before|on) )*(?:(?:this|next) )?(?:tonight|today|tomorrow|(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?)\b/i.exec(t);
-  let day = r.day;
-  if (/\bnext (?:sun|mon|tue|wed|thu|fri|sat)/i.test(t) && dowOf(day) > dowOf(today)) day = addDays(day, 7); // "next Wednesday", said on a Monday, is the one after
-  return { day, rest: w ? cut(w.index, w[0].length) : t };
+  return { day: r.day, rest: w ? cut(w.index, w[0].length) : t };
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** "Greek paper due January 9, about 6 hours": what, by when, how long. */

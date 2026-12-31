@@ -2,6 +2,8 @@
    Codes keep their digits covered here until he opens one. Opens from Talk ("what do you remember?") and, once there's
    something in it, from the side panel. */
 import { useMemo, useRef, useState, useEffect } from "react";
+import { hear } from "../lib/hear";
+import { DayField } from "../ui/DayPicker";
 import { covered, factStore, find, remember, SECRET, useFacts, type Fact } from "../lib/remember";
 import { comingUp, dateSaid, dateStore, keepDate, mdWord, nameOf, nextOf, seenDate, useDates, whenIn, type KeptDate } from "../lib/dates";
 import * as H from "../head/store";
@@ -48,7 +50,7 @@ function DateSheet({ id, done }: SheetProps & { id: string }) {
     <>
       <h2>{nameOf(d)}</h2>
       <p className="lede">{n.days === 0 ? "Today." : `${mdWord(d.md)} · ${n.days} ${n.days === 1 ? "day" : "days"} away`}{n.nth ? ` · ${/birthday/i.test(d.what) ? `turning ${n.nth}` : `${n.nth} years`}` : ""}</p>
-      <div className="kv"><span style={{ whiteSpace: "nowrap" }}>The day</span><input type="date" className="field sm" aria-label="The day" value={`${d.md === "02-29" ? 2024 : y}-${d.md}`} onChange={(e) => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v)) void dateStore.save({ ...d, md: v.slice(5), seen: [] }); }} /></div>
+      <div className="kv"><span style={{ whiteSpace: "nowrap" }}>The day</span><DayField label="The day" className="df-in" noYear value={`${d.md === "02-29" ? 2024 : y}-${d.md}`} onPick={(v) => { if (v) void dateStore.save({ ...d, md: v.slice(5), seen: [] }); }} /></div>
       <div className="kv"><span>{/birthday/i.test(d.what) ? "Year born" : "Year it started"}</span><input type="number" inputMode="numeric" className="field sm" style={{ width: 110 }} placeholder="Optional" aria-label="Year" defaultValue={d.year ?? ""} onBlur={(e) => { const v = +e.target.value; void dateStore.save({ ...d, year: v > 1900 && v <= y ? v : null }); }} /></div>
       <div className="sheet-actions">
         <button className="btn" onClick={async () => { const u = await dateStore.remove(d.id); done(undefined); toast("Forgotten", u); }}><I n="trash" /> Forget it</button>
@@ -93,7 +95,7 @@ export function Remembered() {
   const add = async () => {
     const t = text.trim();
     if (!t) return;
-    const kd = dateSaid(t);
+    const kd = dateSaid(hear(t, todayKey()));
     if (kd) { const { undo } = await keepDate(kd); setText(""); toast("Every year from now on", undo); return; }
     if (SECRET.test(t)) { toast("Passwords and cards belong in a password manager."); return; }
     const { before, undo } = await remember(t, todayKey());

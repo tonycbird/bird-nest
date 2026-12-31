@@ -1,6 +1,7 @@
 /* Study planner (Dec 26, X4): said in Talk, on Today's Study time, one question after a silent evening, the plan's screen.
    Run:  URL=http://localhost:4181/ node tests/e2e/study.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -10,20 +11,20 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 503, body: '' }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/st-${n}-${THEME}.png` }); };
-  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); return p.locator('.tb.nest .tb-x').last().innerText().catch(() => ''); };
+  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); return said(p).catch(() => ''); };
   await p.clock.install({ time: new Date('2026-12-30T01:00:00Z') }); // Tuesday 5:00 PM Pacific
   await p.goto(URL0); await p.waitForTimeout(1200);
   const r = await talk('Greek paper due January 9, about 6 hours');
   assert(r === "Greek paper, due Sat Jan 9: 8 evenings, starting tonight. You'd finish Wed Jan 6 with 2 to spare.", 'planned: ' + r);
   await shot('talk');
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
-  assert(await p.locator('.nx >> text=Study · Greek paper').count() === 1, 'Today: tonight\'s Study is the Greek paper');
+  await p.waitForTimeout(900); assert(await p.locator('.spot', { hasText: 'the evening is yours' }).locator('text=Study · Greek paper').count() === 1, 'Today: tonight\'s Study is the Greek paper, by itself: he asked for it when he made the plan');
 
   // 7:35 PM: his Study time.
   await p.clock.setSystemTime(new Date('2026-12-30T03:35:00Z')); await p.goto(URL0); await p.waitForTimeout(1200);
-  assert(await p.locator('.now h2').innerText() === 'Greek paper' && /Evening 1 of 8 · due Sat Jan 9/.test(await p.locator('.now .now-p').innerText()), 'the Now card says what and how far');
+  const st = p.locator('.now-drs .dr', { hasText: 'Greek paper' }); assert(await st.count() === 1, 'in the evening it\'s right under the top');
   await shot('now');
-  await p.click('.now-acts >> text=Done'); await p.waitForTimeout(700);
+  await st.locator('.dr-ck').click(); await p.waitForTimeout(700);
   await p.click('[aria-label="Open menu"]'); await p.waitForTimeout(300); await p.click('.side-nav >> text=Study plan'); await p.waitForTimeout(500);
   assert(/45 minutes of 6 hours/.test(await p.locator('.st-card').innerText()), 'done on Today counts: 45 minutes of 6 hours');
   assert(await p.locator('.st-t').first().innerText().then((t) => /Tomorrow/.test(t)), 'next is tomorrow');

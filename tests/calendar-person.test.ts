@@ -17,11 +17,13 @@ beforeAll(() => {
 
 describe("a plan, not a task", () => {
   it("coffee with Marty Friday 3:30 at Java", () => {
-    expect(planOf("coffee with Marty Friday 3:30 at Java", FRI)).toEqual({ title: "Coffee with Marty", day: FRI, start: "15:30", end: "16:30", place: "Java", who: "Marty" });
+    // "Friday", said on a Friday, is next week's (Dec 29): he'd have said "today".
+    expect(planOf("coffee with Marty Friday 3:30 at Java", FRI)).toEqual({ title: "Coffee with Marty", day: "2026-12-18", start: "15:30", end: "16:30", place: "Java", who: "Marty" });
+    expect(planOf("coffee with Marty today 3:30 at Java", FRI)).toMatchObject({ day: FRI, start: "15:30", place: "Java" });
   });
   it("appointments, meals, times of day", () => {
     expect(planOf("dentist Thursday at 3", FRI)).toMatchObject({ title: "Dentist", day: "2026-12-17", start: "15:00", end: "16:00", who: null });
-    expect(planOf("lunch with abby tomorrow at noon", FRI)).toMatchObject({ title: "Lunch with Abby", start: "12:00", who: "Abby" });
+    expect(planOf("lunch with abby tomorrow at noon", FRI)).toMatchObject({ title: "Lunch with Abby", start: "12:00", who: null });
     expect(planOf("dinner with the Harpers Saturday at 6", FRI)).toMatchObject({ start: "18:00", end: "20:00", who: null });
     expect(planOf("breakfast with dad sunday 7", FRI)).toMatchObject({ title: "Breakfast with Dad", day: "2026-12-13", start: "07:00" });
     expect(planOf("Abby's dentist appointment Dec 18 10am", FRI)).toMatchObject({ day: "2026-12-18", start: "10:00" });
@@ -44,7 +46,7 @@ describe("a plan, not a task", () => {
   it("in Talk: what it will do, said first", () => {
     const i = understand("coffee with Marty Friday 3:30", { today: FRI });
     expect(i.k).toBe("plan");
-    expect(preview(i, FRI)).toBe("Adds to your calendar · today 3:30 PM");
+    expect(preview(i, FRI)).toBe("Adds to your calendar · Friday, Dec 18 3:30 PM");
     expect(understand("Call Dave tomorrow at 3", { today: FRI }).k).toBe("task");
     expect(understand("plan my week", { today: FRI }).k).toBe("planweek");
     expect(understand("Can we plan the week?", { today: FRI }).k).toBe("planweek");
@@ -53,7 +55,8 @@ describe("a plan, not a task", () => {
   it("dump items: a plan by its words; who it's with", () => {
     expect(isPlanTitle("Coffee with Marty")).toBe(true);
     expect(isPlanTitle("Do the floors in the lobby")).toBe(false);
-    expect(whoOf("Lunch with Abby")).toBe("Abby");
+    expect(whoOf("Lunch with Marty")).toBe("Marty");
+    expect(whoOf("Lunch with Abby")).toBeNull(); // nobody texts his wife to confirm lunch
     expect(whoOf("Dinner with the Harpers")).toBeNull();
   });
 });

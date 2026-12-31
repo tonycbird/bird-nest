@@ -1,18 +1,18 @@
-/* Brain dump, read by AI first (Dec 11). He asked for a dump that never gets it wrong: "receive my dialog and
-   separate it into tasks". The helper (worker/sort.ts) asks Cloudflare's AI to split the dump; this file checks the
-   answer against his own words and turns it into the same plan the phone's sorter makes (days, times, areas,
-   projects, already-on-the-list), so the review screen works the same either way.
-   The phone's own sorter (head/dump-sort.ts) is always ready underneath: offline, signed out, slow (12 seconds),
-   over the daily cap, or an answer that doesn't hold up, and the phone sorts it itself. */
+/* Brain dump, a second look (Dec 11; turned around Dec 29). The phone sorts the dump itself, at once, offline: that's what he
+   sees. Then the helper (worker/sort.ts) asks Cloudflare's AI to split the same words, and only where the two disagree in a
+   way that matters does its answer count: a row the phone cut in half or ran together, or one that reads like half a thought.
+   Days, times and places are always the phone's (lib/hear.ts): the AI once let a 6:30 AM meeting land at night.
+   Whatever he has touched stays as he left it. Offline, signed out, slow, over the daily cap: nothing changes. */
 import * as C from "../head/core/clearhead.js";
-import { planDump, type DumpItem, type DumpPlan, type DumpProject } from "../head/dump-sort";
+import { haveIt, planDump, unsure, type DumpItem, type DumpPlan, type DumpProject } from "../head/dump-sort";
 import type { HeadData, HeadSettings } from "../head/types";
 import { CLOUD, supabase } from "./supabase";
 import { fixDictation } from "./dictation";
+import { hearAll } from "./hear";
+import { minutes, nowHHMM } from "./time";
 
 export interface AiItem { title: string; when: string; where: string; kind: "task" | "shop" | "thought" | "someday" }
 export interface AiSort { when: string; where: string; items: AiItem[] }
-export type SortedBy = "ai" | "phone";
 
 const WAIT_MS = 12_000;
 const KINDS = new Set(["task", "shop", "thought", "someday"]);
@@ -65,7 +65,8 @@ const words = (s: string) => s.split(/\s+/).map(stem).filter((w) => w.length >= 
 export function checkAi(text: string, ai: AiSort, local: DumpItem[]): AiSort | null {
   // His words as said and as dictation meant them ("Wright first Corinthians 1013" = "Write 1 Corinthians 10:13", Dec 14),
   // so a right answer isn't thrown away for spelling what he meant.
-  const said = new Set([text, fixDictation(text)].flatMap((t) => words(t.replace(/[^A-Za-z0-9' ]+/g, " "))));
+  // …and as Perch heard it ("half past six in the morning" = "6:30 AM", Dec 29).
+  const said = new Set([text, fixDictation(text), hearAll(fixDictation(text), C.today())].flatMap((t) => words(t.replace(/[^A-Za-z0-9' ]+/g, " "))));
   const ours = (s: string) => { const w = words(s).filter((x) => !FREE.has(x)); return !w.length || w.filter((x) => said.has(x)).length / w.length >= 0.5; };
   const whenOk = (s: string) => words(s).every((x) => said.has(x) || /^\d/.test(x));
   const items: AiItem[] = [];
@@ -152,20 +153,67 @@ export function planFromAi(ai: AiSort, data: HeadData, s: HeadSettings): DumpPla
   return { items, projects };
 }
 
-/** AI first, the phone's own sorter underneath. */
-export async function smartPlan(text: string, data: HeadData, s: HeadSettings, ask: typeof askAi = askAi): Promise<{ plan: DumpPlan; by: SortedBy }> {
-  const local = planDump(text, data, s);
+/* ---------- where the second look counts ---------- */
+
+/** Take these rows off, put these in their place. */
+export interface Fix { out: string[]; in: DumpItem[] }
+const share = (a: string[], b: Set<string>) => (a.length ? a.filter((w) => b.has(w)).length / a.length : 0);
+
+/** The AI's rows against the phone's: only what the phone cut wrong. */
+export function fixesFrom(theirs: DumpItem[], mine: DumpItem[]): Fix[] {
+  const groups = new Map<number, DumpItem[]>();
+  for (const it of mine) if (it.from != null) groups.set(it.from, [...(groups.get(it.from) ?? []), it]);
+  const said = new Map([...groups].map(([g, rows]) => [g, new Set(words(rows[0].said ?? ""))] as const));
+  const titles = (rows: DumpItem[]) => rows.flatMap((r) => words(r.title));
+  // Each of its rows belongs to the words it was made from.
+  const got = new Map<number, DumpItem[]>(), across: { it: DumpItem; gs: number[] }[] = [];
+  for (const it of theirs) {
+    const w = words(it.title); if (!w.length) continue;
+    let best = -1, top = 0;
+    for (const [g, sw] of said) { const x = share(w, sw); if (x > top) { top = x; best = g; } }
+    const gs = [...groups].filter(([g]) => share(titles(groups.get(g)!), new Set(w)) >= 0.6 && titles(groups.get(g)!).length > 0).map(([g]) => g).sort((a, b) => a - b);
+    if (gs.length === 2 && gs[1] === gs[0] + 1) across.push({ it, gs });
+    else if (top >= 0.6) got.set(best, [...(got.get(best) ?? []), it]);
+  }
+  // The phone's day, time, place and home stay; only the words and the cuts are the AI's.
+  const adopt = (a: DumpItem, rows: DumpItem[], one: boolean): DumpItem => {
+    const r = rows.find((x) => x.when || x.due) ?? rows[0], keep = one || (!a.when && !a.due);
+    return { ...a, id: nid(), from: rows[0].from, said: rows[0].said, projectId: a.projectId ?? rows[0].projectId, areaId: a.areaId ?? rows[0].areaId, newProject: rows[0].newProject, notes: a.notes ?? (one ? rows[0].notes : null),
+      ...(one && (r.when || r.due || r.time) ? { when: r.when, due: r.due, time: r.time, tod: r.tod, place: r.place, who: r.who, end: r.end, guess: r.guess, est: r.est, repeat: r.repeat, dest: r.dest === "shop" ? a.dest : r.dest } : {}),
+      ...(!one && keep && r.when && a.dest !== "shop" && a.dest !== "someday" ? { when: r.when, dest: r.dest === "today" ? "today" as const : "date" as const } : {}) };
+  };
+  const fixes: Fix[] = [], used = new Set<number>();
+  // One thing the phone cut in two.
+  for (const { it, gs } of across) {
+    const rows = gs.flatMap((g) => groups.get(g)!);
+    if (gs.some((g) => used.has(g)) || !rows.some(unsure) || unsure(it)) continue;
+    gs.forEach((g) => used.add(g)); fixes.push({ out: rows.map((r) => r.id), in: [adopt(it, rows, true)] });
+  }
+  for (const [g, rows] of groups) {
+    const a = (got.get(g) ?? []).filter((x) => !mine.some((m) => m.from !== g && m.title.toLowerCase() === x.title.toLowerCase()));
+    if (used.has(g) || !a.length || a.some(unsure) || rows.some((r) => MINE.has(r.dest) || r.dest === "event" && a.length === 1)) continue;
+    const covers = share(titles(rows), new Set(titles(a)));
+    // Two or more things the phone ran together: each its own words.
+    const apart = a.length > rows.length && a.every((x, i) => words(x.title).length >= 2 && a.every((y, k) => i === k || share(words(x.title), new Set(words(y.title))) <= 0.5));
+    if (!((apart && covers >= 0.6) || (rows.some(unsure) && covers >= 0.4))) continue;
+    if (a.length === rows.length && a.every((x, i) => x.title.toLowerCase() === rows[i].title.toLowerCase())) continue;
+    fixes.push({ out: rows.map((r) => r.id), in: a.map((x) => adopt(x, rows, a.length === 1)) });
+  }
+  return fixes;
+}
+
+/** Facts, prayers and what Perch does by itself: the phone's to read. */
+const MINE = new Set(["fact", "pray", "do"]);
+/** Ask, check, and say what to change. An empty list means the phone had it right (or nobody answered). */
+export async function secondLook(text: string, plan: DumpPlan, data: HeadData, s: HeadSettings, ask: typeof askAi = askAi): Promise<Fix[]> {
   // What he wants remembered is the phone's to keep, word for word: the AI never sees it (Dec 26).
-  const facts = local.items.filter((i) => i.dest === "fact");
-  let left = fixDictation(text);
-  for (const f of facts) left = left.replace(f.src ?? "\u0000", " ");
-  if (facts.length && !left.replace(/[^a-z]+/gi, "").length) return { plan: local, by: "phone" };
-  const ai = await ask(left, data).catch(() => null);
-  const ok = ai ? checkAi(text, ai, local.items.filter((i) => i.dest !== "fact")) : null;
-  if (!ok) return { plan: local, by: "phone" };
-  const plan = planFromAi(ok, data, s);
-  if (!plan.items.length) return { plan: local, by: "phone" };
-  const said = facts.map((f) => new Set(words(f.title)));
-  const items = plan.items.filter((i) => { const w = words(i.title); return !w.length || !said.some((x) => w.filter((y) => x.has(y)).length >= w.length * 0.8); });
-  return { plan: { ...plan, items: [...items, ...facts] }, by: "ai" };
+  const facts = plan.items.filter((i) => MINE.has(i.dest));
+  let left = hearAll(fixDictation(text), C.today());
+  for (const f of facts) left = left.replace(f.src ?? f.said ?? "\u0000", " ");
+  if (!left.replace(/[^a-z]+/gi, "").length) return [];
+  const ai = await ask(left, data).catch(() => null), ok = ai ? checkAi(text, ai, plan.items.filter((i) => !MINE.has(i.dest))) : null;
+  const fixes = ok ? fixesFrom(planFromAi(ok, data, s).items, plan.items) : [];
+  // The new rows are checked against what he has, like the phone's own.
+  for (const f of fixes) { f.in = f.in.map((x) => ({ ...x, keep: true, dupOf: null, adds: false, have: undefined })); haveIt(f.in, data, minutes(nowHHMM())); }
+  return fixes;
 }

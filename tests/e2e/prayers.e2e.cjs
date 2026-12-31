@@ -60,7 +60,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'light';
   await p.locator('.talk-chips button', { hasText: 'Prayer list' }).last().click(); await p.waitForTimeout(500);
   assert(JSON.stringify(await names()) === `["Abby and the baby","Dad","Sarah's mom"]`, 'opens the list, in his order');
   await p.locator('.prayers .mo-pray-t').nth(2).click(); await p.waitForTimeout(300);
-  assert(await p.inputValue('.pr-notes') === 'Surgery Friday at 8', 'the specifics went into its notes');
+  assert(await p.inputValue('.pr-notes') === 'Surgery Friday, Dec 18 at 8', 'the specifics went into its notes, with the date');
 
   // The keyboard: notes and Done stay above it.
   await p.focus('.pr-notes'); await p.evaluate(() => window.__keys(336)); await p.waitForTimeout(300);

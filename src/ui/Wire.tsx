@@ -13,7 +13,8 @@ import { comingUp, nameOf, useDates } from "../lib/dates";
 import { dateDayDone, dateDayToday, useDateDay } from "../lib/dateday";
 import { useSetting } from "../lib/settings";
 import { openOverlay, useHeadData } from "../head/useHead";
-import { shortTime } from "../lib/time";
+import { minutes, shortTime } from "../lib/time";
+import { BED } from "../lib/shape";
 import { endOf, startMin, type Moment } from "../lib/coach";
 import { weekKeyOf } from "../lib/week";
 import type { RiverBlock } from "../lib/river";
@@ -29,7 +30,7 @@ const IDLE: [Act, number, number][] = [["look", 0.45, 2200], ["flick", 0.25, 700
 export interface BirdSetting { name?: string }
 export const useBird = () => useSetting<BirdSetting>("bird", {});
 
-export function Wire({ day, nowMin, blocks, m, kind }: { day: string; nowMin: number; blocks: RiverBlock[]; m: Moment; kind: string }) {
+export function Wire({ day, nowMin, blocks, m, kind, wake = "06:00" }: { day: string; nowMin: number; blocks: RiverBlock[]; m: Moment; kind: string; wake?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
   const [act, setAct] = useState<Act>("");
@@ -48,8 +49,9 @@ export function Wire({ day, nowMin, blocks, m, kind }: { day: string; nowMin: nu
     const o = new ResizeObserver(size); o.observe(el); return () => o.disconnect();
   }, []);
 
-  const timed = blocks.filter((b) => b.status !== "skipped");
-  const from = timed.length ? Math.min(...timed.map(startMin)) : 7 * 60, to = timed.length ? Math.max(...timed.map(endOf), from + 60) : 21 * 60;
+  // His day: from when he gets up (or his first thing, if that's earlier) to bed, whatever's on it (Dec 30: "I begin my day around 6am now").
+  const timed = blocks.filter((b) => b.status !== "skipped" && !b.loose), up = minutes(wake);
+  const from = Math.min(up, ...timed.map(startMin)), to = Math.max(BED - 60, ...timed.map(endOf));
   const key = m.now ? (m.now.source_type === "workout" ? "gym" : weekKeyOf(m.now)) : null;
   const today = comingUp(dates.map((d) => ({ ...d, seen: [] })), day).find((x) => x.days === 0);
   const closed = !!days[day]?.close, twigs = useMemo(() => twigsOf(days), [days]);
@@ -109,7 +111,7 @@ export function Wire({ day, nowMin, blocks, m, kind }: { day: string; nowMin: nu
         {scene.family && (scene.nested ? <>{pal("chick", nestX - 58, 0.74, false, "w-p1")}{pal("her", nestX - 96, 0.96, false, "w-p2")}</> : <>{pal("chick", x + 38, 0.74, false, "w-p1")}{pal("her", x + 72, 0.96, true, "w-p2")}</>)}
         {scene.date && <>{pal("her", x + 50, 0.96, true, "w-p1")}<svg className="w-heart" style={{ left: x + 16, top: y - 74 }} width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.300a4.300 4.300 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20z" fill="var(--c-home)" /></svg></>}
         <button className={"w-nest" + (scene.nested && act ? " w-" + act : "")} style={{ left: nestX - 31.5, top: nestY }} onClick={() => openOverlay("wins")} aria-label={`The nest, ${twigs} ${twigs === 1 ? "twig" : "twigs"}. Open your wins`}><Nest n={twigs} size={66} treasures={treasuresOf(twigs).map((t) => t.key)} bird={scene.nested ? him : null} /></button>
-        {scene.nested && <button className="w-hit" style={{ left: x - 14, top: nestY + rimOf(twigs) * 0.75 - 26 }} onClick={tap} aria-label={label} />}{/* he's in the nest: his head still answers */}
+        {scene.nested && <button className="w-hit" style={{ left: x - 14, top: nestY + rimOf(twigs) * 0.75 - 32 }} onClick={tap} aria-label={label} />}{/* he's in the nest: his head still answers, the nest below it opens his wins */}
         {scene.asleep && <i className="w-z" style={{ left: x + 22, top: nestY + rimOf(twigs) * 0.75 - 26 }} aria-hidden="true">z</i>}
         <div className="w-say-live" aria-live="polite">{say && <span key={say} className={"w-say " + side} style={side === "under" ? { top: H - 2, maxWidth: Math.min(300, w - 24), left: Math.max(12, Math.min(x - 40, w - Math.min(300, w - 24) - 12)) } : { maxWidth: Math.min(236, Math.max(roomL, roomR)), ...(side === "left" ? { right: w - x + 31 } : { left: x + past }) }}>{say}</span>}</div>
       </>}

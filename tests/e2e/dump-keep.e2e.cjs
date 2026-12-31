@@ -39,17 +39,17 @@ const FAKE_SR = () => {
   await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
 
   // Talk on an iPhone: live words only, never "final". He taps Stop.
-  await p.click('.flow button:has-text("Talk")'); await p.waitForTimeout(100);
+  await p.click('.dump-mic'); await p.waitForTimeout(100);
   await p.evaluate(() => window.__say(['call Chris about the leak', 'then empty the baptismal', 'order furnace filters'], 'never-final'));
   await p.waitForTimeout(100);
-  assert((await p.inputValue('textarea.dump')) === '', 'while talking, the words show live (not yet in the box)');
-  await p.click('.flow button:has-text("Stop")'); await p.waitForTimeout(1500);
+  assert(/^call Chris about the leak/.test(await p.inputValue('textarea.dump')), 'while talking, his words show right in the box');
+  await p.click('.dump-mic'); await p.waitForTimeout(1500);
   const said = await p.inputValue('textarea.dump');
   assert(said === 'call Chris about the leak then empty the baptismal order furnace filters', 'after Stop, every word is in the dump: ' + JSON.stringify(said));
   assert((await p.evaluate(() => localStorage.getItem('nest-dump-draft'))) === said, "and in the phone's storage right away");
 
   // A second session where the phone does send finals, then a live tail, then ends on its own: no doubles, nothing lost.
-  await p.click('.flow button:has-text("Talk")'); await p.waitForTimeout(100);
+  await p.click('.dump-mic'); await p.waitForTimeout(100);
   await p.evaluate(async () => {
     const r = window.__sr;
     r.onresult({ resultIndex: 0, results: Object.assign([{ isFinal: true, 0: { transcript: 'buy mulch' } }], { length: 1 }) });
@@ -60,7 +60,7 @@ const FAKE_SR = () => {
   const two = await p.inputValue('textarea.dump');
   assert(two === said + ' buy mulch and text Thomas', 'finals once, the live tail kept when the phone stops by itself: ' + JSON.stringify(two));
   assert(await p.evaluate(() => window.__srStarted) === 3, 'it kept listening after the phone stopped (Talk still on)');
-  await p.click('.flow button:has-text("Stop")'); await p.waitForTimeout(1400);
+  await p.click('.dump-mic'); await p.waitForTimeout(1400);
   assert((await p.inputValue('textarea.dump')) === two, 'stopping after that adds nothing twice');
 
   // Close the dump without sorting: it waits on Today.

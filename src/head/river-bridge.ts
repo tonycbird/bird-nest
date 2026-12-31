@@ -1,10 +1,10 @@
 /* Head ⇄ River. Plan My Day puts tasks on the River as blocks with steps; finishing a block finishes
    the task (and its checklist). Undo on the block undoes the task too. Groceries become one shopping block. */
 import * as C from "./core/clearhead.js";
-import { cut } from "../lib/text";
+import { cut, nameCut } from "../lib/text";
 import * as H from "./store";
-import { db, type Kind } from "../lib/db";
-import { addBlock, MAX_STEPS, setBlockDoneHandler, setStepHandler, softDelete, type StepInput, type Undo } from "../lib/river";
+import { db, type Block, type Kind } from "../lib/db";
+import { addBlock, completeBlock, MAX_STEPS, patchBlock, setBlockDoneHandler, setBlockMovedHandler, setStepHandler, softDelete, type StepInput, type Undo } from "../lib/river";
 import { minutes as toMin, nowHHMM, today as riverToday } from "../lib/time";
 import type { Task } from "./types";
 import { ic } from "./ui/bits";
@@ -15,14 +15,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const hhmm = (m: number) => `${pad(Math.floor(Math.min(m, 23 * 60 + 45) / 60))}:${pad(Math.min(m, 23 * 60 + 45) % 60)}`;
 const roundUp15 = (m: number) => Math.ceil(m / 15) * 15;
 
-/** Up to 7 steps for a task: its checklist, else checkbox lines in its notes, else a simple three-step start. */
+/** Up to 7 steps for a task: its checklist, else checkbox lines in its notes. None of its own, none at all (Dec 30: "Get set up, Work 25 min" was filler). */
 export function stepsForTask(t: Task): StepInput[] {
   const cl = (t.checklist || []).filter((c) => c.text.trim());
   if (cl.length) return cl.slice(0, MAX_STEPS).map((c) => ({ label: c.text, done: c.done }));
   const boxes = (t.notes || "").split("\n").map((l) => l.match(/^\s*[-*] \[( |x|X)\] (.*)$/)).filter(Boolean) as RegExpMatchArray[];
-  if (boxes.length) return boxes.slice(0, MAX_STEPS).map((m) => ({ label: m[2], done: m[1].toLowerCase() === "x" }));
-  const work = t.est ? `Work ${C.fmtMinutes(t.est)}` : "Work 25 min";
-  return [{ label: "Get set up" }, { label: work }, { label: "Note the next step" }];
+  return boxes.slice(0, MAX_STEPS).map((m) => ({ label: m[2], done: m[1].toLowerCase() === "x" }));
 }
 
 async function kindAndIcon(t: Task): Promise<{ kind: Kind; icon: string }> {
@@ -66,7 +64,7 @@ async function placeTask(taskId: string, day: string, at?: number): Promise<Undo
   const start = t.time && t.when === day ? toMin(t.time) : at ?? (await nextFreeSlot(day));
   const { kind, icon } = await kindAndIcon(t);
   const { id } = await addBlock({
-    day, start: hhmm(start), end: hhmm(start + (t.est || 30)), kind, icon, title: cut(t.title, 48),
+    day, start: hhmm(start), end: hhmm(start + (t.est || 30)), kind, icon, title: nameCut(t.title),
     steps: stepsForTask(t), source_type: "task", source_id: t.id,
   });
   return () => softDelete(id).then(() => {});
@@ -76,7 +74,7 @@ async function placeTask(taskId: string, day: string, at?: number): Promise<Undo
     Once per task and day: if Anthony takes the block off the River, it doesn't come back. */
 export async function placeTimedTasks(day: string = riverToday()): Promise<number> {
   const blocks = await db.blocks.where("day").equals(day).toArray();
-  const placed = new Set(blocks.filter((b) => b.source_type === "task" && b.source_id).map((b) => b.source_id!)); // deleted ones count too
+  const placed = new Set(blocks.filter((b) => b.source_type === "task" && b.source_id && !(b.deleted_at && b.left)).map((b) => b.source_id!)); // the ones he deleted count too
   const due = (await db.tasks.where("when").equals(day).toArray())
     .filter((t) => C.isOpen(t) && !!t.time && !t.someday && !placed.has(t.id) && !t.grocery);
   for (const t of due) await putTaskOnRiver(t.id, day);
@@ -119,14 +117,58 @@ export async function putGroceriesOnRiver(areaId: string, day: string = riverTod
   return () => softDelete(id).then(() => {});
 }
 
+/* ---------- the task and its block, one thing (Dec 30) ---------- */
+const off: Undo = async () => {};
+/** A new day, a new time, a new name, done, gone: the block goes along. Only blocks still ahead of him; a finished one is history. */
+async function blockFollows(was: Task, now: Task | null): Promise<Undo> {
+  const ch = (k: keyof Task) => (was[k] ?? null) !== (now?.[k] ?? null);
+  if (now && !(["status", "when", "time", "title", "est", "someday"] as const).some(ch)) return off;
+  const today = riverToday(), undos: Undo[] = [], keep: Block[] = [];
+  const mine = (await db.blocks.where("day").aboveOrEqual(today).toArray()).filter((b) => !b.deleted_at && b.source_type === "task" && b.source_id === was.id);
+  const away = async (b: Block) => { undos.push(await patchBlock(b.id, { deleted_at: new Date().toISOString(), left: true })); };
+  for (const b of mine) {
+    if (b.status !== "open") { if (b.status === "done" && ch("status") && now?.status === "open" && b.day === today) { undos.push(await reopen(b)); keep.push(b); } continue; }
+    if (!now || now.someday || (now.status !== "open" && now.status !== "done")) { await away(b); continue; }
+    if (now.status === "done") { if (b.day === today) undos.push(await completeBlock(b.id, true)); else await away(b); continue; }
+    if (ch("when") && now.when !== b.day) { await away(b); continue; }
+    if (ch("time") && !now.time && b.start === was.time) { await away(b); continue; } // it was there because of its time
+    const p: Partial<Block> = {}, len = b.end ? toMin(b.end) - toMin(b.start) : 30, to = ch("est") && now.est && len === (was.est || 30) ? now.est : len;
+    if (now.time && (ch("time") || ch("when")) && b.start !== now.time) p.start = now.time;
+    if (p.start || to !== len) p.end = hhmm(toMin(p.start ?? b.start) + to);
+    if (ch("title") && (b.title === nameCut(was.title) || b.title === cut(was.title, 48))) p.title = nameCut(now.title);
+    if (Object.keys(p).length) undos.push(await patchBlock(b.id, p));
+    keep.push(b);
+  }
+  // It has a time today now, and no block yet.
+  if (now?.status === "open" && !now.someday && !now.grocery && now.when === today && now.time && (ch("when") || ch("time") || ch("status")) && !keep.some((b) => b.day === today) && !mine.some((b) => b.day === today && b.status === "skipped")) undos.push(await putTaskOnRiver(now.id, today));
+  return async () => { for (const u of undos.reverse()) await u(); };
+}
+/** Un-checked on the list: its block is open again, and so are the steps that finishing it ticked. */
+async function reopen(b: Block): Promise<Undo> {
+  const steps = (await db.steps.where("block_id").equals(b.id).toArray()).filter((s) => s.done_at && s.done_at === b.done_at), t = new Date().toISOString();
+  const undo = await patchBlock(b.id, { status: "open", done_at: null });
+  for (const s of steps) await db.steps.update(s.id, { done_at: null, updated_at: t });
+  return undo;
+}
+
 /* Finishing a block finishes what it came from. Undo of the block brings it back. */
 const pending = new Map<string, Undo>();
 export function installRiverBridge() {
+  H.setTaskHandler(blockFollows);
+  // He moved the block himself ("Tomorrow", a new time in its sheet): the task goes with it.
+  setBlockMovedHandler(async (a, b) => {
+    const t = b.source_type === "task" && b.source_id ? await db.tasks.get(b.source_id) : undefined;
+    if (!t || t.status !== "open") return off;
+    const p: Partial<Task> = { ...(b.day !== a.day && t.when !== b.day ? { when: b.day } : {}), ...(t.time && t.time !== b.start && b.start !== a.start ? { time: b.start } : {}) };
+    return Object.keys(p).length ? H.updateTask(t.id, p, { history: "moved on Today" }) : off;
+  });
   // A step ticked on the River ticks the same item on the task's checklist (or in its notes).
   setStepHandler(async (block, label, done) => {
     if (block.source_type !== "task" || !block.source_id) return;
     const t = await db.tasks.get(block.source_id);
     if (!t) return;
+    // A step un-ticked on a finished block: it isn't finished after all, and neither is the task.
+    if (!done && t.status === "done" && block.status === "open") { pending.delete(block.id); await H.uncompleteTask(t.id); }
     if (t.checklist?.some((c) => c.text === label)) {
       await H.updateTask(t.id, { checklist: t.checklist.map((c) => (c.text === label ? { ...c, done } : c)) });
     } else if (t.notes) {

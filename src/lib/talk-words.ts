@@ -1,11 +1,15 @@
 /* Talk to Perch, the words (Dec 10). What he said → what he means. Pure: no database, so it's easy to test.
    The phone does everyday things itself (src/lib/talk.ts); anything it doesn't know goes to Claude. */
+import { extraSaid, stretchMove, twoExtras, type ExtraSaid, type Named, type StretchWord } from "./extra-words";
 import { addDays } from "./time";
 import { dowOf } from "./week";
 import type { DayKind } from "./week";
 import { affordQ, type AffordQ } from "./afford";
 import { moneyQ, type MoneyQ } from "./money-words";
-import { planOf, type Plan } from "./plan-words";
+import { isPlanTitle, planOf, type Plan } from "./plan-words";
+import { bareOf, hear } from "./hear";
+import { clockMins, dayIn, timeIn, weekdayOn, type Clock } from "./when";
+import { isChore, unGerund } from "./verbs";
 import { dateDayWords } from "./dateday";
 import { listAsk, listSaid, type ListAsk, type NewList } from "./lists";
 import { dateNamed, dateSaid, type KeptDate } from "./dates";
@@ -16,36 +20,52 @@ import { moreOf, type More } from "./more-words";
 import { aheadAsk, dueSaid, type AheadAsk } from "./headsup";
 import { keepSaid, type Keep } from "./guard";
 import { aboutOf, factAsk, find, forgetOf, lastTimeOf, rememberOf, terms } from "./remember";
+import { eachDay, everydayOf, plainly, type DayPart } from "./everyday";
+import { prayerOf } from "./pray-words";
 
-export type AskWhat = "next" | "today" | "tomorrow" | "leave" | "bills" | "free" | "meetings" | "week" | "freeweek" | "done" | "doneweek" | "waiting" | "weather" | "work" | "off" | "clock" | "dates" | "hours";
+export type AskWhat = "next" | "today" | "tomorrow" | "leave" | "bills" | "free" | "meetings" | "week" | "freeweek" | "done" | "doneweek" | "waiting" | "weather" | "work" | "off" | "clock" | "dates" | "hours" | "late" | "weekend" | "start" | "sun" | "date" | "one";
 /** A clock time he said: "8:30", "8pm", "noon". `ap` when he said it (or "tonight" did). */
 export interface Said { h: number; m: number; ap: "am" | "pm" | null }
 export type Intent =
   | { k: "none" }
-  | { k: "help" } | { k: "thanks" } | { k: "hello" }
+  | { k: "help"; more?: boolean } | { k: "thanks" } | { k: "hello" }
   | { k: "workouts"; on: boolean }
   | { k: "steps"; on: boolean }
-  | { k: "day"; day: string; kind: DayKind }
-  | { k: "move"; day: string; what: string; to?: Said; by?: number }
+  | { k: "day"; day: string; kind: DayKind; to?: string } // to: several days off, the last one
+  | { k: "move"; day: string; what: string; to?: Said; by?: number; dayless?: boolean } // dayless: no day said ("move my meeting with TJ to 7")
   | { k: "skip"; day: string; what: string }
   | { k: "weekly_off"; dow: number; what: string }
-  | { k: "ask"; q: AskWhat; day: string }
+  | { k: "ask"; q: AskWhat; day: string; part?: DayPart }
   | { k: "paid"; bill: string }
   | { k: "bill_amount"; bill: string; amount: number }
   | { k: "task"; text: string; sure: boolean; remind?: boolean }
   | { k: "remind"; text: string; inMin: number }
-  | { k: "remindAt"; text: string; place: "work" | "home" | "off" }
+  | { k: "remindAt"; text: string; place: "work" | "home" | "off" | "before" }
+  | { k: "here"; where: "home" | "work" | "gym" | "up" | "leaving" | "back" }  // "I'm home" (Dec 29)
+  | { k: "night" }
+  | { k: "running"; mins: number | null; to: string | null }                  // "I'm running 20 minutes late"
+  | { k: "chat"; what: "how" | "praise" | "love" | "who" | "there" | "bad" | "listening" | "mind" | "verse" | "me" | "new" | "sick" | "ache" }
+  | { k: "shift"; day: string; start: Clock | null; end: Clock | null }       // "I work 10 to 6 Saturday"
+  | { k: "swapdays"; a: string; b: string }
+  | { k: "latework"; day: string } | { k: "same"; day: string } | { k: "maps"; to: string } | { k: "math"; text: string } | { k: "clearchat" } | { k: "listof"; kind: "calls" | "errands" | "buy"; place: string | null }
+  | { k: "groc"; do: "show" | "clear" | "off" | "got"; items: string[]; raw: string }
+  | { k: "startlist"; name: string; steps: string }
+  | { k: "clearday"; day: string; part: DayPart | null }
+  | { k: "extra"; x: ExtraSaid }                    // "study tonight", "devotional every morning", "lay out my day" (Dec 30)
+  | { k: "put"; what: string; part: StretchWord; day: string; raw: string } // "do the garbage cans after work"
+  | { k: "said"; text: string; was: Intent }      // a plain statement: the dump's ears read it, else what it would have been
+  | { k: "wake"; at: string; day: string | null }
   | { k: "done"; what: string; win: string; ago?: number }
   | { k: "undo" }
   | { k: "waiting"; who: string; what: string; by: string | null }
-  | { k: "open"; what: "shutdown" | "morning" | "dump" | "remembered" | "lists" | "study" | "bills" | "settings" | "brief" | "wins" | "money"; day?: "tomorrow" }
+  | { k: "open"; what: "shutdown" | "morning" | "dump" | "remembered" | "lists" | "study" | "bills" | "settings" | "brief" | "wins" | "money" | "ahead" | "week" | "jobs" | "prayers"; day?: "tomorrow" }
   | { k: "pushall"; day: string }
   | { k: "one"; text: string }
   | { k: "remember"; text: string; strong: boolean }
   | { k: "recall"; q: string; about?: boolean }
   | { k: "forget"; q: string }
   | { k: "lasttime"; what: string }
-  | { k: "find"; what: string; ask: "when" | "where" | "done" }
+  | { k: "find"; what: string; ask: "when" | "where" | "done" | "until" }
   | { k: "billpaid"; bill: string }
   | More
   | { k: "job"; job: JobSaid }
@@ -65,6 +85,7 @@ export type Intent =
   | { k: "newlist"; list: NewList }
   | { k: "list"; ask: ListAsk }
   | { k: "dump"; text: string; strong?: boolean }
+  | { k: "few"; text: string }                    // two things in one breath, both clear: done right here (Dec 29)
   | { k: "afford"; q: AffordQ }
   | { k: "money"; q: MoneyQ }
   | { k: "plan"; plan: Plan }
@@ -74,7 +95,7 @@ export type Intent =
   | { k: "prayers" }
   | { k: "claude"; text: string };
 
-export interface Ctx { today: string; bills?: string[]; envelopes?: string[]; facts?: { text: string }[]; lists?: { name: string }[]; dates?: KeptDate[]; jobs?: Job[]; debts?: Pick<Debt, "id" | "name" | "kind">[]; plain?: boolean }  // plain: a second look, when the more particular reading found nothing
+export interface Ctx { today: string; bills?: string[]; envelopes?: string[]; facts?: { text: string }[]; lists?: { name: string }[]; dates?: KeptDate[]; jobs?: Job[]; debts?: Pick<Debt, "id" | "name" | "kind">[]; plain?: boolean; nowMin?: number; part?: boolean; extras?: Named[]; /** He has nothing by that name: read it the way it was. */ noput?: boolean }  // plain: a second look, when the more particular reading found nothing
 
 const WD = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const WD_RE = "(sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:day)?";
@@ -91,9 +112,7 @@ export function dayRef(s: string, today: string): { day: string | null; rest: st
   if (m) return { day: addDays(today, 1), rest: cut(s, m), night: /night|evening/.test(m[2] || "") };
   m = new RegExp(`\\b(?:(on|this|next) )?${WD_RE}\\b`).exec(s);
   if (m && (/day$/.test(m[0]) || m[1])) {
-    let n = (wdIndex(m[2]) - dowOf(today) + 7) % 7;
-    if (m[1] === "next" && n === 0) n = 7;
-    return { day: addDays(today, n), rest: cut(s, m), night: false };
+    return { day: weekdayOn(m[2], today, m[1] === "next"), rest: cut(s, m), night: false }; // "next Friday" is next week's, everywhere (Dec 29)
   }
   return { day: null, rest: s, night: false };
 }
@@ -107,18 +126,18 @@ function weekly(s: string): { dow: number; rest: string } | null {
 }
 
 const REL = /\b(?:(back|later|forward|up|earlier|ahead|out)\s+)?(?:by\s+)?(an?\s+hour|half\s+an?\s+hour|(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)|(\d{1,3})\s*(?:minutes?|mins?|m))\b(?:\s+(later|earlier|back|forward|sooner|ahead))?/;
-const TIME = /(?:^|\s)(?:(?:at|to|till|until|for|by|around|from)\s+)?(noon|midnight|(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?|am|pm|a|p)?)(?=\s|$)/;
+const TIME = /(?:^|\s)(?:(?:at|to|till|until|for|by|around|from)\s+)?(noon|midnight|(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?|am|pm|a|p)?)(?=\s|$)/i;
 
 export function saidTime(s: string): { t: Said; rest: string } | null {
   const m = TIME.exec(s);
   if (!m) return null;
   let t: Said;
-  if (m[1] === "noon") t = { h: 12, m: 0, ap: "pm" };
-  else if (m[1] === "midnight") t = { h: 0, m: 0, ap: "am" };
+  if (/^noon$/i.test(m[1])) t = { h: 12, m: 0, ap: "pm" };
+  else if (/^midnight$/i.test(m[1])) t = { h: 0, m: 0, ap: "am" };
   else {
     const h = +m[2], mm = m[3] ? +m[3] : 0;
     if (h > 23 || mm > 59) return null;
-    const ap = m[4] ? (m[4][0] === "a" ? "am" : "pm") : null;
+    const ap = m[4] ? (/^a/i.test(m[4]) ? "am" : "pm") : null;
     if (ap && (h < 1 || h > 12)) return null;
     t = { h, m: mm, ap: h > 12 ? null : ap };
   }
@@ -137,11 +156,11 @@ export function resolveTime(t: Said, near: number, night = false): number {
 
 /* ---------- blocks he can name ---------- */
 export const ALIASES: [string, RegExp][] = [
-  ["study", /^(study|studying|study time|school|homework|reading|lesson)$/],
+  ["study", /^(study|studying|study time|school|homework|school ?work|reading|lesson)$/],
   ["wind", /^(wind ?down|bed ?time|bed|lights out)$/],
   ["shutdown", /^(shut ?down|close the day|closing the day)$/],
-  ["morning", /^(morning|morning routine|morning block|quiet time)$/],
-  ["gym", /^(gym|workout|lift|lifting|training|exercise|the gym)$/],
+  ["morning", /^(morning|morning routine|morning block|quiet time|devotionals?|devotions?|devos?|bible time)$/],
+  ["gym", /^(gym|work ?out|working out|lift|lifting|training|exercise|exercising|the gym)$/],
   ["family", /^(family|family time|home|home time|abby|abby time|home with abby)$/],
   ["work", /^(work|my shift|shift)$/],
   ["handyman", /^(handyman|handyman jobs?|jobs?)$/],
@@ -149,6 +168,7 @@ export const ALIASES: [string, RegExp][] = [
   ["drive-home", /^(drive home)$/],
 ];
 export const aliasOf = (what: string) => ALIASES.find(([, re]) => re.test(what))?.[0] ?? null;
+const nameFor = (key: string, mine?: Named[]) => mine?.find((e) => e.key === key)?.title.toLowerCase() ?? ({ morning: "devotional", wind: "wind down" } as Record<string, string>)[key] ?? key;
 const clean = (s: string) => s.replace(/^(?:(?:the|my|our|today'?s|tonight'?s|tomorrow'?s|this|that)\s+)+/, "").replace(/\s+(?:block|please|for me|again)$/, "").replace(/[.,!?]+$/, "").trim();
 
 const SCHOOL_RE = /\b(paper|essay|quiz|test|exam|midterm|final|homework|assignment|reading|presentation|sermon|project|thesis|greek|hebrew|study|studying|class)\b/;
@@ -163,7 +183,7 @@ function ask(s: string, q: boolean, today: string): Intent | null {
   // Asking for information, not for something to be done ("can you move…" goes to Claude).
   const info = q && /^(what|whats|what's|when|how|hows|how's|anything|any|am i|do i|have i|show me|tell me|give me|got|is there|are there)\b/.test(s)
     && !/\b(move|cancel|book|schedule|add|remind|find|change|reschedule|email|text|call|write|draft|help me|should i)\b/.test(s);
-  if (/^(next|what'?s next|whats next|now|what now)$/.test(bare) || (q && /\b(what'?s next|whats next|what now|what'?s now|what am i (doing|supposed to)|what should i (do|be doing)( now)?|where should i be|up next|next up|on now)\b/.test(s)))
+  if (/^(next|what'?s next|whats next|now|what now)$/.test(bare) || (q && /\b(what'?s next|whats next|what now|what'?s now|what am i (doing|supposed to(?: be doing| do)?)(?: right now| now)?$|what should i (do|be doing)( now)?|where should i be|up next|next up|on now)\b/.test(s)))
     return { k: "ask", q: "next", day: today };
   if (q && /\b((?:when|what time) (do|should|can|must|will) i (leave|head out|go|get going|need to leave)|leave by|when to leave|time to leave)\b/.test(s))
     return { k: "ask", q: "leave", day: d.day ?? today };
@@ -199,13 +219,16 @@ function ask(s: string, q: boolean, today: string): Intent | null {
 }
 
 /* ---------- tasks ---------- */
-const TASK_LEAD = /^(?:(?:please|hey nest|nest)[, ]+)?(remind me to|remind me about|reminder to|reminder:?|remember to|note to self:?(?: to)?|note:(?: to)?|don'?t (?:let me )?forget to|don'?t forget|i need to|i have to|i gotta|i've got to|i got to|need to|have to|gotta|todo:?|to do:?|add (?:a )?task:?|new task:?|task:?|add)\s+/;
+const TASK_LEAD = /^(?:(?:please|hey nest|nest)[, ]+)?(remind me to|remind me about|reminder to|reminder:?|remember to|note to self:?(?: to)?|note:(?: to)?|don'?t (?:let me )?forget to|don'?t forget|(?:i|we) (?:also |still |really |just |probably )*(?:need to|have to|gotta|got to|should|must|ought to)|(?:i|we)'ve got(?:ta| to)|(?:i|we) have got to|(?:i'?m|we'?re) (?:going to|gonna) (?:need to|have to)|(?:i|we)(?:'d| would) (?:like|love) to|(?:i|we) (?:want to|wanna)|(?:someone|somebody|one of us) (?:needs to|has to|should)|need to|have to|gotta|todo:?|to do:?|add (?:a )?task:?|new task:?|task:?|add)\s+/;
 const TASK_VERB = /^(call|text|email|e-mail|message|buy|pick up|grab|get|pay|send|book|schedule|fix|repair|order|return|clean|finish|write|check|look into|look at|mow|measure|quote|go to|drop off|bring|take|replace|install|paint|print|sign|submit|renew|cancel|clear|wash|vacuum|update|follow up|reply|respond|ask|tell|meet|plan|read|prep|prepare|sort|file|research|ship|sell|list|post|finish up|start on|work on|set up|hang|patch|caulk|seal|haul|deliver|invoice|bill|charge|pray|visit)\b/;
+/* Said on its own, a line that starts with one of these is a thing to do ("salt the walks", "put a new filter in…"). */
+const TASK_START = /^(call|text|email|e-mail|message|buy|pick up|grab|get|pay|send|book|schedule|fix|repair|order|return|clean|finish|write|check|look into|look at|mow|measure|quote|go to|drop off|bring|take|replace|install|paint|print|sign|submit|renew|cancel|clear|wash|vacuum|update|follow up|reply|respond|ask|tell|meet|plan|read|prep|prepare|sort|file|research|ship|sell|list|post|finish up|start on|work on|set up|hang|patch|caulk|seal|haul|deliver|invoice|bill|charge|pray|visit|put|set|turn|move|salt|shovel|plow|unlock|lock|open|close|sweep|mop|dust|wipe|scrub|empty|fill|refill|load|unload|rake|trim|cut|build|rotate|swap|switch|drain|flush|stack|store|feed|water|walk|leave|head out|stop by|swing by|run|make|cook|bake|smoke|grill|thaw|confirm|rsvp|register|sign up|apply|upload|download|back up|reset|restart|test|inspect|pack|unpack|organize|declutter|dig|plant|weed|prune|mount|assemble|remove|tear out|pull|dump|recycle|donate|exchange|pick out|drop|mail|scan|copy|record|edit|practice|rehearse|memorize|study|change|winterize|bleed|tighten|oil|grease|sharpen|sand|prime|stain|tile|grout|weld|wire|solder|drill|shop for)\b/;
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 /** A long line with several things in it ("…Tuesday. I'll need a tarp and then…"). */
 /** He's handing over a list, not saying one thing (Dec 14: "This is my to-do list for tomorrow first we will…"). */
-const LIST_TALK = /\b(?:to[- ]?do(?:s|\s+list)?|my list|the list|our list|(?:things|stuff) (?:i|we) (?:need|have|gotta|got) to (?:do|get done)|brain ?dump)\b/i;
+/* "I need to do the filters on Friday" isn't a list (Dec 29): "to do" counts only when it's the thing's name. */
+const LIST_TALK = /\b(?:to-dos?|todos?|to dos|to do list|(?:my|our|the) to do|my list|the list|our list|(?:things|stuff|what) (?:i|we)(?:'ve)? (?:need|have|gotta|got|want) to (?:do|get done)|brain ?dump)\b/i;
 /** 2 = clearly a list (straight to the dump, sorted); 1 = maybe a few things (offer); 0 = one thing. */
 export function listStrength(t: string, pieces?: (t: string) => string[]): 0 | 1 | 2 {
   const w = t.trim().split(/\s+/).filter(Boolean).length;
@@ -223,18 +246,65 @@ export function looksLikeMany(t: string, pieces?: (t: string) => string[]): bool
   return (t.match(/[.;!?]\s+\S/g) || []).length >= 2;
 }
 
+/* "Can you move study after family time?": asked for nicely. What the phone can do, it does; the rest is Claude's, never a task. */
+const POLITE = /^(?:(?:hey|hi|ok|okay|so|and|um)[, ]+)*(?:perch[, ]+)?(?:can|could|would|will) you\b/i;
+const CHANGE = /^(?:move|push|bump|shift|change|reschedule|cancel|skip|block|make|create|set|mark|save|log|book|schedule)\b/i;
+
 /** What he said → what he means. `pieces` is the dump's splitter (passed in, so this stays pure). */
 export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string[]): Intent {
-  const said = norm(raw);
+  const i = read(raw, ctx, pieces);
+  if (!POLITE.test(norm(raw))) return i;
+  if ((i.k === "moveday" || i.k === "cancelplan") && i.raw) return { ...i, raw: norm(raw) }; // not on his list? his own words go to Claude
+  if (((i.k === "task" && !i.remind) || (i.k === "dump" && !i.strong)) && CHANGE.test(i.text.replace(POLITE, "").replace(/^\s*(?:please\s+)?/i, ""))) return { k: "claude", text: norm(raw) };
+  return i;
+}
+/** "We're out of milk and I have a dentist appointment at 3": each half is plain enough to just do. */
+const DOES = new Set<Intent["k"]>(["extra", "skip", "day", "shift", "keepdate", "remind", "remindAt", "waiting", "paid", "pray", "done", "groc"]); // Perch just does these (lib/dump-do.ts)
+const clearOne = (i: Intent) => DOES.has(i.k) || (i.k === "plan" ? !!i.plan.start : i.k === "task" ? i.sure : i.k === "shop" || i.k === "headsup" || (i.k === "remember" && i.strong));
+function twoOf(said: string, own: string, ctx: Ctx, pieces?: (t: string) => string[]): Intent | null {
+  if (!pieces || ctx.part || LIST_TALK.test(said) || said.split(/\s+/).length > 45) return null;
+  const ps = pieces(said);
+  return ps.length === 2 && ps.every((x) => clearOne(read(x, { ...ctx, part: true }))) ? { k: "few", text: own } : null;
+}
+/** More than one thing, and each stands on its own: "I'm off Friday and we're out of milk", "pray for Thomas and call Dave
+    tomorrow". It has to be asked first, or the first one takes the rest along with it (Dec 29: the milk was lost). */
+function several(said: string, own: string, ctx: Ctx, pieces?: (t: string) => string[]): Intent | null {
+  if (!pieces || ctx.part || ctx.plain || said.split(/\s+/).length < 4 || LIST_TALK.test(said) || /^[^.!?]{3,60}:\s|\bprayer list\b/i.test(said)) return null;
+  const ps = pieces(said); if (ps.length < 2 || (said.split(/\s+/).length < 6 && ps.some((x) => x.trim().split(/\s+/).length < 2))) return null; // "call Dave and text Marty" is two; "sweep and mop" is one
+  const each = ps.map((x) => read(x, { ...ctx, part: true }, pieces)), clear = each.filter(clearOne).length;
+  if (ps.length === 2) return clear === 2 && said.split(/\s+/).length <= 45 ? { k: "few", text: own } : null;
+  return clear >= 2 && !listSaid(said, pieces) ? { k: "dump", text: own, strong: true } : null;
+}
+function read(raw: string, ctx: Ctx, pieces?: (t: string) => string[]): Intent {
+  // What he said, made plain (Dec 29: "at 6:30 in the morning" was read as 6:30 PM). `own` is his words as he said them,
+  // for what's kept word for word: a fact, a prayer, a dump, a question for Claude.
+  const ed = { today: ctx.today, nowMin: ctx.nowMin ?? 12 * 60 }, heard = hear(raw, ctx.today) || norm(raw), said = plainly(heard, ed);
+  const own = said !== heard && /^remember /.test(said) ? said : norm(raw); // "save this number, 208…, it's the boiler guy"
   if (!said) return { k: "none" };
   const s = said.toLowerCase();
   const plain = s.replace(/[.!]+$/, "").trim();
   const q = isQuestion(said, s);
   const today = ctx.today;
 
-  if (/^(help|\?|what can (you|i) (do|say|ask)( here)?|how do i (use|talk to) (this|you|nest)|what do you do)\??$/.test(plain)) return { k: "help" };
+  if (/^(help|\?|what can (you|i) (do|say|ask)( here)?|how do i (use|talk to) (this|you|nest)|what do you do|what are you able to do|show me what you can do)\??$/.test(plain)) return { k: "help" };
+  if (/^(?:show me |give me )?(?:some )?(?:more|other) (?:ideas|examples|things (?:you can do|to try))\??$|^what else can (?:you|i) (?:do|say|ask)\??$/.test(plain)) return { k: "help", more: true };
   if (/^(thanks|thank you|thx|ty|ok|okay|k|cool|great|nice|perfect|awesome|got it|sounds good|appreciate it|good|done)( (nest|so much|man|buddy|again))?!*$/.test(plain)) return { k: "thanks" };
   if (/^(hi|hey|hello|yo|good (morning|afternoon|evening)|morning|evening)( (nest|there|buddy))?!*$/.test(plain)) return { k: "hello" };
+
+  // "Study tonight", "gym tomorrow", "my day starts at 6": his extras, said yes to out loud (Dec 30).
+  const exc = { today, nowMin: ed.nowMin, extras: ctx.extras }, ex = ctx.plain ? null : extraSaid(said, exc), ex2 = ex || ctx.plain || ctx.part ? null : twoExtras(said, exc);
+  if (ex2) return { k: "few", text: ex2 };
+  if (ex) return ex.do === "off" ? { k: "skip", day: ex.day, what: nameFor(ex.key, ctx.extras) } : ex.do === "add" && ex.at && !ex.more ? { k: "move", day: ex.day, what: nameFor(ex.key, ctx.extras), to: ex.at } : { k: "extra", x: ex };
+  if (/^(?:i |we )?(?:just |already |finally )*(?:read|had|did|got through) (?:my |our |the )?(?:devotionals?|devotions?|devos?|quiet time|bible time)(?: (?:already|today|this morning|tonight))?$/.test(plain)) return { k: "done", what: "devotional", win: "Devotional" };
+  const each = q || ctx.part || ctx.plain ? null : eachDay(heard, today); if (each && each.length <= 3) return { k: "few", text: each.join(" and ") };
+  const sev = q ? null : several(said, own, ctx, pieces); if (sev) return sev;
+
+  // "Do the garbage cans after work", "put BambooHR at work": into that stretch of the day, no clock.
+  const pt = /\?\s*$/.test(said) || /^do (?:i|we|you|they)\b/.test(s) || ctx.noput || ctx.part ? null : stretchMove(said, today); if (pt && !aliasOf(pt.what)) return { k: "put", ...pt };
+
+  // "I don't work tomorrow", "what's late?", "what's on the grocery list?", "I'm home", "goodnight" (Dec 29).
+  const day = ctx.plain ? null : everydayOf(said, q, ed);
+  if (day && !(day.k === "startlist" && listSaid(said, pieces)) && !(day.k === "recall" && find(said, ctx.facts ?? []).length === 0 && ctx.jobs?.length && jobSaid(said, ctx.jobs, q))) return day;
 
   // Running the app by voice (Dec 26): "undo that", "close the day", "start my morning". These used to become tasks.
   if (/^(?:(?:oops|no|wait|sorry|actually)[, ]+)?(?:undo(?: (?:that|it|the last one|last))?|take (?:that|it) back|scratch that|never ?mind(?: that)?|put (?:that|it) back)$/.test(plain)) return { k: "undo" };
@@ -250,7 +320,7 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
 
   // His prayer list (Dec 12): "pray for Sarah's mom: surgery Friday at 8", "add the Harpers to my prayer list".
   if (/^(?:(?:open|show|see|view|pull up)\s+)?(?:me\s+)?(?:my|the)?\s*prayer\s*list\??$|^(?:my\s+)?prayers\??$|^what(?:'s| is) on my prayer list\??$/.test(plain)) return { k: "prayers" };
-  const pr = prayerOf(said);
+  const pr = prayerOf(bareOf(own));
   if (pr) return { k: "pray", ...pr };
 
   // The debt plan (Dec 29): "the Visa balance is $4,860", "I paid $300 on the Visa", "when will we be debt free?"
@@ -316,7 +386,7 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
 
   // The rest of what he'd naturally say (Dec 26): "push the filters to Friday", "Dave got back to me", "cancel the haircut".
   if (!q && !ctx.plain && listStrength(said, pieces) < 2) {
-    const mr = moreOf(said, today, { dayRef: (x, t) => dueDay(x, t) ?? (/^next week$/i.test(x.trim()) ? { day: addDays(t, ((8 - dowOf(t)) % 7) || 7), rest: "" } : null), saidTime, durMin, aliasOf });
+    const mr = moreOf(said, today, { dayRef: (x, t) => dueDay(x, t) ?? (/^next week$/i.test(x.trim()) ? { day: addDays(t, ((8 - dowOf(t)) % 7) || 7), rest: "" } : /^(?:(?:the )?(?:first|start|beginning) of )?next month$/i.test(x.trim()) ? { day: `${addDays(`${t.slice(0, 8)}28`, 5).slice(0, 8)}01`, rest: "" } : null), saidTime, durMin, aliasOf });
     if (mr) return mr;
     const fc = /^(?:(focus|work|study|read)(?: on)?(?: (?:the |my )?(.+?))?) for (.+?)(?: (?:today|tonight|now))?$/.exec(plain), fm = fc ? durMin(fc[3]) : null;
     if (fc && fm && fm >= 10 && fm <= 8 * 60) return { k: "blocktime", what: tidy(fc[2] ?? (fc[1] === "study" || fc[1] === "read" ? fc[1] : "Focus")), day: today, mins: fm };
@@ -331,8 +401,10 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   // Perch remembers (Dec 26): "remember the PF filter is 20x25x4", then "what size is the PF filter?".
   const facts = ctx.facts ?? [];
   if (!q) {
-    const keep = rememberOf(said);
-    if (keep?.strong) return pieces && pieces(said).length > 1 ? { k: "dump", text: said, strong: true } : { k: "remember", text: keep.text, strong: true };
+    const keep = rememberOf(bareOf(own));
+    // "Remember my dentist appointment is Thursday at 2": that's for his calendar, not a fact to look up.
+    if (keep?.strong) { const p = planOf(keep.text, today, { nowMin: ctx.nowMin }); if (p?.start && !p.moved && isPlanTitle(p.title)) return { k: "plan", plan: p }; }
+    if (keep?.strong) return pieces && pieces(said).length > 1 ? { k: "dump", text: own, strong: true } : { k: "remember", text: keep.text, strong: true };
     const fg = forgetOf(said);
     if (fg && (find(fg, facts).some((h) => h.full) || (/birthday|bday|anniversary|baptism|graduation|due date/i.test(fg) && dateNamed(fg, ctx.dates ?? [])))) return { k: "forget", q: fg };
   } else {
@@ -354,10 +426,13 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   }
 
   // "Remind me in 20 minutes to…", "remind me Friday at 2 to…", "remind me when I get to work to…" (Dec 26).
+  // "Set an alarm for 5", "wake me up at 5 tomorrow": in the morning, unless he says otherwise.
+  const wake = !q && /^(?:(?:set|make|start) (?:an |my |the )?alarm(?: clock)?(?: (?:for|at|to))?|wake me(?: up)?(?: (?:at|by))?|get me up(?: (?:at|by))?)\s+(.+)$/i.exec(said.replace(/[.!]+$/, ""));
+  if (wake) { const w = timeIn(/^\d/.test(wake[1]) ? `at ${wake[1]}` : wake[1], dayIn(wake[1], today)); if (w) { const c = w.start, late = /\b(?:tonight|this (?:afternoon|evening)|in the (?:afternoon|evening)|nap)\b/i.test(wake[1]), h = !c.ap && c.h < 12 && !late ? { min: c.h * 60 + c.m } : clockMins(c, "wake me"), m = h.min, d = dayIn(wake[1], today)?.day; return { k: "wake", at: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, day: d ?? null }; } }
   if (!q && listStrength(said, pieces) < 2) { const rm = remindOf(said); if (rm) return rm; }
 
   // A list he's handing over (Dec 14): straight to the dump, sorted. Never a calendar plan or one long task.
-  if (!q && listStrength(said, pieces) === 2) return { k: "dump", text: said, strong: true };
+  if (!q && listStrength(said, pieces) === 2) return twoOf(said, own, ctx, pieces) ?? { k: "dump", text: own, strong: true };
 
   // Steps on the quiet blocks, and workouts on gym days (both also in Settings).
   if (/\bsteps\b/.test(s) && !/\bstep (by|one)\b/.test(s)) {
@@ -371,7 +446,12 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   }
 
   // Questions Perch can answer here.
-  if (q || words(plain) <= 3) { const a = ask(s, q, today); if (a) return a; }
+  if (q || words(plain) <= 3) {
+    const a = ask(s, q, today);
+    // "Do I have anything Friday morning?": that part of the day, not all of it (Dec 29).
+    const pt = a?.k === "ask" && /^(?:today|tomorrow|meetings|free)$/.test(a.q) ? /\b(morning|afternoon|evening|night|tonight)\b/.exec(s.replace(/\bgood (?:morning|evening)\b/, "")) : null;
+    if (a) return pt && a.k === "ask" ? { ...a, part: /night|evening/.test(pt[1]) ? "evening" : (pt[1] as DayPart) } : a;
+  }
 
   // Bills: "paid chase", "chase is paid", "T-Mobile is $92 this month".
   const bills = ctx.bills ?? [];
@@ -394,11 +474,14 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   if (!q) { const dn = doneOf(said); if (dn) return { k: "done", ...dn }; }
 
   // A plan with a day: "coffee with Marty Friday 3:30 at Java", "dentist Thursday at 3" → his calendar (Dec 11).
-  if (!q) { const p = planOf(said, today); if (p) return { k: "plan", plan: p }; }
+  if (!q) { const p = planOf(said, today, { nowMin: ctx.nowMin }); if (p) return { k: "plan", plan: p }; }
+  // "My Greek quiz is Wednesday at 11:59 PM": that's when it's due.
+  const eod = !q && /^(?:my |the |our )?(.{2,50}?) (?:is|are) (?:due )?(?:on |by )?(.{3,30}?) (?:at |by )?(?:11:(?:3|4|5)\d PM|midnight)$/i.exec(said.replace(/[.!]+$/, ""));
+  if (eod && !/^(it|that|this)$/i.test(eod[1])) return { k: "task", text: tidy(`${eod[1]} due ${eod[2]}`), sure: true };
 
   if (!q) {
     // "The furnace filter is 20x25x4", with no "remember": only good for looking up, so it's kept (with a way out).
-    const plainFact = rememberOf(said);
+    const plainFact = rememberOf(bareOf(own));
     if (plainFact) return { k: "remember", text: plainFact.text, strong: false };
     // "Gym code": a few bare words that name something he told Perch.
     if (words(plain) <= 6 && !TASK_VERB.test(s) && terms(said).soft.length && find(said, facts).some((h) => h.full)) return { k: "recall", q: said };
@@ -421,6 +504,10 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
       const what = clean(wk.rest.replace(/\b(no more|no|not|skip|drop|stop|cancel|remove|without|i don'?t|don'?t|do|have|any|anymore|on)\b/g, " ").replace(/\s+/g, " ").trim());
       if (what) return { k: "weekly_off", dow: wk.dow, what };
     }
+
+      // "Move study to tomorrow": tonight's is off; tomorrow has its own (Dec 29: it became a task, "Move study to").
+    const later = /^(?:please )?(?:move|push|bump|shift|save|put off)\s+(.+?)\s+(?:to|till|until|for)\s+(.+)$/.exec(plain), to1 = later && aliasOf(clean(later[1])) ? dayRef(later[2], today) : null;
+    if (later && to1?.day && to1.day > today && !to1.rest.trim()) return { k: "skip", day: today, what: clean(later[1]) };
 
     // "Skip study tonight", "no gym today".
     const sk = /^(?:let'?s |i'?ll |i'?m |i will |gonna |going to )?(skip|skipping|cancel|drop|scrap|ditch|bail on|no|not doing|forget|pass on)\s+(.+)$/.exec(plain);
@@ -448,25 +535,33 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
     if (by != null || to) {
       const what = clean(rest.replace(/\b(back|later|earlier|forward|up)\b/g, " ").replace(/\s+/g, " "));
       const known = aliasOf(what);
-      const strong = mv && /^(move|push|shift|bump|slide|reschedule)$/.test(mv[1]);
+      const strong = mv && (/^(move|push|shift|bump|slide|reschedule)$/.test(mv[1]) || (mv[1] === "change" && /\bto (?:\d|noon|midnight)/.test(mv[2])));
       if (what && (known || (strong && words(what) <= 5))) {
         if (to && d3.night && to.ap == null && to.h <= 12) to = { ...to, ap: "pm" };
-        return { k: "move", day: d3.day ?? today, what, ...(to ? { to } : {}), ...(by != null ? { by } : {}) };
+        return { k: "move", day: d3.day ?? today, what, ...(to ? { to } : {}), ...(by != null ? { by } : {}), ...(d3.day || known ? {} : { dayless: true }) };
       }
     }
   }
 
+  // "I'm fixing the deck tomorrow at 9", "we're going to paint the lobby Saturday": to do, on its day.
+  const doing = !q && /^(?:(?:i'?m|i am|we'?re|we are|i'?ll|i will|we'?ll|we will) (?:(?:also|just|still|probably|then) )*(?:(?:going to|gonna|planning (?:to|on)) )?|(?=[a-z]+ing\b))(.+)$/i.exec(said.replace(/[.!]+$/, ""));
+  if (doing && (isChore(doing[1]) || /^going to\s/i.test(doing[1])) && !/\b(?:late|behind)\b/i.test(doing[1]) && (dayIn(doing[1], today) || timeIn(doing[1]))) return { k: "task", text: tidy(unGerund(doing[1])), sure: true };
+  // "I'll be home at 6", "I told Abby I'd be home by 6": where he has to be, with its time.
+  const prom = !q && /^(?:(?:i|we) (?:told|promised) ([\w' ]{2,20}?) (?:that )?)?(?:i|we)(?:'d|'ll| would| will) (be (?:home|there|back|at \w[\w' ]{1,24}|done|ready).*)$/i.exec(said.replace(/[.!]+$/, ""));
+  if (prom && /\d|noon/.test(prom[2])) return { k: "task", text: tidy(prom[2]), sure: true };
   // Tasks: "remind me to…", "call Dave tomorrow", or a short note.
   const lead = TASK_LEAD.exec(said.toLowerCase());
+  if (lead && !q && pieces && pieces(said).length === 2) { const two = twoOf(said, own, ctx, pieces); if (two) return two; }
   if (lead && !q) return { k: "task", text: tidy(said.slice(lead[0].length)), sure: true, ...(/^remind/.test(lead[1]) ? { remind: true } : {}) };
-  if (looksLikeMany(said, pieces)) return { k: "dump", text: said, strong: false };
+  if (looksLikeMany(said, pieces)) return twoOf(said, own, ctx, pieces) ?? { k: "dump", text: own, strong: false };
   if (q && (find(said, facts).some((h) => h.full) || factAsk(said))) return { k: "recall", q: said };
-  if (q) return { k: "claude", text: said };
-  if (TASK_VERB.test(s)) return { k: "task", text: tidy(said), sure: true };
+  if (q) return { k: "claude", text: own };
+  if (TASK_START.test(s)) return { k: "task", text: tidy(said), sure: true };
   // "Turn in the church safety form by January 8": a thing to do, with its day (Dec 29).
   if (words(plain) <= 16 && !/^(?:i|i'm|im|i've|we|we're|he|she|they|it|it's|this|that)\b/.test(s) && /\b(?:due|by|before)\s+(?:the\s+)?(?:(?:sun|mon|tues?|wednes|thurs?|fri|satur)day|tomorrow|end of|\d{1,2}(?:\/|st|nd|rd|th)|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d)/.test(s)) return { k: "task", text: tidy(said), sure: true };
-  if (words(plain) <= 8 && !/^(i|i'm|im|i've|we|we're|it|it's|this|that|my)\b/.test(s)) return { k: "task", text: tidy(said), sure: false };
-  return { k: "claude", text: said };
+  // A plain statement: "the church needs trash bags", "Dave wants the deck done by Friday". The dump's ears know what to make of it (Dec 29).
+  const was: Intent = words(plain) <= 8 && !/^(i|i'm|im|i've|we|we're|it|it's|this|that|my)\b/.test(s) ? { k: "task", text: tidy(said), sure: false } : { k: "claude", text: own };
+  return pieces && !ctx.plain && !ctx.part ? { k: "said", text: own, was } : was;
 }
 
 /* ---------- reminders and check-offs (Dec 26) ---------- */
@@ -493,6 +588,8 @@ export function remindOf(said: string): Intent | null {
   if (m) { const n = durMin(m[2]); if (n) return { k: "remind", text: tidy(m[1]), inMin: n }; }
   m = new RegExp(`${RM} (?:when|once|as soon as) i(?:'m| am)? (?:get |got |arrive |am )?(to work|at work|in to work|into work|home|to the house|off work|off|done with work|done work|leave work|out of work),? to (.+)$`, "i").exec(t);
   if (m) return { k: "remindAt", text: tidy(m[2]), place: /home|house/i.test(m[1]) ? "home" : /off|done|leave|out/i.test(m[1]) ? "off" : "work" };
+  m = new RegExp(`${RM} before (?:work|i (?:leave|go)(?: for work| to work)?),? to (.+)$`, "i").exec(t);
+  if (m) return { k: "remindAt", text: tidy(m[1]), place: "before" };
   m = new RegExp(`${RM} (${WHENW})(?:to|about|that) (.+)$`, "i").exec(t);
   if (m) return { k: "task", text: tidy(`${m[2]} ${m[1].trim().replace(/,$/, "")}`), sure: true, remind: true };
   return null;
@@ -513,7 +610,8 @@ export function waitingOf(said: string, today: string): { who: string; what: str
   return { who: who.charAt(0).toUpperCase() + who.slice(1), what, by };
 }
 /** "I salted the walks", "called Dave", "we hung the lights": the plain past, and the verb it came from. */
-const PAST: Record<string, string> = { swept: "sweep", hung: "hang", sent: "send", paid: "pay", bought: "buy", sold: "sell", built: "build", wrote: "write", fed: "feed", "took out": "take out", "set up": "set up", "put away": "put away", "turned in": "turn in", "picked up": "pick up", "dropped off": "drop off", "got rid of": "get rid of" };
+const PAST: Record<string, string> = { swept: "sweep", hung: "hang", sent: "send", paid: "pay", bought: "buy", sold: "sell", built: "build", wrote: "write", fed: "feed", "took out": "take out", "set up": "set up", "put away": "put away", "turned in": "turn in", "picked up": "pick up", "dropped off": "drop off", "got rid of": "get rid of",
+  "went to": "go to", "talked to": "talk to", "talked with": "talk to", "met with": "meet with", met: "meet", made: "make", brought: "bring", gave: "give", told: "tell", helped: "help", took: "take", "took down": "take down", "took back": "take back", "put up": "put up", "cleaned up": "clean up", "cleaned out": "clean out", "signed up": "sign up", "sent out": "send out", "looked at": "look at", "looked into": "look into", "worked on": "work on", prayed: "pray", visited: "visit", preached: "preach", taught: "teach", watched: "watch", moved: "move", hauled: "haul", "hauled off": "haul off", ran: "run", dug: "dig", drove: "drive" };
 for (const v of "salt shovel plow call text email message order fix repair replace change install clean wash vacuum mop paint patch caulk seal mow rake haul deliver return schedule book submit sign file print invoice bill mail ship list measure quote assemble organize sort empty study update renew cancel walk load unload stack test winterize inspect grout sand stain prime tile weld wire plumb unclog drain flush lock unlock dust polish wipe scrub trim cut weed water feed rotate smoke grill bake cook wrap pack unpack finish".split(" ")) {
   const p = /e$/.test(v) ? v + "d" : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + "ied" : /^(?:mop|ship|trim|plan|stop|wrap|unplug|scrub|unclog)$/.test(v) ? v + v.slice(-1) + "ed" : v + "ed";
   if (v !== "cut" && v !== "feed") PAST[p] = v;
@@ -537,7 +635,7 @@ export function doneOf(said: string): { what: string; win: string; ago?: number 
   if (m && PAST[m[2].toLowerCase()]) { const o = out(`${PAST[m[2].toLowerCase()]} ${bare(m[1])}`); return o && { what: o.what, win: tidy(`${m[2]} ${m[1]}`) }; }
   // "I salted the walks", "called Dave" (but not a story: "I called Dave and he wants a quote").
   m = PAST_RE.exec(t);
-  if (m && !/\b(?:and|but|so|because)\s+(?:he|she|they|it|we|i|now|need|wants?)\b|\b(?:wants?|needs?|said|says)\b|\bmy mind\b/i.test(m[3]) && (m[1] || (t.split(" ").length <= 8 && !/^(?:set up|put away)$/i.test(m[2])))) { // "set up chairs" is a thing to do; "I set up the chairs" is done
+  if (m && !(/^(?:told|gave)$/i.test(m[2]) && /\b(?:i|we)(?:'d|'ll| would| will| could| can)\b/i.test(m[3])) && !/\b(?:and|but|so|because)\s+(?:he|she|they|it|we|i|now|need|wants?)\b|\b(?:wants?|needs?|said|says)\b|\bmy mind\b|\bmistakes?\b|\ba mess\b|\bsure\b/i.test(m[3]) && !(/^took$/i.test(m[2]) && /^(?:off|the day|a day|forever|a while|too|longer|time)\b/i.test(m[3])) && !(/^(?:moved|ran|told|gave)$/i.test(m[2]) && /\b(?:to|until|out|back|late|into|over) (?:\d|noon|(?:sun|mon|tues|wednes|thurs|fri|satur)day|tomorrow|next|of|by)\b|^(?:out|late|into|over|behind)\b/i.test(m[3])) && (m[1] || (t.split(" ").length <= 8 && !/^(?:set up|put away)$/i.test(m[2])))) { // "set up chairs" is a thing to do; "I set up the chairs" is done
     const ago = /\byesterday\b/i.test(m[3]) ? 1 : 0, obj = m[3].replace(/\s*\b(?:yesterday|last night)\b/i, "").trim();
     const o = out(`${PAST[m[2].toLowerCase()]} ${bare(obj)}`);
     if (o && obj) return { what: o.what, win: tidy(`${m[2]} ${bare(obj) === obj ? obj : obj.replace(/\s+(?:today|already|now|just now|this morning|tonight|for today)$/i, "")}`), ...(ago ? { ago } : {}) };
@@ -548,25 +646,6 @@ export function doneOf(said: string): { what: string; win: string; ago?: number 
 }
 
 const tidy = (t: string) => { const x = t.replace(/\s+to my (list|tasks|inbox)$/i, "").trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
-
-/** "chase" → "Chase Card" (a word of the bill's name starts with what he said). */
-/** "Pray for X", "prayer request: X", "add X to my prayer list" → the prayer, and any specifics after a colon or dash. */
-export function prayerOf(said: string): { text: string; notes?: string } | null {
-  const t = norm(said).replace(/[.!]+$/, "");
-  const m =
-    /^(?:please\s+)?(?:add\s+(?:a\s+)?)?prayer(?:\s+request(?:\s+for)?\s*[:\-–—]?|\s+for|\s*[:\-–—])\s*(.+)$/i.exec(t) ?? // not "prayer meeting Thursday"
-    /^(?:i\s+(?:need|want|have|got)\s+to\s+|(?:please\s+)?remember\s+to\s+|remind\s+me\s+to\s+|let'?s\s+|please\s+)?pray\s+(?:for|about|over)\s+(.+)$/i.exec(t) ??
-    /^(?:add|put)\s+(.+?)\s+(?:to|on)\s+(?:my|the|our)\s+prayer\s+list$/i.exec(t) ??
-    /^(?:add|put)\s+(?:to|on)\s+(?:my|the|our)\s+prayer\s+list\s*[:,]?\s+(.+)$/i.exec(t) ??
-    /^(.+?)\s+(?:goes\s+)?on\s+(?:my|the)\s+prayer\s+list$/i.exec(t);
-  if (!m) return null;
-  const all = m[1].trim();
-  const cut = /\s*(?::|—|–|\s-\s|\.\s+)\s*/.exec(all);
-  const text = (cut ? all.slice(0, cut.index) : all).trim();
-  const notes = cut ? all.slice(cut.index + cut[0].length).trim() : "";
-  if (!text) return null;
-  return notes ? { text, notes: notes.charAt(0).toUpperCase() + notes.slice(1) } : { text };
-}
 
 export function billMatch(said: string, names: string[]): string | null {
   const w = said.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\b(the|my|bill|card|payment)\b/g, " ").replace(/\s+/g, " ").trim();
@@ -582,24 +661,44 @@ export function billMatch(said: string, names: string[]): string | null {
 
 /* ---------- a few words back ---------- */
 const monthDayWord = (d: string) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+d.slice(5, 7) - 1]} ${+d.slice(8)}`;
-const DAYW = (day: string, today: string) => (day === today ? "today" : day === addDays(today, 1) ? "tomorrow" : WD[dowOf(day)][0].toUpperCase() + WD[dowOf(day)].slice(1));
+/* "Friday" is this week's. Further out it says which one: "Friday, Jan 15" (Dec 29). */
+const DAYW = (day: string, today: string) => { const w = WD[dowOf(day)][0].toUpperCase() + WD[dowOf(day)].slice(1), n = Math.round((Date.parse(day) - Date.parse(today)) / 864e5); return day === today ? "today" : n === 1 ? "tomorrow" : Math.abs(n) > 6 ? `${w}, ${monthDayWord(day)}` : w; };
 export const dayWord = DAYW;
 /** "15:30" → "3:30 PM" */
 export const clock = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return `${((h + 11) % 12) + 1}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; };
 export const KIND_WORDS: Record<DayKind, string> = { off: "a day off", handyman: "a handyman day", work: "a work day", usual: "your usual day" };
 
+const PUTW: Record<StretchWord, string> = { before: "Before work", after: "After work", work: "At work", home: "At home", drive: "On the drive", morning: "This morning", afternoon: "This afternoon", evening: "Tonight", any: "Anytime" };
 /** What Perch will do with it, shown under the box while he types (so nothing happens by surprise). */
+/** "9 AM", or "9–10:30 AM" when it isn't the usual hour. */
+export function spanSaid(a: string, b: string | null | undefined): string {
+  const len = b ? (+b.slice(0, 2) - +a.slice(0, 2)) * 60 + +b.slice(3) - +a.slice(3) : 60;
+  return !b || len === 60 || len <= 0 ? clock(a) : (a < "12:00") === (b < "12:00") ? `${clock(a).slice(0, -3)}–${clock(b)}` : `${clock(a)}–${clock(b)}`;
+}
 export function preview(i: Intent, today: string, labels: string[] = []): string {
   switch (i.k) {
     case "dateday": return i.day ? `Date day · ${WD[new Date(i.day + "T12:00:00").getDay()].replace(/^./, (c) => c.toUpperCase())}` : "No date day this week";
-    case "none": case "thanks": case "hello": return "";
+    case "none": case "thanks": case "hello": case "here": case "night": case "chat": return "";
+    case "running": return "Next up, and who to tell";
+    case "latework": return "Your hours";
+    case "same": return `The same, for ${DAYW(i.day, today)}`;
+    case "maps": return `The way to ${i.to}`;
+    case "math": return i.text.replace(/\.$/, "");
+    case "listof": return "Looks at your list";
+    case "clearchat": return "Clears this conversation";
+    case "shift": { const w = (c: Clock) => `${((c.h + 11) % 12) + 1}${c.m ? `:${String(c.m).padStart(2, "0")}` : ""}`; return `Work ${i.start && i.end ? `${w(i.start)} to ${w(i.end)}` : i.start ? `starts at ${w(i.start)}` : `ends at ${w(i.end!)}`} · ${DAYW(i.day, today)}`; }
+    case "swapdays": return `Swaps ${DAYW(i.a, today)} and ${DAYW(i.b, today)}`;
+    case "groc": return i.do === "show" ? "Shows the grocery list" : i.do === "clear" ? "Clears the grocery list" : i.do === "off" ? "Takes it off the grocery list" : "Checks it off the grocery list";
+    case "startlist": return `Starts a list · ${i.name}`;
+    case "clearday": return `Clears ${!i.part ? DAYW(i.day, today) : i.day === today ? (i.part === "evening" ? "tonight" : `this ${i.part}`) : `${DAYW(i.day, today)} ${i.part}`}`;
+    case "said": return preview(i.was, today, labels);
     case "help": return "Shows what Perch understands";
     case "workouts": return i.on ? "Turns workouts on" : "Turns workouts off";
     case "steps": return i.on ? "Brings the steps back" : "Hides the steps";
-    case "day": return `Makes ${DAYW(i.day, today)} ${KIND_WORDS[i.kind]}`;
-    case "move": return `Moves ${i.what}${i.by != null ? ` ${Math.abs(i.by)} min ${i.by > 0 ? "later" : "earlier"}` : ""} · ${DAYW(i.day, today)}`;
+    case "day": return i.to ? `Days off · ${DAYW(i.day, today)} through ${DAYW(i.to, today)}` : `Makes ${DAYW(i.day, today)} ${KIND_WORDS[i.kind]}`;
+    case "move": return `Moves ${i.what}${i.by != null ? ` ${Math.abs(i.by)} min ${i.by > 0 ? "later" : "earlier"}` : i.to ? ` to ${i.to.h === 12 && i.to.ap === "pm" && !i.to.m ? "noon" : `${((i.to.h + 11) % 12) + 1}${i.to.m ? `:${String(i.to.m).padStart(2, "0")}` : ""}${i.to.ap ? ` ${i.to.ap.toUpperCase()}` : ""}`}` : ""}${i.dayless ? "" : ` · ${DAYW(i.day, today)}`}`;
     case "skip": return `Skips ${i.what} · ${DAYW(i.day, today)}`;
-    case "weekly_off": return `No ${i.what} on ${WD[i.dow][0].toUpperCase() + WD[i.dow].slice(1)}s`;
+    case "weekly_off": return `Off your usual week · ${WD[i.dow][0].toUpperCase() + WD[i.dow].slice(1)}s`;
     case "ask": return "Perch answers right here";
     case "paid": return `Marks ${i.bill} paid`;
     case "bill_amount": return `Sets ${i.bill} to $${i.amount}`;
@@ -607,12 +706,14 @@ export function preview(i: Intent, today: string, labels: string[] = []): string
     case "dump": return i.strong ? "A list · Perch sorts it in the dump" : "A few things · Perch offers to sort them";
     case "money": return "Checks the budget";
     case "afford": return i.q.amount != null ? `Checks the budget · $${i.q.amount}` : "Checks the budget";
-    case "plan": return i.plan.start ? `Adds to your calendar · ${DAYW(i.plan.day, today)} ${clock(i.plan.start)}` : `Adds to your calendar · ${DAYW(i.plan.day, today)} · asks the time`;
+    case "plan": return i.plan.start ? `Adds to your calendar · ${DAYW(i.plan.day, today)} ${spanSaid(i.plan.start, i.plan.end)}` : i.plan.allDay ? `Adds to your calendar · ${DAYW(i.plan.day, today)} · all day` : `Adds to your calendar · ${DAYW(i.plan.day, today)} · asks the time`;
     case "planweek": return "Opens Plan your week";
     case "pray": return i.notes ? "Adds to your prayer list · with a note" : "Adds to your prayer list";
     case "prayers": return "Opens your prayer list";
     case "remind": return `Buzzes you in ${i.inMin >= 60 && i.inMin % 60 === 0 ? `${i.inMin / 60} ${i.inMin === 60 ? "hour" : "hours"}` : `${i.inMin} min`}`;
-    case "remindAt": return i.place === "home" ? "Buzzes you when you're due home" : i.place === "off" ? "Buzzes you when work ends" : "Buzzes you when work starts";
+    case "few": return "Two things. I'll do both";
+    case "wake": return `Buzzes you · ${clock(i.at)}`;
+    case "remindAt": return i.place === "before" ? "Buzzes you before work" : i.place === "home" ? "Buzzes you when you're due home" : i.place === "off" ? "Buzzes you when work ends" : "Buzzes you when work starts";
     case "done": return `Checks off ${i.what}`;
     case "undo": return "Undoes the last change";
     case "waiting": return `Keeps an eye on it · ${i.who}`;
@@ -624,11 +725,13 @@ export function preview(i: Intent, today: string, labels: string[] = []): string
     case "namebird": return `He'll be ${i.name}`;
     case "joke": return "Okay. You asked for it";
     case "shareweek": return "Your week, ready to text";
-    case "job": return { quote: "Writes the quote", yes: "Turns the quote into a job", no: "Takes the quote off", made: "What you've made", pot: "What's set aside", spend: "Counts it on that pot", goal: "Sets what you're saving for", hold: "Works out the split", split: "Keeps that split", start: "Starts the clock", pause: "Stops the clock", resume: "Starts the clock again", finish: "Finishes the job", paid: "Marks it paid", part: "Adds it to the job", owed: "Who still owes you", open: "Opens your jobs" }[i.job.do];
+    case "job": return { quote: "Writes the quote", yes: "Turns the quote into a job", no: "Takes the quote off", made: "What you've made", pot: "What's set aside", spend: "Counts it on that pot", goal: "Sets what you're saving for", hold: "Works out the split", split: "Keeps that split", start: "Starts the clock", pause: "Stops the clock", resume: "Starts the clock again", finish: "Finishes the job", paid: "Marks it paid", part: "Adds it to the job", hours: "Adds the time to the job", owed: "Who still owes you", open: "Opens your jobs" }[i.job.do];
     case "moveday": return `Moves it to ${DAYW(i.day, today)}`;
+    case "put": return `${PUTW[i.part]}${i.day === today ? "" : ` · ${DAYW(i.day, today)}`}`;
+    case "extra": { const x = i.x; return x.do === "wake" ? `Your day starts at ${clock(x.at)}` : x.do === "layout" ? `Lays out ${DAYW(x.day, today)}` : x.do === "pick" ? "Your extras" : x.do === "ask" ? (x.on ? "Asks about it again" : "Stops asking about it") : x.do === "every" ? "On your week, without asking" : x.do === "add" ? `Goes on ${DAYW(x.day, today)}` : "Off that day"; }
     case "moveat": return `Moves what's then · ${DAYW(i.day, today)}`;
     case "heard": return `No more waiting on ${i.who}`;
-    case "cancelplan": return "Takes it off";
+    case "cancelplan": return `Takes it off${i.day ? ` · ${DAYW(i.day, today)}` : ""}`;
     case "notdone": return "Keeps it on your list";
     case "nowdone": return i.what ? "Ends your work day" : "Checks off what's now";
     case "shop": return "On the grocery list";

@@ -2,6 +2,7 @@
    days, the fresh start, Today's one number, Close the day places the few the rules couldn't, Talk answers, and payday morning.
    Run:  URL=http://localhost:4181/ node tests/e2e/money-day.e2e.cjs */
 const { chromium } = require('playwright');
+const { said, allStrips, hero, rows, row } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/', W = +(process.env.W || 390), HH = +(process.env.H || 844);
 const at = '2026-12-01T00:00:00Z';
@@ -28,7 +29,7 @@ const status = (balance, now) => ({ ok: true, keys_sandbox: true, keys_productio
   const put = (rows) => p.evaluate(async (rows) => { const h = await new Promise((ok) => { const q = indexedDB.open('bird-nest'); q.onsuccess = () => ok(q.result); }); const T = Object.keys(rows), tx = h.transaction(T, 'readwrite'); for (const k of T) for (const r of rows[k]) tx.objectStore(k).put(r); await new Promise((ok) => tx.oncomplete = ok); h.close(); }, rows);
   const get = (tb, id) => p.evaluate(async ([tb, id]) => { const h = await new Promise((ok) => { const q = indexedDB.open('bird-nest'); q.onsuccess = () => ok(q.result); }); const v = await new Promise((ok) => { h.transaction(tb).objectStore(tb).get(id).onsuccess = (e) => ok(e.target.result); }); h.close(); return v; }, [tb, id]);
   const fits = async (w) => assert(await p.evaluate(() => { const bad = [...document.querySelectorAll('.flow-body, .scroller, .sheet')].filter((e) => e.scrollWidth > e.clientWidth + 1); return !bad.length && document.documentElement.scrollWidth <= innerWidth; }), w + ': nothing runs off the side');
-  const talk = async (x) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', x); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); return p.locator('.tb.nest .tb-x').last().innerText(); };
+  const talk = async (x) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', x); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); return said(p); };
   const go = async (iso) => { await p.clock.setFixedTime(new Date(iso)); await p.goto(URL0); await p.waitForTimeout(1300); };
 
   // Dec 28, evening. Money is off: nothing about money, until he's closing his days.
@@ -36,7 +37,7 @@ const status = (balance, now) => ({ ok: true, keys_sandbox: true, keys_productio
   await put({ budget, txns, bank: [{ key: 'status', data: status(2184.4, '2026-12-29T01:00:00Z'), updated_at: at }] }); await go('2026-12-29T02:30:00Z');
   assert(await p.locator('text=Start January fresh?').count() === 0 && await p.locator('.tmoney').count() === 0, 'Money off, days not closed: Perch says nothing about money');
   const days = Object.fromEntries([1, 2, 3, 4, 5].map((i) => [new Date(Date.UTC(2026, 11, 28 - i)).toISOString().slice(0, 10), { open: true, one: true, close: true }]));
-  await put({ settings: [{ key: 'days', value: days, updated_at: at }] }); await go('2026-12-29T02:30:00Z');
+  await put({ settings: [{ key: 'days', value: days, updated_at: at }] }); await go('2026-12-29T02:30:00Z'); await allStrips(p);
   assert(await p.locator('.dd-ask', { hasText: 'Start January fresh?' }).count() === 1 && await p.locator('.dd-ask', { hasText: 'Start January fresh?' }).isVisible(), 'he has closed five days: it offers January, in sight'); await shot('ask');
 
   // The fresh start.
@@ -72,7 +73,7 @@ const status = (balance, now) => ({ ok: true, keys_sandbox: true, keys_productio
 
   // Friday Jan 8, 4:35 AM: payday, before the check lands. Then it's in.
   await put({ bank: [{ key: 'status', data: status(140, '2027-01-08T10:00:00Z'), updated_at: at }] }); await go('2027-01-08T12:35:00Z'); await p.goto(URL0 + '?open=morning'); await p.waitForTimeout(1200);
-  for (let i = 0; i < 3; i++) { await p.locator('.flow-foot .btn.primary').last().click(); await p.waitForTimeout(400); }
+  for (let i = 0; i < 4; i++) { await p.locator('.flow-foot .btn').last().click(); await p.waitForTimeout(400); } // to Your day, past the dump
   const pd = (await p.locator('.pd').innerText()).replace(/\s+/g, ' '); assert(/^Payday \$1,977 on its way \$\d+ a day until Jan 22 Yours to live on \$1,827 2 bills before then \$290/.test(pd), 'payday morning: ' + pd); await shot('payday'); await fits('payday');
   t('2027-01-08', 1573.7, 'Heart Of The Cit Payroll', { hint: 'INCOME_WAGES' }); t('2027-01-08', 402.82, 'Heart Of The Cit Payroll', { hint: 'INCOME_WAGES' });
   await put({ txns, bank: [{ key: 'status', data: status(2116.52, '2027-01-08T15:00:00Z'), updated_at: at }] }); await go('2027-01-08T15:35:00Z');
@@ -87,7 +88,7 @@ const status = (balance, now) => ({ ok: true, keys_sandbox: true, keys_productio
   await put({ bank: [{ key: 'status', data: status(900, '2027-01-12T10:00:00Z'), updated_at: at }] }); await go('2027-01-12T12:35:00Z'); assert(await p.locator('.tmoney.short').count() === 0, 'enough in the bank: no warning'); await p.goto(URL0 + '?open=low'); await p.waitForTimeout(1200); assert(/^You're clear to payday/.test((await low.innerText()).trim()), 'and the days say you are clear'); await shot('clear'); await low.locator('.sheet-x').click(); await p.waitForTimeout(400);
   await put({ bank: [{ key: 'status', data: status(430, '2027-01-12T10:00:00Z'), updated_at: at }] }); await go('2027-01-12T12:35:00Z'); await shot('soon'); await p.goto(URL0 + '?open=low'); await p.waitForTimeout(1200); await shot('low2'); await low.locator('.sheet-x').click(); await p.waitForTimeout(400);
   await put({ bank: [{ key: 'status', data: status(60, '2027-01-12T10:00:00Z'), updated_at: at }] }); await go('2027-01-12T12:35:00Z');
-  await p.goto(URL0 + '?open=morning'); await p.waitForTimeout(1200); for (let i = 0; i < 3; i++) { await p.locator('.flow-foot .btn.primary').last().click(); await p.waitForTimeout(400); } assert(await p.locator('.mo-needs', { hasText: 'Today is $135 short' }).count() === 1 && await p.locator('.pd').count() === 0, 'the Morning says so, once');
+  await p.goto(URL0 + '?open=morning'); await p.waitForTimeout(1200); for (let i = 0; i < 4; i++) { await p.locator('.flow-foot .btn').last().click(); await p.waitForTimeout(400); } assert(await p.locator('.mo-needs', { hasText: 'Today is $135 short' }).count() === 1 && await p.locator('.pd').count() === 0, 'the Morning says so, once');
 
   // Off again: gone from the day, nothing lost.
   await p.evaluate(() => localStorage.setItem('nest:focus', JSON.stringify({ ...JSON.parse(localStorage.getItem('nest:focus')), money: false }))); await go('2027-01-12T20:00:00Z'); assert(await p.locator('.tmoney').count() === 0 && await p.locator('.dd-ask', { hasText: 'fresh' }).count() === 0, 'switched off: gone from Today'); assert((await get('budget', 'prefs')).start === '2027-01', 'nothing lost');

@@ -236,3 +236,19 @@
 | 2026-12-29 | Job splits are in whole dollars, taxes rounded up, 25% to start | Nobody transfers $123.75. The percent is his to change. |
 | 2026-12-29 | "Put $20 on the card" is spending, not a payment | The other reading would shrink a debt he just grew. |
 | 2026-12-29 | Bird Budgeting is off: both scheduled tasks stopped, its button and its comparison row are out of Perch | "Turn off all bird budgeting." What it taught Perch (envelopes, store rules, history) stays, and its own data is untouched. |
+| 2026-12-29 | Perch never talks in the phone's own voice. One natural voice from Cloudflare, or silence | "I really really hate all the voices that sound super robotic." This undoes Dec 26's choice; only a few words at a time leave the phone, and only when he asks to hear them. |
+| 2026-12-29 | The phone sorts the dump; the AI only double-checks a row that reads wrong, and never touches a time | It once let a 6:30 AM meeting land at night. The phone is instant, works with no signal, and can be tested. |
+| 2026-12-29 | A time that could be morning or night shows the other one, a tap away | A guess he can see is fine. A quiet wrong one isn't. |
+| 2026-12-29 | A thing goes into a project only when he names the project | A chore hidden in a client's project is worse than one with no home. |
+| 2026-12-29 | Said again, the one he has changes; one with a time still ahead gets a second | "Call Dave tomorrow at 2" is the same call. "Take my pills at noon" isn't the 8 o'clock one. |
+| 2026-12-29 | A list of days goes forward | "Monday and Wednesday", said on a Tuesday, isn't tomorrow. |
+| 2026-12-29 | "Office Closed" is asked about, once, never done by itself | He may be the one who works when the office is closed. |
+| 2026-12-30 | Only what is real lands on his day by itself. Devotional, study, the gym and winding down wait for a yes | "Design it about what I'm actually doing." A plan he never follows teaches him to ignore the page. |
+| 2026-12-30 | Fixed things have a clock; everything else is a piece with no clock | "Stop being so locked into things." A piece whose stretch goes by is loose again, never late. |
+| 2026-12-30 | An extra he passes on for two weeks stops asking; the gym starts resting | Asking about the same thing every night is nagging. It waits under the three dots. |
+| 2026-12-30 | Hold to carry, flick to finish or put off, tap for everything | One gesture each, and a tap can do all of it, so nothing hides behind a gesture. |
+| 2026-12-30 | A handyman job on a church day stays loose when he taps "Lay it out" | It has no place of its own that day. He says where. |
+| 2026-12-30 | The day brief takes the morning buzz's time as well as its place | He starts at 6; a 5 AM buzz is an alarm he didn't set. The scheduled task itself didn't change. |
+| 2026-12-30 | A bill due today is a loose piece, not a 7:30 AM block | He pays it when today suits. At 7:45 it used to be gone. |
+| 2026-12-30 | One line that needs him at a time on Today, the rest behind "2 more" | Three cards in a row read as a wall at 6 AM. |
+| 2026-12-30 | The morning buzz opens Today, not the Morning's first page | He wants to look his day over and move things. The Morning is one tap from there. |

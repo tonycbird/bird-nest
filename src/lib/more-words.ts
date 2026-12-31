@@ -33,6 +33,10 @@ export function moreOf(said: string, today: string, { dayRef, saidTime, durMin, 
   m = /^(?:please )?(?:add|put)\s+(.+?)\s+(?:to|on|onto)\s+(?:my |the |our )?(?:grocery|groceries|shopping)(?: list)?$/i.exec(t) ?? /^(?:my |the )?(?:grocery|shopping) list:\s*(.+)$/i.exec(t);
   if (m) { const items = m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((x) => x.replace(/^(?:some|a|an|more)\s+/i, "").trim()).filter(Boolean); if (items.length) return { k: "shop", items }; }
 
+  // "We're out of milk", "we're almost out of diapers and wipes": he wants them on the list.
+  m = /^(?:we'?re|we are|i'?m|i am) (?:all |almost |nearly |completely |about |totally |running )?(?:out of|low on) (.+)$/i.exec(t);
+  if (m && !/^(?:time|town|here|there|luck|energy|ideas?|options|control|it|sorts|shape|breath|the .*|my .*|our .*|office|work|money|space|room|gas|battery)\b/i.test(m[1]) && m[1].split(" ").length <= 8) { const items = m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((x) => x.replace(/^(?:some|a|an|more)\s+/i, "").trim()).filter(Boolean); if (items.length) return { k: "shop", items }; }
+
   // "My 3 o'clock to 4", "push the 2:30 to 3 tomorrow".
   m = /^(?:move|push|shift|bump|slide|reschedule)\s+(?:my |the |our )?(\d{1,2}(?::\d{2})?)(?:\s*(am|pm|a\.m\.|p\.m\.))?(?:\s*o'?clock)?(?:\s+(?:meeting|appointment|thing|one|call))?\s+(?:back\s+|up\s+)?to\s+(.+)$/.exec(s);
   if (m) {
@@ -44,7 +48,7 @@ export function moreOf(said: string, today: string, { dayRef, saidTime, durMin, 
   m = /^(?:move|push|bump|shift|reschedule|delay|postpone|kick|put off)\s+(.+?)\s+(?:off\s+|back\s+|out\s+)?(?:to|until|till|for)\s+(.+)$/.exec(s);
   if (m) { const d = dayRef(m[2], today), what = clean(m[1]); if (d?.day && !d.rest.trim() && what && !aliasOf(what) && what.split(" ").length <= 8) return { k: "moveday", what, day: d.day, raw: t }; }
 
-  const NEVER = /\b(?:never|not|hasn'?t|didn'?t|still)\b/;
+  const NEVER = /^(?:i|we|you)\b(?! heard)|\b(?:never|not|hasn'?t|haven'?t|didn'?t|won'?t|still)\b/;
   // "Dave got back to me", "Chris sent the quote", "heard back from Marty".
   m = /^(?:i )?(?:finally )?heard (?:back )?from ((?:the )?[\w'&.-]+(?: [A-Z][\w'&.-]+)?)$/i.exec(t)
     ?? /^((?:the )?[\w'&.-]+(?: [A-Z][\w'&.-]+)?) (?:finally )?(?:got back to (?:me|us)|(?:called|texted|emailed|wrote|messaged)(?: (?:me|us))? back|replied|responded|answered(?: me)?|came through)$/i.exec(t);

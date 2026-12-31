@@ -1,6 +1,6 @@
-/* Brain dump, AI first (Dec 11). His real work dump goes to the helper's AI (faked here); the review shows what it
-   sent back, marked "Sorted by AI". When the AI fails, sends something that isn't in his words, or the phone is
-   offline, the phone's own sorter does it, and gets the same five things.
+/* Brain dump: the phone sorts it at once, then a second look (Dec 11; turned around Dec 29). The helper's AI is faked here
+   and slow. His list is there before it answers. Where the phone had it right, nothing moves. A row it ran together comes
+   apart, unless he already touched it. No answer, made-up things, or offline: the phone's list stands.
    Run (cloud build):  VITE_SUPABASE_URL=https://fake.supabase.co VITE_SUPABASE_ANON_KEY=x VITE_CLOUD=on npx vite build --outDir <dir>
                        npx vite preview --outDir <dir> --port 4183 &   URL=http://localhost:4183/ node tests/e2e/dump-ai.e2e.cjs */
 const { chromium } = require('playwright');
@@ -43,44 +43,56 @@ const MADE_UP = { ok: true, when: '', where: '', items: ['Paint the fence', 'Cal
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); const fresh = p.locator('button >> text=Start fresh'); if (await fresh.count()) await fresh.click(); await p.waitForTimeout(300);
   await p.click('[aria-label^="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
   await p.fill('textarea.dump', DEC11); await p.waitForTimeout(400);
-  assert(await p.locator('.pill >> text=5 found').count() === 1, 'the phone already finds five while he types: ' + await p.locator('.pill').allInnerTexts());
+  assert(await p.locator('.flow-foot >> text=Sort · 5').count() === 1, 'the phone already finds five while he types: ' + await p.locator('.flow-foot').innerText());
 
   const titles = () => p.locator('.dsec textarea.d-in').evaluateAll((xs) => xs.map((x) => x.value));
   const lede = () => p.locator('.flow .lede').first().innerText();
+  const FIVE = ['Clean all the garbage', 'Clean all the bathrooms', 'Make sure the kids ministry area is presentable and clean', 'Do the floors in the lobby', 'Reset the coffee and the hot water'];
+  const same = async () => JSON.stringify(await titles()) === JSON.stringify(FIVE);
 
-  // 1. AI answers
+  // 1. His list is there at once; the AI is still thinking
   await p.click('.flow-foot >> text=Sort');
   await p.waitForTimeout(250);
-  assert(await p.locator('.flow-foot button[aria-busy="true"]', { hasText: 'Sorting…' }).count() === 1, 'Sort shows "Sorting…" while the AI reads it');
-  await shot('sorting');
+  assert(await same(), 'the list is there right away: ' + (await titles()).join(' | '));
+  assert(/^Double-checking/.test(await lede()), 'and says it is double-checking');
+  await shot('first');
   await p.waitForTimeout(900);
-  assert(asked.length === 1 && /^Bearer aaa\./.test(asked[0].auth || ''), 'the dump goes to the helper with his sign-in');
-  assert(asked[0].body.text === DEC11 && asked[0].body.today === '2026-12-11' && asked[0].body.weekday === 'Friday', 'with today: Friday Dec 11');
-  assert(JSON.stringify(await titles()) === JSON.stringify(GOOD.items.map((i) => i.title)), 'the five things the AI found: ' + (await titles()).join(' | '));
-  assert(/^Sorted by AI/.test(await lede()), 'the review says it was sorted by AI');
+  assert(asked.length === 1 && /^Bearer aaa\./.test(asked[0].auth || ''), 'the second look goes to the helper with his sign-in');
+  assert(asked[0].body.today === '2026-12-11' && asked[0].body.weekday === 'Friday', 'with today: Friday Dec 11');
+  assert(await same() && !/Double-checking/.test(await lede()), 'the phone had it right: nothing moved');
   const heads = await p.locator('.dsec .sec-head').allInnerTexts();
   assert(heads.length === 1 && /^Today · 5$/i.test(heads[0].trim()), 'all five are Today: ' + heads.join(' | '));
-  await shot('ai');
 
-  // 2. The AI fails: the phone sorts it, the same five
-  await p.click('.flow-foot >> text=Back'); await p.waitForTimeout(200);
-  answer = { status: 502, body: { ok: false, why: 'AI_ERROR' } };
-  await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(1300);
-  assert(JSON.stringify(await titles()) === JSON.stringify(['Clean all the garbage', 'Clean all the bathrooms', 'Make sure the kids ministry area is presentable and clean', 'Do the floors in the lobby', 'Reset the coffee and the hot water']), 'AI down: the phone finds the same five: ' + (await titles()).join(' | '));
-  assert(!/Sorted by AI/.test(await lede()), 'and does not say AI');
+  // 2. The helper is down, or makes things up: the list stands
+  for (const [w, a] of [['down', { status: 502, body: { ok: false, why: 'AI_ERROR' } }], ['making things up', { status: 200, body: MADE_UP }]]) {
+    await p.click('.flow-foot >> text=Back'); await p.waitForTimeout(200);
+    answer = a;
+    await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(1300);
+    assert(await same(), `helper ${w}: the same five`);
+  }
 
-  // 3. The AI makes things up: not used
+  // 3. Two things the phone ran together come apart; one he already touched is left alone
+  const RAN = 'move the couch vacuum under it and call Dave about the quote';
+  const APART = { ok: true, when: '', where: '', items: ['Move the couch', 'Vacuum under the couch', 'Call Dave about the quote'].map((title) => ({ title, when: '', where: '', kind: 'task' })) };
+  answer = { status: 200, body: APART };
   await p.click('.flow-foot >> text=Back'); await p.waitForTimeout(200);
-  answer = { status: 200, body: MADE_UP };
-  await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(1300);
-  assert(!(await titles()).includes('Paint the fence') && (await titles()).length === 5, 'an answer not in his words is not used');
+  await p.fill('textarea.dump', RAN); await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(250);
+  assert(JSON.stringify(await titles()) === JSON.stringify(['Move the couch vacuum under it', 'Call Dave about the quote']), 'the phone runs two together: ' + (await titles()).join(' | '));
+  await p.waitForTimeout(1000);
+  assert(JSON.stringify(await titles()) === JSON.stringify(['Move the couch', 'Vacuum under the couch', 'Call Dave about the quote']), 'the second look takes them apart, in place: ' + (await titles()).join(' | '));
+  await shot('apart');
+  await p.click('.flow-foot >> text=Back'); await p.waitForTimeout(200);
+  await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(200);
+  await p.locator('.dsec textarea.d-in').first().fill('Move the couch and vacuum'); await p.waitForTimeout(1200);
+  assert((await titles())[0] === 'Move the couch and vacuum' && (await titles()).length === 2, 'he fixed that row himself first: it stays his');
 
-  // 4. Offline: no waiting at all
+  // 4. Offline: no waiting, nobody asked
   await p.click('.flow-foot >> text=Back'); await p.waitForTimeout(200);
+  await p.fill('textarea.dump', DEC11); await p.waitForTimeout(300);
   const before = asked.length;
   await ctx.setOffline(true);
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(300);
-  assert(asked.length === before && (await titles()).length === 5, 'offline: the phone sorts it right away');
+  assert(asked.length === before && await same(), 'offline: the phone sorts it right away');
   await ctx.setOffline(false);
 
   // Put away: five things for today, in Work

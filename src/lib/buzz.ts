@@ -1,5 +1,5 @@
 /* What buzzes, and when. Picked by Anthony:
-   1. Morning (Nov 19) — once, when his day starts: the day's shape and the first step.
+   1. Morning (Nov 19) — once, when his day starts (his time for that, 6:00 since Dec 30): the day's shape, and that it's open.
    2. Rest timer done (Body) — so the phone can be locked between sets.
    3. Shutdown — once each evening at his week's shutdown time (Head's time if the week is off),
       skipping off days, days with no shutdown (Saturday: he works till 8) and nights already shut down.
@@ -17,6 +17,7 @@ import { blocksFor, dayShape, dowOf, loadWeek, type Week } from "./week";
 import { dateDayBuzz, loadDateDay } from "./dateday";
 import { shortTime } from "./time";
 import { listBuzzes } from "./lists";
+import { dayPrefs } from "./autofill";
 import { dateBuzzes, dateStore } from "./dates";
 import { upBuzzes, upStore } from "./headsup";
 import { cloud } from "./sync";
@@ -40,21 +41,21 @@ export function shutdownBuzzes(s: ShutdownSettings, today: string, now: number, 
     // Sunday's is Plan your week (Dec 11): 10 minutes, and Perch sets up the week.
     out.push(dowOf(d) === 0
       ? { id: `shutdown:${d}`, at, title: "Plan your week", body: "10 minutes. Perch sets up your week.", tag: "shutdown", url: "/?open=week", ttl: 3600 }
-      : { id: `shutdown:${d}`, at, title: "Close the day", body: "Two minutes: what got done, what's next, then rest.", tag: "shutdown", url: "/?open=shutdown", ttl: 1800 });
+      : { id: `shutdown:${d}`, at, title: "Close the day", body: "What got done, and what you want on tomorrow. Two minutes.", tag: "shutdown", url: "/?open=shutdown", ttl: 1800 });
   }
   return out;
 }
 
-/** The next week of morning buzzes: when the day starts, what it holds, and the first step (pure, for tests). */
-export function morningBuzzes(week: Week, today: string, now: number, workoutOf: (day: string) => { title: string; start: string } | null, days = 7): Buzz[] {
+/** The next week of morning buzzes: when his day starts, and what it holds (pure, for tests). */
+export function morningBuzzes(week: Week, today: string, now: number, workoutOf: (day: string) => { title: string; start: string } | null, days = 7, wake = "06:00"): Buzz[] {
   const out: Buzz[] = [];
   for (let i = 0; i < days; i++) {
     const d = C.addDays(today, i) as string;
     if (!blocksFor(week, d).length) continue;
-    const shape = dayShape(week, d, workoutOf(d));
+    const shape = dayShape(week, d, workoutOf(d), wake);
     const at = new Date(`${d}T${shape.at}:00`).getTime();
     if (!(at > now + 60_000)) continue;
-    out.push({ id: `morning:${d}`, at, title: shape.title, body: shape.body, tag: "morning", url: "/?open=morning", ttl: 3600 }); // the Morning (Dec 12)
+    out.push({ id: `morning:${d}`, at, title: shape.title, body: shape.body, tag: "morning", url: "/?open=today", ttl: 3600 }); // his day, to look over; "Start your morning" is right at the top of it (Dec 30)
   }
   return out;
 }
@@ -128,9 +129,9 @@ export async function syncShutdown(force = false): Promise<void> {
   if (!p.on) return;
   const s = lastHead ?? { ...HEAD_DEFAULTS, ...(((await db.settings.get("head"))?.value as ShutdownSettings | undefined) ?? {}) };
   const week = await usualWeek();
-  const today = C.today() as string, now = Date.now();
+  const today = C.today() as string, now = Date.now(), prefs = await dayPrefs();
   await plan("shutdown", p.shutdown ? shutdownBuzzes(s, today, now, 7, week) : [], force);
-  await plan("morning", p.morning !== false && week ? morningBuzzes(week, today, now, workoutOf) : [], force);
+  await plan("morning", (p.morning !== false || p.brief !== false) && week ? morningBuzzes(week, today, now, prefs.workout ? workoutOf : () => null, 7, prefs.wake) : [], force);
   await plan("dateday", dateDayBuzz(await loadDateDay(), today, now), force); // Date day, 9:00 that morning (Dec 15)
 }
 

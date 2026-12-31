@@ -1,6 +1,7 @@
 /* Shift checklists (Dec 26, X2). Made by voice, started from a ready-made one, on Today when the shift starts, a tap a
    step, fresh the next week, and changed in one box.   Run:  URL=http://localhost:4181/ node tests/e2e/lists.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -30,7 +31,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   await p.fill('textarea.talk-in', 'Sunday open checklist: unlock the doors, turn on the heat, salt the walks'); await p.waitForTimeout(300);
   assert(/A checklist · Sunday open · 3 steps/.test(await p.locator('.talk-hint').innerText()), 'the line under the box says what it is');
   await p.click('[aria-label="Send"]'); await p.waitForTimeout(700);
-  assert(/Sunday open is a checklist now: 3 steps\. It comes up Sundays, when the shift starts\./.test(await p.locator('.tb.nest .tb-x').last().innerText()), 'made by voice');
+  assert(/Sunday open is a checklist now: 3 steps\. It comes up Sundays, when the shift starts\./.test(await said(p)), 'made by voice');
   await p.keyboard.press('Escape'); await p.waitForTimeout(600);
   const line = p.locator('.cl-line');
   assert(await line.count() === 1 && /Sunday open/.test(await line.innerText()) && /0 of 3/.test(await line.innerText()), 'Today shows it: the shift has started');

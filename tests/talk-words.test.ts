@@ -62,7 +62,8 @@ describe("Talk to Nest: what he means", () => {
     expect(billMatch("netflix", c.bills)).toBeNull();
   });
   it("everything else goes to Claude", () => {
-    expect(u("Can you move my dentist appointment to next week?")).toMatchObject({ k: "claude" });
+    expect(u("Can you move study after family time tomorrow?")).toMatchObject({ k: "claude" });
+    expect(u("Can you move my dentist appointment to next week?")).toMatchObject({ k: "moveday", what: "dentist appointment", raw: "Can you move my dentist appointment to next week?" }); // the phone tries first (Dec 29)
     expect(u("What's the weather tomorrow?")).toMatchObject({ k: "ask", q: "weather" }); // the phone has the forecast (Dec 26)
     expect(u("I feel like this week is too full, what should I drop?")).toMatchObject({ k: "claude" });
     expect(u("thanks")).toEqual({ k: "thanks" });

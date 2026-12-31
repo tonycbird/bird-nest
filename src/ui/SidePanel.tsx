@@ -21,6 +21,7 @@ import { today as todayKey } from "../lib/time";
 import * as C from "../head/core/clearhead.js";
 import { openTalk } from "../screens/Talk";
 import { Icon, type IconName } from "./Icon";
+import { carrying } from "./pickup";
 
 export const panel = createStore<{ open: boolean }>({ open: false });
 export const openPanel = () => panel.set({ open: true });
@@ -68,6 +69,7 @@ export function SidePanel() {
     };
     const move = (e: TouchEvent) => {
       if (!st) return;
+      if (carrying()) { st = null; return; } // his hands are full
       const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
       if (!st.mode) {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;

@@ -3,6 +3,7 @@
    Run:  npx vite build --outDir <dir> && npx vite preview --outDir <dir> --port 4181 &
          URL=http://localhost:4181/ node tests/e2e/money-nest.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS;
 const URL0 = process.env.URL || 'http://localhost:4181/';
@@ -210,7 +211,7 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
 
     // Talk answers budget questions from the same numbers (Dec 11)
     if (theme === 'light') {
-      const lastNest = () => p.locator('.tb.nest .tb-x').last().innerText();
+      const lastNest = () => said(p);
       await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(500);
       await p.fill('textarea.talk-in', 'Can we eat out tonight?'); await p.waitForTimeout(300);
       assert(await p.locator('.talk-hint').innerText() === 'Checks the budget', 'Talk says it will check the budget');

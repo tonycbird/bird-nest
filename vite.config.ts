@@ -44,5 +44,5 @@ export default defineConfig({
       }
     })
   ],
-  test: { environment: "node" }
+  test: { environment: "node", testTimeout: 20_000 } // the big dump sets take a few seconds on a busy machine
 });

@@ -109,7 +109,7 @@ export async function deleteArea(id: string): Promise<Undo> {
   for (const t of tasks) await trashDoc(t, "tasks", group);
   for (const p of projects) await trashDoc(p, "projects", group);
   await trashDoc(a, "areas", group, true);
-  return () => restoreGroup(group);
+  return manyFollowed(tasks, () => null, () => restoreGroup(group));
 }
 
 /* ---------- projects ---------- */
@@ -156,9 +156,10 @@ export async function deleteProject(id: string): Promise<Undo> {
   const p = await db.projects.get(id);
   if (!p) return noop;
   const group = C.uid("g");
-  for (const t of (await db.tasks.toArray()).filter((t) => t.projectId === id)) await trashDoc(t, "tasks", group);
+  const tasks = (await db.tasks.toArray()).filter((t) => t.projectId === id);
+  for (const t of tasks) await trashDoc(t, "tasks", group);
   await trashDoc(p, "projects", group, true);
-  return () => restoreGroup(group);
+  return manyFollowed(tasks, () => null, () => restoreGroup(group));
 }
 
 export async function completeProject(id: string, { completeTasks = true } = {}): Promise<Undo> {
@@ -168,10 +169,17 @@ export async function completeProject(id: string, { completeTasks = true } = {})
   const now = Date.now();
   if (completeTasks) for (const t of open) await patch("tasks", t.id, { status: "done", doneAt: now });
   await updateProject(id, { status: "done" });
-  return async () => {
+  return manyFollowed(completeTasks ? open : [], (t) => ({ ...t, status: "done" }), async () => {
     for (const t of open) await patch("tasks", t.id, { status: "open", doneAt: null });
     await patch("projects", id, { status: p.status, completedAt: null });
-  };
+  });
+}
+
+/** A whole project's tasks at once. */
+async function manyFollowed(tasks: Task[], now: (t: Task) => Task | null, undo: Undo): Promise<Undo> {
+  const backs: Undo[] = [];
+  for (const t of tasks) backs.push(await followed(t, now(t), noop));
+  return async () => { await undo(); for (const b of backs) await b(); };
 }
 
 export async function addSection(pid: string, name: string): Promise<void> {
@@ -184,6 +192,17 @@ export async function updateSections(pid: string, sections: Project["sections"])
 }
 
 /* ---------- tasks ---------- */
+
+/* A task with a time is also a block on its day. Whatever happens to the task happens to its block (Dec 30: "Call Dave", moved to
+   tomorrow or done from the list, still sat on Today at 2). head/river-bridge.ts says how. */
+type Follow = (was: Task, now: Task | null) => Promise<Undo>;
+let follow: Follow | null = null;
+export function setTaskHandler(fn: Follow | null): void { follow = fn; }
+/** The task's own undo, and its block's with it. */
+async function followed(was: Task, now: Task | null, undo: Undo): Promise<Undo> {
+  const back = follow ? await follow(was, now).catch(() => noop) : noop;
+  return async () => { await undo(); await back(); };
+}
 
 export async function createTask(fields: Partial<Task>): Promise<Task> {
   const f = { ...fields };
@@ -225,7 +244,7 @@ export async function updateTask(id: string, changes: Partial<Task>, { history }
   if (notes.length) ch.history = withHistory(t, [...new Set(notes)].join(", "));
   const before = pick(t, Object.keys(ch));
   await patch("tasks", id, ch as Record<string, unknown>);
-  return () => patch("tasks", id, { ...before, updatedAt: Date.now() });
+  return followed(t, { ...t, ...ch }, () => patch("tasks", id, { ...before, updatedAt: Date.now() }));
 }
 
 export async function completeTask(id: string): Promise<Undo> {
@@ -256,10 +275,10 @@ export async function completeTask(id: string): Promise<Undo> {
     await put("tasks", next);
     await patch("tasks", id, { repeatNextId: nextId });
   }
-  return async () => {
+  return followed(t, { ...t, status: "done" }, async () => {
     await patch("tasks", id, { status: "open", doneAt: null, updatedAt: Date.now() });
     if (nextId) await remove("tasks", nextId);
-  };
+  });
 }
 
 export async function uncompleteTask(id: string): Promise<Undo> {
@@ -270,10 +289,10 @@ export async function uncompleteTask(id: string): Promise<Undo> {
   // so finishing it again doesn't leave two.
   const copy = t.repeatNextId ? await db.tasks.get(t.repeatNextId) : undefined;
   if (copy && C.isOpen(copy)) await remove("tasks", copy.id);
-  return async () => {
+  return followed(t, { ...t, status: "open" }, async () => {
     await patch("tasks", id, { status: "done", doneAt: t.doneAt, repeatNextId: t.repeatNextId ?? null });
     if (copy && C.isOpen(copy)) await put("tasks", copy);
-  };
+  });
 }
 
 export async function deleteTask(id: string): Promise<Undo> {
@@ -281,7 +300,7 @@ export async function deleteTask(id: string): Promise<Undo> {
   if (!t) return noop;
   const group = C.uid("g");
   await trashDoc(t, "tasks", group, true);
-  return () => restoreGroup(group);
+  return followed(t, null, () => restoreGroup(group));
 }
 
 export async function duplicateTask(id: string): Promise<Task | null> {

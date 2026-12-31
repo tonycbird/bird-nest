@@ -16,3 +16,6 @@ tsconfig.tsbuildinfo
 
 # Supabase SQL with secrets in it (the door key hash)
 supabase/local/
+
+# Python leaves these when Safari is tested
+__pycache__/

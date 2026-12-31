@@ -8,7 +8,7 @@ import { db, nowISO } from "./db";
 import { CLOUD, supabase } from "./supabase";
 import { createStore } from "../head/useHead";
 import { today, addDays } from "./time";
-import { cleanDeep } from "./text";
+import { cleanDeep, evTitle } from "./text";
 import { flushAnswers, laySaid } from "./answers";
 import { deviceId, deviceName } from "./device";
 import { applyRows, DOWN, type CloudRow } from "./twoway";
@@ -426,7 +426,7 @@ async function pullCalendar() {
   const { layAdds, mainCalendar } = await import("./adds");
   const main = await mainCalendar();
   const rows = layAdds(laySaid(cal.data.filter((e) => !isHold(e)).map((e) => ({
-    id: e.google_id + "|" + e.day, day: e.day, start: e.start_time, end: e.end_time, title: e.title, all_day: e.all_day,
+    id: e.google_id + "|" + e.day, day: e.day, start: e.start_time, end: e.end_time, title: evTitle(e.title), all_day: e.all_day,
     calendar: e.calendar ?? null, rsvp: e.rsvp ?? null, location: e.location ?? null, drive: e.drive_min ?? null,
   }))), main);
   await db.transaction("rw", db.calendar, async () => {

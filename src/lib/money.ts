@@ -87,7 +87,7 @@ export async function placeBillBlocks(day: string = riverToday()): Promise<numbe
       day, start: hhmm(at), end: hhmm(at + 15), kind: "money", icon: "bill", title: `Pay ${bill.name}`.slice(0, 48),
       // Perch sees the payment in the bank by itself; Bird Budgeting needed it marked by hand.
       steps: [{ label: "Open ICCU" }, { label: "Pay", value: fmtMoney(bill.amount) }],
-      source_type: "bill", source_id: sid,
+      source_type: "bill", source_id: sid, loose: "any", // his to pay whenever today suits (Dec 30)
     });
     taken.push(hhmm(at)); at += 15; n++;
   }

@@ -7,6 +7,7 @@
          SEED=/tmp/seed.json OUT=/tmp/audit URL=http://localhost:4180/ node tests/e2e/audit.cjs
    Options: SIZES=390x844,375x667  THEMES=light,dark  MONKEY=150 */
 const { chromium } = require('playwright');
+const pick = require('./help.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -108,7 +109,7 @@ function checks() {
   if (em.length) out.push({ kind: 'emoji', msg: `${em.length} raw emoji on screen`, detail: [...new Set(em)].slice(0, 5).join(' | ') });
   // 7) Words (Phase 5): no paragraphs, no nagging. Only Nest's own words: what you typed doesn't count.
   const isBlock = (e) => /^(block|flex|grid|table|list-item)$/.test(getComputedStyle(e).display);
-  const mine = (e) => e.closest('input, textarea, [contenteditable], .notes, .t-notes, .note-body, .d-in, .report-text, .trow, .lightbox, .qa-mirror, .tb.me, .t-title, .pc-next, .pl-name, .nx b, .bc-main b, .now-fits .w'); // task titles are his words, shown whole (Dec 11)
+  const mine = (e) => e.closest('input, textarea, [contenteditable], .notes, .t-notes, .note-body, .d-in, .report-text, .trow, .lightbox, .qa-mirror, .tb.me, .t-title, .pc-next, .pl-name, .nx b, .dr-main b, .pc-main span, .er span, .hero h2, .sheet h2'); // task titles are his words, shown whole (Dec 11)
   const paras = [], nags = [];
   for (const el of [...scope.querySelectorAll('p, div, span, small, li, label, h2, h3')].filter(vis)) {
     if (!isBlock(el) || mine(el) || [...el.children].some(isBlock) || getComputedStyle(el).webkitLineClamp !== 'none') continue;
@@ -135,16 +136,16 @@ async function seed(p) {
     const db = await new Promise((res, rej) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); r.onerror = rej; });
     const put = (store, row) => new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(row); tx.oncomplete = res; tx.onerror = rej; });
     const now = new Date().toISOString();
-    await put('calendar', { id: 'c1', day: '2026-10-21', start: '12:00', end: '13:00', title: 'Dentist', all_day: false });
-    await put('calendar', { id: 'c2', day: '2026-10-21', start: '15:30', end: '16:00', title: 'Department Lead Meeting with a very long name that goes on', all_day: false });
+    await put('calendar', { id: 'c1', day: '2026-10-21', start: '12:00', end: '13:00', title: 'Dentist', all_day: false, calendar: 'anthony@theheart.online', rsvp: 'accepted' });
+    await put('calendar', { id: 'c2', day: '2026-10-21', start: '15:30', end: '16:00', title: 'Department Lead Meeting with a very long name that goes on', all_day: false, calendar: 'anthony@theheart.online', rsvp: 'accepted' });
     await put('calendar', { id: 'c3', day: '2026-10-21', start: null, end: null, title: 'Payday', all_day: true });
     // Like the real calendar: several all-day items, two events at the same hour, a long one overlapping another.
     await put('calendar', { id: 'c4', day: '2026-10-21', start: null, end: null, title: 'JO & Raydeane Sabbatical', all_day: true });
     await put('calendar', { id: 'c5', day: '2026-10-21', start: null, end: null, title: 'Rischa Off', all_day: true });
-    await put('calendar', { id: 'c6', day: '2026-10-21', start: '07:00', end: '08:00', title: 'Morning Prayer', all_day: false });
-    await put('calendar', { id: 'c7', day: '2026-10-21', start: '07:00', end: '08:00', title: 'Missional Mastermind', all_day: false });
-    await put('calendar', { id: 'c8', day: '2026-10-21', start: '16:00', end: '20:00', title: 'Market at The Heart', all_day: false });
-    await put('calendar', { id: 'c9', day: '2026-10-21', start: '19:00', end: '20:30', title: 'Heart Young Adults', all_day: false });
+    await put('calendar', { id: 'c6', day: '2026-10-21', start: '07:00', end: '08:00', title: 'Morning Prayer', all_day: false, calendar: 'anthony@theheart.online', rsvp: 'accepted' });
+    await put('calendar', { id: 'c7', day: '2026-10-21', start: '07:00', end: '08:00', title: 'Missional Mastermind', all_day: false, calendar: 'anthony@theheart.online', rsvp: 'accepted' });
+    await put('calendar', { id: 'c8', day: '2026-10-21', start: '16:00', end: '20:00', title: 'Market at The Heart', all_day: false, calendar: 'anthony@theheart.online', rsvp: 'accepted' });
+    await put('calendar', { id: 'c9', day: '2026-10-21', start: '19:00', end: '20:30', title: 'Heart Young Adults', all_day: false, calendar: 'anthony@theheart.online', rsvp: 'accepted' });
     const P = (id, kind, payload, reason) => put('proposals', { id, kind, payload, reason, status: 'pending', needs_google: kind === 'calendar_book', created_at: now, updated_at: now, day_key: '2026-10-21' });
     await P('pp1', 'day_plan', { sentence: 'Legs, then the Smith quote.', blocks: [{ start: '05:30', end: '06:30', kind: 'body', icon: '🏋', title: 'Legs', steps: [{ label: 'Squat', value: '4×5' }] }, { start: '15:00', end: '15:45', kind: 'head', icon: 'doc', title: 'Smith quote', steps: [] }] }, 'Gym day and the quote is due.');
     await P('pp2', 'grocery', { items: [{ name: 'Eggs', amt: '5 dozen' }, { name: 'Rice' }] }, 'You are low on eggs and rice.');
@@ -173,12 +174,14 @@ async function seed(p) {
     db.close();
   });
   await p.reload(); await p.waitForTimeout(1200);
-  // A block that runs past midnight.
-  await p.click('.whole-t'); await p.waitForTimeout(200);
-  await p.click('.tl-foot >> text=Block'); await p.waitForTimeout(200);
-  await p.fill('.sheet input[placeholder="Block name"]', 'Night shift');
-  await p.fill('.sheet input[aria-label="Start"]', '22:30'); await p.fill('.sheet input[aria-label="End"]', '00:30');
-  await p.click('.sheet >> text=Save'); await p.waitForTimeout(300);
+  // A block that runs past midnight, and one with steps of its own (Dec 30: put in by hand, his day only has what's real now).
+  await p.evaluate(async () => {
+    const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }), now = new Date().toISOString(), tx = db.transaction(['blocks', 'steps'], 'readwrite');
+    const B = (id, title, start, end) => tx.objectStore('blocks').put({ id, day: '2026-10-21', start, end, kind: 'life', icon: 'other', title, status: 'open', done_at: null, created_at: now, updated_at: now + 'x', deleted_at: null, source_type: null, source_id: null, by: 'x' });
+    B('au-night', 'Night shift', '22:30', '00:30'); B('au-steps', 'Load the truck and the trailer for the fall cleanup at the Hendersons', '06:15', '07:00');
+    ['Tarps', 'Ratchet straps and the long bungee cords', 'Leaf blower'].forEach((label, i) => tx.objectStore('steps').put({ id: 'au-s' + i, block_id: 'au-steps', n: i + 1, label, value: i ? null : '3', done_at: null, updated_at: now, deleted_at: null }));
+    await new Promise((res) => { tx.oncomplete = res; }); db.close();
+  });
   // A long dictated line saved as one task (what really happened on the phone).
   await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(200);
   await p.fill('textarea.talk-in', LONG);
@@ -205,20 +208,26 @@ const openFlow = async (p, r) => {
 const STEPS = [
   ['today', async (p) => { await go(p); }],
   ['today-bottom', async (p) => { await go(p); await p.evaluate(() => { const se = document.querySelector('.scroller'); if (se) se.scrollTop = se.scrollHeight; else scrollTo(0, document.body.scrollHeight); }); await p.waitForTimeout(200); }],
-  ['today-whole-day', async (p) => { await go(p); await p.click('.whole-t'); }],
-  ['today-block-menu', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .bc-main').first().click(); }],
-  ['today-other-block', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .bc-main').nth(3).click(); }],
-  ['today-tomorrow', async (p) => { await go(p); await p.click('.whole-t'); await p.click('.whole-day'); }],
-  ['block-sheet-new', async (p) => { await go(p); await p.click('.whole-t'); await p.click('.tl-foot >> text=Block'); }],
-  ['block-sheet-free', async (p) => { await go(p); await p.click('.now-acts >> text=Block'); }],
-  ['step-player', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .ring.play').first().click(); }],
-  ['step-player-done', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr .ring.play').first().click(); for (let i = 0; i < 6; i++) { const b = p.locator('.pbig'); if (await b.count()) { await b.click(); await p.waitForTimeout(150); } } }],
+  // Today as an open hand (Dec 30): a piece, a fixed thing, open time, the extras, tomorrow, and the same screen at work, after supper and at night.
+  ['today-all-pieces', async (p) => { await go(p); const m = p.locator('.any .ex', { hasText: ' more' }); if (await m.count()) await m.click(); await p.waitForTimeout(300); await p.locator('.any').scrollIntoViewIfNeeded(); }],
+  ['today-piece', async (p) => { await go(p); await p.locator('.any .pc-main').first().click(); }],
+  ['today-fixed', async (p) => { await go(p); await p.locator('.dr.fixed .dr-main').first().click(); }],
+  ['today-meeting', async (p) => { await go(p); await p.locator('.dr.fixed .dr-main', { hasText: 'Department Lead' }).first().click(); }],
+  ['today-fixed-more', async (p) => { await go(p); await p.locator('.dr.fixed .dr-main').first().click(); await p.waitForTimeout(350); await p.locator('.sheet .chip', { hasText: 'More' }).click(); }],
+  ['block-form', async (p) => { await go(p); await p.locator('.dr.fixed .dr-main').first().click(); await p.waitForTimeout(350); await p.locator('.sheet .chip', { hasText: 'More' }).click(); await p.waitForTimeout(350); await p.click('.menu >> text=Change time or steps'); }],
+  ['today-open-time', async (p) => { await go(p); await p.locator('.dr.open').first().click(); }],
+  ['today-extras', async (p) => { await go(p); await p.click('[aria-label="More extras"]'); await p.waitForTimeout(350); await p.locator('.ex-h').first().click(); }],
+  ['today-tomorrow', async (p) => { await go(p); await p.locator('.t-foot button', { hasText: 'Tomorrow' }).click(); }],
+  ['today-strips', async (p) => { await go(p); await pick.allStrips(p); }],
+  ['step-player', async (p) => { await go(p); await p.locator('.dr-main', { hasText: 'Load the truck' }).click(); await p.waitForTimeout(350); await p.click('.sheet >> text=Step by step'); }],
+  ['step-player-done', async (p) => { await go(p); await p.locator('.dr-main', { hasText: 'Load the truck' }).click(); await p.waitForTimeout(350); await p.click('.sheet >> text=Step by step'); await p.waitForTimeout(300); for (let i = 0; i < 6; i++) { const b = p.locator('.pbig'); if (await b.count()) { await b.click(); await p.waitForTimeout(150); } } }],
+  ...[['steps-now', '2026-10-21T13:20:00Z'], ['at-work', '2026-10-21T17:10:00Z'], ['evening', '2026-10-22T02:30:00Z'], ['late', '2026-10-22T05:20:00Z']].flatMap(([n, t]) => [['today-' + n, 0], ['today-' + n + '-bottom', 1]].map(([name, end]) => [name, async (p) => { await p.clock.setSystemTime(new Date(t)); await go(p); await p.waitForTimeout(300); if (end) await p.evaluate(() => { document.querySelector('.scroller').scrollTop = 99999; }); await p.waitForTimeout(250); }])),
+  ['today-back', async (p) => { await p.clock.setSystemTime(new Date('2026-10-21T12:42:00Z')); await go(p); }],
   ['talk', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(400); }],
   ['talk-typing', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Smith tomorrow 3pm @Phone ~15m'); await p.waitForTimeout(400); }],
   ['talk-thread', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); for (const t of ["what's next?", 'push study to 8:30', 'Can you find time to call my dad this week?']) { await p.fill('textarea.talk-in', t); await p.keyboard.press('Enter'); await p.waitForTimeout(500); } }],
   ['talk-many', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); }],
   ['dump-real', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.fill('textarea.talk-in', LONG); await p.keyboard.press('Enter'); await p.waitForTimeout(500); const c = p.locator('.talk-chips .chip', { hasText: 'Sort them' }); if (await c.count()) { await c.first().click(); await p.waitForTimeout(300); } const s = p.locator('.flow-foot .btn', { hasText: /^\s*Sort/ }); if (await s.count()) await s.first().click(); await p.waitForTimeout(400); }],
-  ['today-night', async (p) => { await go(p); await p.click('.whole-t'); await p.locator('.tr', { hasText: 'Night shift' }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(150); }],
   ['dump-write', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); }],
   ['dump-sorted', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); }],
   ['dump-sorted-bottom', async (p) => { await go(p); await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.fill('textarea.dump', 'call dave tomorrow, pay avista today, out of milk eggs and diapers, maybe someday build a garden box, I am tired'); await p.click('.flow-foot >> text=Sort'); await p.locator('.flow-body').evaluate((e) => { e.scrollTop = 99999; }); await p.waitForTimeout(150); }],

@@ -1386,12 +1386,7 @@ function cue(kind) {
   else if (kind === 'water') { tone(660, 0.07, 0, 0.16); tone(990, 0.12, 0.07, 0.16); }
   else if (kind === 'pr') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, i * 0.09, 0.22, 'triangle')); buzz([60, 40, 60, 40, 120]); }
 }
-function say(text) {
-  try {
-    if (!Store.d.settings?.stretch?.voice || !window.speechSynthesis) return;
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; speechSynthesis.speak(u);
-  } catch (e) {}
-}
+function say() {} // the phone's robot voice is gone (Dec 29); the tones and the screen say what's next
 
 /* ============ BODY ARTWORK ============
    Front/back figure from react-native-body-highlighter (MIT License,
@@ -3541,7 +3536,6 @@ const Player = {
     if (this.phase !== 'done' && this.active >= 60) { logStretch(this.plan.date, this.plan.k, this.active / 60, this.active >= this.plan.min * 60 * 0.9); toast(`Logged ${Math.round(this.active / 60)} min of stretching`, 'stretch'); }
     this.on = false; clearInterval(this.iv); $('#player').hidden = true; $('#player').innerHTML = ''; document.documentElement.classList.remove('locked');
     try { this.lock && this.lock.release(); } catch (e) {} this.lock = null;
-    try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
     render();
   },
   draw(full) {
@@ -4321,7 +4315,6 @@ VIEWS.setroot = () => {
       ${toggleRow('Split rest day', st.splitRest, 'toggleS', 'data-f="splitRest"', '', 'repeat')}
       ${srow('Get-set time', st.prep + 's', 'editPrep', '', 'timer')}
       ${toggleRow('Sounds', st.sound, 'toggleS', 'data-f="sound"', '', 'bell')}
-      ${toggleRow('Voice', st.voice, 'toggleS', 'data-f="voice"', '', 'sound')}
       ${srow('How it works', '', 'stretchWhy', '', 'info')}
     </div></div>
     <div class="sgroup">${SG('meals', 'Meals')}<div class="card list">

@@ -47,17 +47,18 @@ describe("morning buzz and his week (Nov 19)", async () => {
   const { defaultWeek } = await import("../src/lib/week");
   const week = defaultWeek();
   const wed = new Date(2026, 10, 18, 3, 0).getTime(); // Wed Nov 18, 3:00 AM
-  test("one buzz each morning at 4:30 with the day's shape and the first step", () => {
+  test("one buzz each morning when his day starts, with the day's shape", () => {
     const b = morningBuzzes(week, "2026-11-18", wed, (d) => (d === "2026-11-18" ? { title: "Shoulders & Abs", start: "06:00" } : null));
     expect(b).toHaveLength(7);
-    expect(b[0]).toMatchObject({ id: "morning:2026-11-18", title: "Shoulders & Abs at 6 · work 8–4:30 · study 7:30", body: "First: Morning — water + coffee.", url: "/?open=morning", tag: "morning" }); // the buzz opens the Morning (Dec 12)
-    expect(new Date(b[0].at).getHours()).toBe(4);
-    expect(new Date(b[0].at).getMinutes()).toBe(30);
-    expect(b.find((x) => x.id === "morning:2026-11-24")?.title).toBe("Handyman jobs · study 7:30");
+    expect(b[0]).toMatchObject({ id: "morning:2026-11-18", title: "Shoulders & Abs at 6 · work 8–4:30", body: "Look it over and move what you like.", url: "/?open=today", tag: "morning" }); // the buzz opens his day, to look over (Dec 30)
+    expect(new Date(b[0].at).getHours()).toBe(6);
+    expect(new Date(morningBuzzes(week, "2026-11-18", wed, () => null, 1, "05:30")[0].at).getMinutes()).toBe(30); // his time for it, whatever it is
+    expect(b.find((x) => x.id === "morning:2026-11-19")).toMatchObject({ title: "Work 8–4:30", body: "Open until 7:40. Look it over and move what you like." });
+    expect(b.find((x) => x.id === "morning:2026-11-24")?.title).toBe("Handyman jobs");
     for (const x of b) expect(x.title.length).toBeLessThanOrEqual(60); // the helper keeps 60
   });
-  test("not today once 4:30 has passed", () => {
-    expect(morningBuzzes(week, "2026-11-18", new Date(2026, 10, 18, 5, 0).getTime(), () => null)[0].id).toBe("morning:2026-11-19");
+  test("not today once it has passed", () => {
+    expect(morningBuzzes(week, "2026-11-18", new Date(2026, 10, 18, 6, 30).getTime(), () => null)[0].id).toBe("morning:2026-11-19");
   });
   test("shutdown follows the week: none on Saturday (work till 8), none on his off day", () => {
     const sat = C.weekday("2026-11-21"), mon = C.weekday("2026-11-23");

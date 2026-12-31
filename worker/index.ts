@@ -8,9 +8,11 @@ import { DurableObject } from "cloudflare:workers";
 import { b64uEncode, pushHostOk, sendPush, vapidPairOk, whyNot, type PushSub, type Vapid } from "./webpush";
 import { bankCron, bankFetch, sessionUser, type BankEnv } from "./bank";
 import { Courier, courierCron, calCron, syncCalendar, linkInSupabase } from "./courier";
+import { briefAt } from "./brief-time";
 import { feedCalendar, calDays } from "./ical";
 import { dumpReply, dumpText } from "./dump";
 import { runSort, sortInput, SORT_CAP, type Ai } from "./sort";
+import { runSay, sayInput, SAY_CAP, spent } from "./say";
 export { Bank } from "./bank";
 export { Courier } from "./courier";
 
@@ -19,7 +21,7 @@ export interface Env extends BankEnv {
   NOTIFIER: DurableObjectNamespace<Notifier>;
   KEYS: DurableObjectNamespace<Keys>;
   COURIER: DurableObjectNamespace<Courier>;
-  /** Workers AI (Brain dump sorting). Missing in local tests: the phone then sorts by itself. */
+  /** Workers AI (a second look at a dump, and Perch's voice). Missing in local tests: the phone does without. */
   AI?: Ai;
   VAPID_SUBJECT?: string;
   PUSH_DEV?: string; // "1" only in local tests: allows a localhost push address
@@ -27,7 +29,7 @@ export interface Env extends BankEnv {
 
 export interface Item { id: string; at: number; title: string; body?: string; tag?: string; url?: string; ttl?: number }
 type Reply = Record<string, string | number | boolean | null>;
-/** briefed: days that got Nest's 5 AM brief, which takes the place of that day's morning buzz (one buzz, not two). */
+/** briefed: days that got Perch's brief, which takes the place (and the time) of that day's morning buzz (one buzz, not two). */
 interface State { sub: PushSub | null; keyHash: string; items: Item[]; sent: number; lastStatus: number; lastAt: number; lastWhy?: string; briefed?: string[] }
 
 const MAX_ITEMS = 80;
@@ -52,12 +54,12 @@ export class Keys extends DurableObject<Env> {
     });
     return k!;
   }
-  /** A daily counter per name (Brain dump's AI cap). False, and nothing counted, once any of them is full. */
-  async tick(names: string[], maxes: number[], day: string): Promise<boolean> {
+  /** A daily counter per name (Brain dump's AI cap; letters for the voice). False, and nothing counted, once any of them is full. */
+  async tick(names: string[], maxes: number[], day: string, by = 1): Promise<boolean> {
     const had = await Promise.all(names.map((k) => this.ctx.storage.get<{ day: string; n: number }>("tick:" + k)));
     const n = had.map((c) => (c && c.day === day ? c.n : 0));
-    if (n.some((x, i) => x >= maxes[i])) return false;
-    await Promise.all(names.map((k, i) => this.ctx.storage.put("tick:" + k, { day, n: n[i] + 1 })));
+    if (n.some((x, i) => x + by > maxes[i])) return false;
+    await Promise.all(names.map((k, i) => this.ctx.storage.put("tick:" + k, { day, n: n[i] + by })));
     return true;
   }
 }
@@ -176,7 +178,7 @@ export class Notifier extends DurableObject<Env> {
       const x = (r ?? {}) as Record<string, unknown>;
       return { ...x, at: Math.max(Number(x.at) || now, now + 1000), ttl: 3600 }; // picked up late is still worth saying
     });
-    const items = cleanItems(lifted, now, 240);
+    const items = briefAt(cleanItems(lifted, now, 240), s.items);
     const briefed = new Set(s.briefed ?? []);
     for (const i of items) if (i.id.startsWith("brief:")) briefed.add(i.id.slice(6));
     s.briefed = [...briefed].sort().slice(-5);
@@ -240,6 +242,23 @@ async function sortFetch(req: Request, env: Env): Promise<Response> {
   } catch (e) {
     return json({ ok: false, why: "AI_ERROR", message: String((e as Error)?.message ?? e).slice(0, 120) }, 502);
   }
+}
+
+/** Perch's voice (worker/say.ts): one line in, its sound out. Signed in only; so many letters a day. */
+async function sayFetch(req: Request, env: Env): Promise<Response> {
+  if (req.method !== "POST") return json({ ok: false, why: "POST_ONLY" }, 405);
+  if (!env.AI) return json({ ok: false, why: "NO_AI" }, 503);
+  if (!(await sessionUser(req, env))) return json({ ok: false, why: "SIGN_IN" }, 401);
+  const raw = await req.text();
+  if (raw.length > 4_000) return json({ ok: false, why: "TOO_BIG" }, 413);
+  let body: Record<string, unknown>;
+  try { body = JSON.parse(raw) as Record<string, unknown>; } catch { return json({ ok: false, why: "BAD_JSON" }, 400); }
+  const input = sayInput(body);
+  if (typeof input === "string") return json({ ok: false, why: input }, 400);
+  const keys = env.KEYS.get(env.KEYS.idFromName("vapid"));
+  if (!(await keys.tick(["say:all"], [SAY_CAP], new Date().toISOString().slice(0, 10), input.text.length))) return json({ ok: false, why: "CAP" }, 429);
+  try { return (await runSay(env.AI, input)) ?? json({ ok: false, why: "NO_SOUND" }, 502); }
+  catch (e) { return spent(e) ? json({ ok: false, why: "CAP" }, 429) : json({ ok: false, why: "AI_ERROR", message: String((e as Error)?.message ?? e).slice(0, 120) }, 502); }
 }
 
 /** One-press dump (N3). From the iPhone's Action button (a Shortcut): his capture key + what he said.
@@ -311,6 +330,7 @@ export default {
     const bank = url.pathname.match(/^\/api\/bank\/([a-z]+)$/);
     if (bank) return bankFetch(req, env, bank[1]);
     if (url.pathname === "/api/sort") return sortFetch(req, env);
+    if (url.pathname === "/api/say") return sayFetch(req, env);
     const dump = url.pathname.match(/^\/api\/dump(?:\/(key|take|status))?$/);
     if (dump) return dumpFetch(req, env, dump[1]);
     const cal = url.pathname.match(/^\/api\/cal\/(link|unlink|status)$/);

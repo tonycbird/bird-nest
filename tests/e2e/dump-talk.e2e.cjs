@@ -45,7 +45,7 @@ const DEC14 = "This is my to-do list for tomorrow first we will wake up and chec
     return await new Promise((res) => { const q = db.transaction('tasks').objectStore('tasks').getAll(); q.onsuccess = () => res(q.result); });
   });
   const mine = tasks.filter((t) => t.status === 'open');
-  assert(mine.length === 10 && mine.every((t) => t.when === '2026-12-15'), 'ten tasks on Tuesday Dec 15');
+  assert(mine.length === 10 && mine.every((t) => t.when === '2026-12-15'), 'ten tasks on Tuesday Dec 15: ' + mine.map((t) => t.title + ' ' + t.when).join(' | '));
   assert(mine.some((t) => t.title === 'Write 1 Corinthians 10:13' && !/Wright|1013/.test(t.title)), 'the verse as written');
 
   // A short plan still goes to the calendar, and two things still get offered, not forced.

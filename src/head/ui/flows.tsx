@@ -12,6 +12,7 @@ import * as A from "./actions";
 import { DumpInline } from "./dump";
 import { openSheet } from "./sheets";
 import { DatePicker, MovePicker, WaitingPicker, type MoveResult, type WhenResult } from "./pickers";
+import { DayField } from "../../ui/DayPicker";
 import { putTasksOnRiver, blockForTask } from "../river-bridge";
 import { db } from "../../lib/db";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -629,8 +630,8 @@ export function Templates(props: { areaId?: string | null; templateId?: string }
           </div>
         )}
         <div className="two">
-          <label><div className="lbl" style={{ margin: "0 0 4px" }}>Start</div><input className="field sm" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-          <label><div className="lbl" style={{ margin: "0 0 4px" }}>Deadline</div><input className="field sm" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
+          <div><div className="lbl" style={{ margin: "0 0 4px" }}>Start</div><DayField label="Start" value={start || null} min={null} clear="No start" onPick={(d) => setStart(d ?? "")} /></div>
+          <div><div className="lbl" style={{ margin: "0 0 4px" }}>Deadline</div><DayField label="Deadline" value={deadline || null} clear="No deadline" onPick={(d) => setDeadline(d ?? "")} /></div>
         </div>
         <div className="card">
           <div className="lbl" style={{ margin: 0 }}>Steps</div>

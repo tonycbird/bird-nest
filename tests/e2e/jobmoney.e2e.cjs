@@ -1,6 +1,7 @@
 /* Job money (Dec 29): a quote said out loud, texted, a yes, a day, the clock, a numbered invoice, and every dollar split when it's paid.
    Run:  URL=http://localhost:4181/ node tests/e2e/jobmoney.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'light', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -10,8 +11,8 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'light', URL0 = pr
   await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 503, body: '' }));
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const shot = async (n) => { if (SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${SHOTS}/jm-${n}-${THEME}.png` }); } };
-  const last = async () => (await p.locator('.tb.nest .tb-x').last().innerText()).trim();
-  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(1000); return (await p.locator('.tb.nest .tb-x').count()) ? last() : ''; };
+  const last = async () => (await said(p)).trim();
+  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(1000); return (await p.locator('.tb.nest').count()) ? last() : ''; };
   const chip = async (t) => { await p.locator('.talk-chips .chip', { hasText: t }).last().click(); await p.waitForTimeout(800); return last(); };
   const close = async (s) => { await p.click(`${s} .sheet-x`); await p.waitForTimeout(400); };
   const job = () => p.locator('.sheet.job').innerText();

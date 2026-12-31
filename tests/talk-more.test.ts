@@ -32,7 +32,10 @@ describe("moving a task to another day", () => {
     await tapChip(r, "Order CdA filters"); expect((await db.tasks.get(b.id))?.when).toBe("2027-01-01"); expect(thread().at(-1)?.text).toBe("Order CdA filters moved to Friday.");
   });
   it("past its due date: says so", async () => { await task("Order filters", { due: "2026-12-31" }); expect((await say("move the filters to Saturday")).text).toMatch(/It's due Thursday, though\.$/); });
-  it("nothing like it on the list: his words stay a task", async () => { await say("push the filters to Friday"); expect((await titles()).length).toBe(1); });
+  it("nothing like it on the list: it says so, and a yes adds it", async () => {
+    const reply = await say("push the filters to Friday"); expect(reply.text).toBe("I don't see “filters” on your list. Add it for Friday?"); expect(await titles()).toEqual([]);
+    await say("yes"); expect(await titles()).toEqual(["Filters"]); // it used to add "Push the filters to"
+  });
   it("one shared word isn't enough", async () => { const t = await task("Call Dave about the deck stain color"); await say("push the deck repair quote to Friday"); expect((await db.tasks.get(t.id))?.when).toBe(TUE); });
 });
 describe("people he's waiting on", () => {

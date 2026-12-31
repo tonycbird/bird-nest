@@ -16,7 +16,7 @@ export interface StepInput { label: string; value?: string | null; done?: boolea
 export interface BlockInput {
   day: string; start: string; end?: string | null; kind: Kind; title: string; icon?: string; steps: StepInput[];
   source_type?: "task" | "groceries" | "workout" | "calendar" | "bill" | "week" | "drive" | null; source_id?: string | null;
-  slot?: boolean;
+  slot?: boolean; loose?: Block["loose"];
 }
 
 /* ---------- reading ---------- */
@@ -96,7 +96,7 @@ export async function addBlock(input: BlockInput): Promise<{ id: string; undo: U
     icon: input.icon || KIND_ICON[input.kind], title: input.title.trim(), status: allDone ? "done" : "open", done_at: allDone ? t : null,
     created_at: t, updated_at: t, deleted_at: null,
     source_type: input.source_type ?? null, source_id: input.source_id ?? null,
-    ...(input.slot ? { slot: true } : {}), by: deviceId(), // which device put it there (two-way sync)
+    ...(input.slot ? { slot: true } : {}), ...(input.loose ? { loose: input.loose } : {}), by: deviceId(), // which device put it there (two-way sync)
   };
   await db.transaction("rw", db.blocks, db.steps, async () => {
     await db.blocks.add(block);
@@ -107,7 +107,7 @@ export async function addBlock(input: BlockInput): Promise<{ id: string; undo: U
 
 /** Edit title/time/kind/steps. Steps keep their done state when the label is unchanged. */
 export async function updateBlock(id: string, input: Omit<BlockInput, "day"> & { day?: string }): Promise<Undo> {
-  const undo = await snapshot(id);
+  const undo = await snapshot(id), was = await db.blocks.get(id);
   const t = nowISO();
   await db.transaction("rw", db.blocks, db.steps, async () => {
     const old = (await db.steps.where("block_id").equals(id).toArray()).filter((s) => !s.deleted_at).sort((a, b) => a.n - b.n);
@@ -120,14 +120,15 @@ export async function updateBlock(id: string, input: Omit<BlockInput, "day"> & {
     });
     for (const o of old) if (!used.has(o.id)) await db.steps.update(o.id, { deleted_at: t, updated_at: t });
     await db.steps.bulkPut(next);
-    const allDone = next.length > 0 && next.every((s) => s.done_at);
+    const allDone = next.length ? next.every((s) => s.done_at) : was?.status === "done"; // no steps: done stays done when only its time changes
     await db.blocks.update(id, {
       title: input.title.trim(), start: input.start, end: input.end ?? null, kind: input.kind,
       icon: input.icon || KIND_ICON[input.kind], ...(input.day ? { day: input.day } : {}),
-      status: allDone ? "done" : "open", done_at: allDone ? t : null, updated_at: t,
+      ...(input.loose !== undefined ? { loose: input.loose } : was?.loose && input.start !== was.start ? { loose: null } : {}), // a time he gave it is a clock again
+      status: allDone ? "done" : "open", done_at: allDone ? was?.done_at ?? t : null, updated_at: t,
     });
   });
-  return undo;
+  return withTask(was, undo);
 }
 
 /** Tick a step. When the last step is done, the block completes itself. */
@@ -154,8 +155,8 @@ export async function toggleStep(stepId: string): Promise<{ undo: Undo; blockDon
   return { undo, blockDone };
 }
 
-/** Mark a block with no steps (or all of it) done in one tap. */
-export async function completeBlock(id: string): Promise<Undo> {
+/** Mark a block with no steps (or all of it) done in one tap. `quiet`: what it came from is done already. */
+export async function completeBlock(id: string, quiet = false): Promise<Undo> {
   const undo = await snapshot(id);
   const t = nowISO();
   await db.transaction("rw", db.blocks, db.steps, async () => {
@@ -163,8 +164,26 @@ export async function completeBlock(id: string): Promise<Undo> {
     for (const s of steps) if (!s.done_at && !s.deleted_at) await db.steps.update(s.id, { done_at: t, updated_at: t });
     await db.blocks.update(id, { status: "done", done_at: t, updated_at: t });
   });
-  await notifyBlockDone(id);
+  if (!quiet) await notifyBlockDone(id);
   return undo;
+}
+
+/** Change a few things about a block, with its undo. */
+export async function patchBlock(id: string, changes: Partial<Block>): Promise<Undo> {
+  const undo = await snapshot(id);
+  await db.blocks.update(id, { ...changes, updated_at: nowISO() });
+  return undo;
+}
+
+/* He moved a block that is a task ("Tomorrow", a new time): the task goes with it, so its list and its buzz agree. */
+type MovedHandler = (was: Block, now: Block) => Promise<Undo>;
+let onBlockMoved: MovedHandler | null = null;
+export function setBlockMovedHandler(fn: MovedHandler | null): void { onBlockMoved = fn; }
+async function withTask(was: Block | undefined, undo: Undo): Promise<Undo> {
+  const now = was && (await db.blocks.get(was.id));
+  if (!onBlockMoved || !was || !now || (was.day === now.day && was.start === now.start)) return undo;
+  const back = await onBlockMoved(was, now).catch(() => async () => {});
+  return async () => { await undo(); await back(); };
 }
 
 /* A finished block can finish the thing it came from (a Head task). Head registers the handler. */
@@ -206,7 +225,7 @@ export async function moveBlock(id: string, toDay?: string): Promise<Undo> {
     const steps = await db.steps.where("block_id").equals(id).toArray();
     for (const s of steps) if (s.done_at) await db.steps.update(s.id, { done_at: null, updated_at: t });
   });
-  return undo;
+  return withTask(b, undo);
 }
 
 export async function softDelete(id: string): Promise<Undo> {

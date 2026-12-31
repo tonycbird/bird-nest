@@ -1,6 +1,7 @@
 /* The fun of it (Dec 26): the bird on the wire, his nest, swipes with a real finger, the tick on an iPhone (a switch laid
    over the check), sparkles, sounds off until asked for.   Run:  URL=http://localhost:4181/ node tests/e2e/joy.e2e.cjs */
 const { chromium } = require('playwright');
+const H = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -37,7 +38,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
 
   // Swipes on Today.
-  const row = (t) => p.locator('.now-sw', { hasText: t });
+  const row = (t) => p.locator('.any .pc', { hasText: t });
   assert(await row('Order filters').count() === 1, 'three things to do on Today');
   await swipe(row('Order filters'), 40); assert(await row('Order filters').count() === 1 && (await tasks())['Order filters'].status === 'open', 'a small nudge does nothing');
   await swipe(row('Order filters'), 6, { dy: 90 }); assert((await tasks())['Order filters'].status === 'open', 'scrolling over a task does nothing');
@@ -56,9 +57,9 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   assert(await p.locator('.spark i').count() >= 8, 'a finished thing sparkles where he touched'); await p.waitForTimeout(900); assert(await p.locator('.spark').count() === 0, 'and it is gone in a moment');
   // A timer, a joke, Abby's week, five quick taps.
   await p.click('[aria-label="Open menu"]').catch(() => {}); await p.waitForTimeout(300); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(500);
-  await talk('set a timer for 10 minutes for the bread'); const said2 = await p.locator('.tb.nest .tb-x').last().innerText(); assert(/^10 minutes for bread, until \d/.test(said2), 'a timer: ' + said2);
-  await talk('tell me a joke'); assert((await p.locator('.tb.nest .tb-x').last().innerText()).length > 20, 'a joke: ' + await p.locator('.tb.nest .tb-x').last().innerText());
-  await talk('text Abby my week'); const wk = await p.locator('.tb.nest .tb-x').last().innerText(); assert(/^My week:\nTue: handyman jobs 7:30–3:30/.test(wk) && wk.split('\n').length === 8 && await p.locator('.talk-chips >> text=Text Abby').count() === 1, 'my week for Abby:\n   ' + wk.replace(/\n/g, '\n   '));
+  await talk('set a timer for 10 minutes for the bread'); const said2 = await H.said(p); assert(/^10 minutes for bread, until \d/.test(said2), 'a timer: ' + said2);
+  await talk('tell me a joke'); assert((await H.said(p)).length > 20, 'a joke: ' + await H.said(p));
+  await talk('text Abby my week'); const wk = await H.said(p); assert(/^My week:\nTue: handyman jobs 7:30–3:30/.test(wk) && wk.split('\n').length === 8 && await p.locator('.talk-chips >> text=Text Abby').count() === 1, 'my week for Abby:\n   ' + wk.replace(/\n/g, '\n   '));
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   assert(/^(10:00|9:\d\d)$/.test(await p.locator('.tm-line .jb-l-t').innerText()), 'counting down on Today: ' + await p.locator('.tm-line .jb-l-t').innerText()); await shot(p, 'timer');
   await p.clock.fastForward('10:05'); await p.waitForTimeout(700); assert(/Time's up/i.test(await p.locator('.tm-line').innerText()), "time's up"); await p.click('.tm-line >> text=Got it'); await p.waitForTimeout(400); assert(await p.locator('.tm-line').count() === 0, 'and gone');
@@ -69,8 +70,8 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   const ip = await make({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1' }, () => { if (!('switch' in HTMLInputElement.prototype)) Object.defineProperty(HTMLInputElement.prototype, 'switch', { get() { return this.hasAttribute('switch'); }, set(v) { this.toggleAttribute('switch', !!v); }, configurable: true }); });
   await ip.p.clock.install({ time: new Date('2026-12-29T23:35:00Z') }); await ip.p.goto(URL0); await ip.p.waitForTimeout(1500);
   await ip.talk('add order filters today'); await ip.p.keyboard.press('Escape'); await ip.p.waitForTimeout(500);
-  assert(await ip.p.locator('.now-sw .hx[switch]').count() === 1, 'iPhone: a switch lies over the check');
-  const box = await ip.p.locator('.now-sw .hx').boundingBox(); assert(box.width >= 40 && box.height >= 40, `easy to hit: ${Math.round(box.width)}×${Math.round(box.height)}`);
+  assert(await ip.p.locator('.any .pc .hx[switch]').count() === 1, 'iPhone: a switch lies over the check');
+  const box = await ip.p.locator('.any .pc .hx').first().boundingBox(); assert(box.width >= 40 && box.height >= 40, `easy to hit: ${Math.round(box.width)}×${Math.round(box.height)}`);
   await ip.p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await ip.p.waitForTimeout(500);
   const t = (await ip.tasks())['Order filters']; assert(t.status === 'done' && t.history.filter((h) => h.what === 'completed').length === 1, 'one tap, finished once');
   // Night: asleep in his nest, and he still answers.
@@ -81,7 +82,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
 
   // Less movement asked for: no sparkle, the bird holds still.
   const calm = await make({ reducedMotion: 'reduce' }); await calm.p.clock.install({ time: new Date('2026-12-29T23:35:00Z') }); await calm.p.goto(URL0); await calm.p.waitForTimeout(1500);
-  await calm.talk('add order filters today'); await calm.p.keyboard.press('Escape'); await calm.p.waitForTimeout(400); await calm.p.locator('.now-sw .sc').tap(); await calm.p.waitForTimeout(80);
+  await calm.talk('add order filters today'); await calm.p.keyboard.press('Escape'); await calm.p.waitForTimeout(400); await calm.p.locator('.any .pc .pc-ck').first().tap(); await calm.p.waitForTimeout(80);
   assert(await calm.p.locator('.spark').count() === 0, 'less movement: no sparkle');
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

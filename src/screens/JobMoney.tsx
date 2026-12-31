@@ -1,6 +1,7 @@
 /* Job money (Dec 29, his pick #5): the quote to send, the day it's on, the split when it's paid, and what's set aside.
    Perch counts; he moves the money. */
 import { useState } from "react";
+import { pickDay } from "../ui/DayPicker";
 import * as H from "../head/store";
 import { closeOverlay, openOverlay } from "../head/useHead";
 import { openSheet, type SheetProps } from "../head/ui/sheets";
@@ -39,11 +40,11 @@ export function QuoteBox({ j, text, sms }: { j: Job; text: string; sms: string }
 }
 /** They said yes: which day? The next two Tuesdays are a tap away. */
 export function DayPick({ j }: { j: Job }) {
-  const day = todayKey(), [pick, setPick] = useState(false), tue = addDays(day, ((2 - dowOf(day) + 7) % 7) || 7), title = [j.client, j.what || "job"].filter(Boolean).join(", ");
-  const put = async (d: string) => { if (!d) return; const t = await H.createTask({ title, when: d }), u = await patchJob(j.id, { on: d }); setPick(false); toast(`${dayName(d)}, on your list`, async () => { await H.deleteTask(t.id); await u(); }); };
+  const day = todayKey(), tue = addDays(day, ((2 - dowOf(day) + 7) % 7) || 7), title = [j.client, j.what || "job"].filter(Boolean).join(", ");
+  const put = async (d: string) => { if (!d) return; const t = await H.createTask({ title, when: d }), u = await patchJob(j.id, { on: d }); toast(`${dayName(d)}, on your list`, async () => { await H.deleteTask(t.id); await u(); }); };
   if (j.on) return <p className="quiet jq-on"><I n="calendar" /> {j.on >= day ? `On your list for ${dayName(j.on)}` : `Was planned for ${dayName(j.on)}`}</p>;
   return (
-    <div className="jq-day"><b>Which day?</b><div className="hu-pick">{[tue, addDays(tue, 7)].map((d) => <button key={d} className="chip" onClick={() => void put(d)}>{dayName(d)}</button>)}{pick ? <input className="field" type="date" aria-label="Another day" min={day} autoFocus onChange={(e) => void put(e.target.value)} /> : <button className="chip" onClick={() => setPick(true)}>Another day</button>}</div></div>
+    <div className="jq-day"><b>Which day?</b><div className="hu-pick">{[tue, addDays(tue, 7)].map((d) => <button key={d} className="chip" onClick={() => void put(d)}>{dayName(d)}</button>)}<button className="chip" onClick={async () => { const d = await pickDay({ title: "Which day?" }); if (d) await put(d); }}>Another day</button></div></div>
   );
 }
 

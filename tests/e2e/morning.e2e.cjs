@@ -1,4 +1,4 @@
-/* The Morning (Dec 12): his 4:30 routine, one calm step at a time. Weather (faked: snow on the way) with a heads-up for
+/* The Morning (Dec 12): his own routine, one calm step at a time. Weather (faked: snow on the way) with a heads-up for
    the walks, his devotional (a reminder: no Scripture of Perch's own), his prayer list with notes, his day, the dump, and his one thing, which
    then sits on Today until it's done. Also: the keyboard never covers Talk's newest message (a fake iPhone keyboard).
    Run:  npx vite build --mode e2e --outDir <dir> && npx vite preview --outDir <dir> --port 4181 &
@@ -38,9 +38,10 @@ const WX = { daily: { time: days, weather_code: [73, 3], temperature_2m_max: [31
   // Today: the weather by the date, and the Morning card says start.
   const wx = p.locator('.t-wx');
   assert(await wx.count() === 1 && /31°/.test(await wx.innerText()) && /Snow, high 31°/.test(await wx.getAttribute('aria-label')), 'weather by the date: 31°, snow');
-  assert(await p.locator('.now-morning >> text=Start your morning').count() === 1, 'the Morning card: Start your morning');
+  assert(await p.locator('.door >> text=Start your morning').count() === 1, 'the door: Start your morning');
+  await p.locator('.any .pc.ex', { hasText: 'Devotional' }).click(); await p.waitForTimeout(500); // he picks it for today, so the Morning's tick should show on the day
   await shot('today');
-  await p.click('.now-morning'); await p.waitForTimeout(600);
+  await p.click('.door >> text=Start your morning'); await p.waitForTimeout(600);
 
   // 1. Good morning
   assert(/Good morning,\s*Anthony\./.test(await p.locator('.mo-hello').innerText()), 'Good morning, Anthony.');
@@ -81,14 +82,19 @@ const WX = { daily: { time: days, weather_code: [73, 3], temperature_2m_max: [31
   await shot('pray');
   await p.click('.flow-foot >> text=Next'); await p.waitForTimeout(300);
 
-  // 4. Your day
-  assert(await p.locator('.mo-row').count() >= 2 && /Work/.test(await p.locator('.mo-day').innerText()), 'the day: ' + (await p.locator('.mo-day').innerText()).replace(/\s+/g, ' ').slice(0, 120));
-  await shot('day');
-  await p.click('.flow-foot >> text=Next'); await p.waitForTimeout(300);
-
-  // 5. Empty your head (the morning dump: today's things get a time)
+  // 4. Empty your head. What he says is on the very next page.
   assert(/Empty your head/.test(await p.locator('.flow h2').first().innerText()), 'the dump');
-  await p.click('.flow-foot >> text=Nothing more'); await p.waitForTimeout(300);
+  await p.fill('textarea.dump', 'order furnace filters, tonight fold the laundry'); await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(500);
+  assert(await p.locator('.flow h2:visible').count() === 1 && /2 things/.test(await p.locator('.flow h2:visible').innerText()), 'sorted: one heading, 2 things'); await p.click('.flow-foot >> text=Put away'); await p.waitForTimeout(900);
+
+  // 5. Your day (Dec 30: "in the morning I want to be able to review my day, and make changes to where I see fit"): the same board as Today.
+  const day = p.locator('.flow .board'), sees = async () => (await day.innerText()).replace(/\s+/g, ' ');
+  assert(/Your day/.test(await p.locator('.flow h2').first().innerText()) && /Now Open until 10:40/.test(await sees()) && /11:00 Work/.test(await sees()), 'your day, from now on: ' + (await sees()).slice(0, 120));
+  assert(/the evening is yours Fold the laundry/.test(await sees()) && await day.locator('.any .pc', { hasText: 'Order furnace filters' }).count() === 1, 'the laundry is tonight already, the filters are loose');
+  assert(await day.locator('.pc.ex, .dr', { hasText: 'Devotional' }).count() === 0, 'the devotional is read: not asked again, not left to do');
+  await day.locator('.any .pc', { hasText: 'Order furnace filters' }).locator('.pc-main').click(); await p.waitForTimeout(400); await p.locator('.ps-p', { hasText: 'At work' }).click(); await p.waitForTimeout(700);
+  assert(/Work until 5 · leave by 10:40 Order furnace filters/.test(await sees()), 'one tap, and it’s at work'); await shot('day');
+  await p.click('.flow-foot >> text=Looks good'); await p.waitForTimeout(300);
 
   // 6. One thing
   const opts = await p.locator('.mo-one').allInnerTexts();
@@ -97,13 +103,13 @@ const WX = { daily: { time: days, weather_code: [73, 3], temperature_2m_max: [31
   await shot('one');
   await p.click('.flow-foot >> text=Go get it'); await p.waitForTimeout(600);
   assert(await p.locator('.flow').count() === 0, 'done: back to Today');
-  const one = p.locator('.one');
-  assert(await one.count() === 1 && /Clear and salt the walks/.test(await one.innerText()), 'Today: your one thing');
+  const one = p.locator('.any .pc.star');
+  assert(await one.count() === 1 && /Clear and salt the walks/.test(await one.innerText()) && /your one thing/.test(await one.innerText()), 'Today: your one thing leads the pieces');
+  assert(await p.locator('.any .pc').first().evaluate((e) => e.classList.contains('star')), 'first of all of them');
+  assert(await p.locator('.door').count() === 0, 'the Morning is done: its door is gone');
   await shot('today-one');
-  assert(await p.locator('.now-morning').count() === 0 && await p.locator('.now-dump >> text=Empty your head').count() === 1, 'the Morning card: done, the dump stays a tap away: ' + (await p.locator('.now').innerText()).replace(/\s+/g, ' '));
-  await shot('today-one');
-  await one.locator('.one-ck').click(); await p.waitForTimeout(400);
-  assert(await p.locator('.one.done').count() === 1, 'done: crossed off');
+  await one.locator('.pc-ck').click(); await p.waitForTimeout(600);
+  assert(await one.count() === 0 && /That's the one/.test(await p.locator('.toast').last().innerText()), 'done: “That’s the one. Well done.”');
   const task = await p.evaluate(async () => {
     const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); });
     const all = await new Promise((res) => { const q = db.transaction('tasks').objectStore('tasks').getAll(); q.onsuccess = () => res(q.result); });
@@ -133,7 +139,7 @@ const WX = { daily: { time: days, weather_code: [73, 3], temperature_2m_max: [31
     await new Promise((ok) => { const t = h.transaction('settings', 'readwrite'); t.objectStore('settings').delete('mark:morning'); t.oncomplete = ok; }); h.close(); localStorage.removeItem('nest:morning');
   }); await p.goto((process.env.URL || 'http://localhost:4181/') + '?open=morning'); await p.waitForTimeout(1200);
   await p.click('.flow-foot >> text=Not today'); await p.waitForTimeout(400);
-  assert(await p.locator('.flow').count() === 0 && await p.locator('.now-morning').count() === 0 && await p.evaluate(() => localStorage.getItem('nest:morning')) === '2026-12-11', 'Not today: closed, and quiet until tomorrow');
+  assert(await p.locator('.flow').count() === 0 && await p.locator('.door').count() === 0 && await p.evaluate(() => localStorage.getItem('nest:morning')) === '2026-12-11', 'Not today: closed, and quiet until tomorrow');
 
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

@@ -5,10 +5,10 @@ import * as H from "../head/store";
 import type { Task } from "../head/types";
 import type { More } from "./more-words";
 import { resolveTime } from "./talk-words";
-import { matchTasks, type Reply } from "./talk";
+import { matchTasks, rePlan, type Reply } from "./talk";
 import { addDays, minutes, nowHHMM, shortTime } from "./time";
 import { completeBlock, loadDay, updateBlock, type RiverBlock } from "./river";
-import { addPlan, addsNow, cancelAdd, localId } from "./adds";
+import { addsNow, cancelAdd, localId } from "./adds";
 import { endOf, moment, startMin } from "./coach";
 import { find } from "./remember";
 import { WEEKDAY, dowOf, weekKeyOf } from "./week";
@@ -27,7 +27,7 @@ export async function doMore(i: More, today: string): Promise<Reply | null> {
       const hits = matchTasks(i.what, await openTasks(), today).filter((h) => h.score >= 0.99 || (h.score >= 0.66 && i.what.split(" ").length >= 3));
       if (!hits.length) { // a plan he made that isn't on Google yet moves too; what's on Google is his
         const a = find(i.what, addsNow().filter((x) => x.status !== "canceled" && x.day >= today).map((x) => ({ text: `${x.title} ${x.who ?? ""}`, x }))).filter((h) => h.full)[0]?.it.x;
-        if (a && !a.gid) { const back = await cancelAdd(a.id), { undo } = await addPlan({ title: a.title, day: i.day, start: a.start, end: a.end, place: a.place, who: a.who }); return { text: `${a.title} moved to ${dayWord(i.day, today)}${a.start ? ` at ${shortTime(a.start)}` : ""}.`, undo: async () => { await undo(); await back(); }, chips: [undoChip] }; }
+        if (a && !a.gid) return rePlan(a.id, { day: i.day }, today);
         const e = find(i.what, (await db.calendar.where("day").aboveOrEqual(today).toArray()).filter((x) => x.rsvp !== "declined").map((x) => ({ text: x.title, x }))).filter((h) => h.full)[0]?.it.x;
         return e ? googleOwn(e.title, "Move") : null;
       }
@@ -36,6 +36,7 @@ export async function doMore(i: More, today: string): Promise<Reply | null> {
       return moveTask(top[0].t, i.day, today);
     }
     case "moveat": {
+      await (await import("./autofill")).dayReady(i.day).catch(() => undefined);
       const live = (await loadDay(i.day)).filter((b) => !b.deleted_at && b.status === "open");
       const near = i.day === today ? minutes(nowHHMM()) + 60 : 12 * 60;
       const b = live.find((x) => startMin(x) === resolveTime(i.at, near)) ?? live.find((x) => startMin(x) % 720 === (i.at.h % 12) * 60 + i.at.m);

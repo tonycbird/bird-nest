@@ -6,95 +6,18 @@ import { ic, NumField, Seg } from "./bits";
 import { SheetFrame, type SheetProps } from "./sheets";
 import { I } from "../../ui/Icon";
 import { ICONS } from "../../ui/icons";
+import { DayField, DaySheet, type DayPicked } from "../../ui/DayPicker";
 
 /* Clearhead's pickers (src/ui/pickers.js), rebuilt as Bird sheets. Same choices, same results. */
 
 export interface WhenResult { when: string | null; tod?: Tod; someday?: boolean; due?: string | null; }
 
-/* ---------- month calendar ---------- */
-function MonthCalendar(props: { value: string | null; weekStart: number; onPick: (d: string) => void }) {
-  const t = C.today();
-  const [month, setMonth] = useState(C.startOfMonth(props.value || t));
-  const first = C.startOfWeek(month, props.weekStart);
-  const days = Array.from({ length: 42 }, (_, i) => C.addDays(first, i));
-  const heads = Array.from({ length: 7 }, (_, i) => C.WD_SHORT[(props.weekStart + i) % 7].slice(0, 2));
-  return (
-    <div className="cal">
-      <div className="row" style={{ justifyContent: "space-between", margin: "10px 0 6px" }}>
-        <button className="iconbtn" aria-label="Previous month" onClick={() => setMonth(C.addMonths(month, -1))}><I n="chevL" /></button>
-        <b>{C.monthLabel(month)}</b>
-        <button className="iconbtn" aria-label="Next month" onClick={() => setMonth(C.addMonths(month, 1))}><I n="chevR" /></button>
-      </div>
-      <div className="cal-grid">
-        {heads.map((h) => <span key={h} className="cal-h">{h}</span>)}
-        {days.map((d) => (
-          <button key={d} className={"cal-d" + (d.slice(0, 7) !== month.slice(0, 7) ? " out" : "") + (d === t ? " today" : "") + (d === props.value ? " on" : "")}
-            disabled={d < t} onClick={() => props.onPick(d)}>{Number(d.slice(8))}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ---------- When / Deadline ---------- */
+/** Perch's calendar (ui/DayPicker, Dec 29), giving back what Clearhead's picker did. Nothing changes until he taps Set. */
 export function DatePicker(p: SheetProps & { title?: string; value: string | null; mode?: "when" | "due"; tod?: Tod; allowSomeday?: boolean }) {
-  const s = useHeadSettings();
-  const mode = p.mode ?? "when";
-  const [typed, setTyped] = useState("");
-  const [tod, setTod] = useState<Tod>(p.tod ?? null);
-  const t = C.today();
-  const parsed = typed ? C.matchDateAt(typed.trim(), { weekStart: s.weekStart }) : null;
-  const pick = (d: string, extra: { tod?: Tod } = {}) =>
-    p.done(mode === "due" ? { due: d } : { when: d, tod: extra.tod !== undefined ? extra.tod : tod, someday: false });
-  const sat = C.weekday(t) === 6 || C.weekday(t) === 0 ? t : C.nextWeekday(t, 6);
-  const nextWeek = C.addDays(C.startOfWeek(t, s.weekStart), 7);
-  const quick = mode === "due"
-    ? [
-      { k: "Today", i: "⭐", d: t, side: "" },
-      { k: "Tomorrow", i: "🌅", d: C.addDays(t, 1), side: C.WD_SHORT[C.weekday(C.addDays(t, 1))] },
-      { k: "End of week", i: "📅", d: C.nextWeekday(t, 5), side: C.relLabel(C.nextWeekday(t, 5)) },
-      { k: "Next week", i: "🗓", d: nextWeek, side: C.relLabel(nextWeek, { long: true }) },
-      { k: "End of month", i: "📆", d: C.endOfMonth(t), side: C.relLabel(C.endOfMonth(t), { long: true }) },
-    ]
-    : [
-      { k: "Today", i: "⭐", d: t, side: "" },
-      { k: "This evening", i: "🌙", d: t, tod: "evening" as Tod, side: "" },
-      { k: "Tomorrow", i: "🌅", d: C.addDays(t, 1), side: C.WD_SHORT[C.weekday(C.addDays(t, 1))] },
-      { k: "This weekend", i: "🛋", d: sat, side: C.relLabel(sat) },
-      { k: "Next week", i: "🗓", d: nextWeek, side: C.relLabel(nextWeek, { long: true }) },
-    ];
-  return (
-    <SheetFrame title={p.title || (mode === "due" ? "⚑ Deadline" : "📅 When")}
-      foot={<>
-        {p.value && <button className="btn" style={{ color: "var(--warn-ink)" }} onClick={() => p.done(mode === "due" ? { due: null } : { when: null, tod: null, someday: false })}><I n="close" /> Clear</button>}
-        <button className="btn" onClick={() => p.done(undefined)}>Cancel</button>
-      </>}>
-      <input className="field sm" autoFocus placeholder="fri · nov 2 · in 3 days" value={typed}
-        onChange={(e) => setTyped(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter" && parsed) pick(parsed.date, parsed.tod ? { tod: parsed.tod as Tod } : {}); }} />
-      {typed && (
-        <div className="qd" style={{ marginTop: 8 }}>
-          {parsed
-            ? <button onClick={() => pick(parsed.date, parsed.tod ? { tod: parsed.tod as Tod } : {})}><span><I n="tick" /></span>{C.longLabel(parsed.date)}<span className="side">{C.relLabel(parsed.date)}</span></button>
-            : <p className="quiet" style={{ padding: 8 }}>Try “tomorrow”, “fri”, “oct 20”.</p>}
-        </div>
-      )}
-      <div className="qd" style={{ marginTop: 8 }}>
-        {quick.map((q) => (
-          <button key={q.k} onClick={() => pick(q.d, "tod" in q && q.tod ? { tod: q.tod } : {})}><span>{q.i}</span>{q.k}<span className="side">{q.side}</span></button>
-        ))}
-        {mode === "when" && p.allowSomeday !== false && (
-          <button onClick={() => p.done({ when: null, tod: null, someday: true })}><span><I n="sleep" /></span>Someday<span className="side" /></button>
-        )}
-      </div>
-      {mode === "when" && (
-        <div className="row" style={{ justifyContent: "center", margin: "10px 0 4px" }}>
-          <Seg label="Time of day" value={tod} onChange={setTod} options={C.TODS.map((x) => ({ id: x.id, name: x.name }))} />
-        </div>
-      )}
-      <MonthCalendar value={mode === "due" ? p.value : p.value} weekStart={s.weekStart} onPick={(d) => pick(d)} />
-    </SheetFrame>
-  );
+  const due = p.mode === "due";
+  return <DaySheet title={p.title?.replace(/^[^\w]+/, "") || (due ? "Due when?" : "Which day?")} value={p.value} times={!due} tod={p.tod ?? null} someday={!due && p.allowSomeday !== false} clear={due ? "No deadline" : "No day"}
+    done={(v) => { const r = v as DayPicked | undefined; p.done(!r ? undefined : due ? { due: r.day } : { when: r.day, tod: r.tod ?? null, someday: !!r.someday }); }} />;
 }
 
 /* ---------- Move to area / project / section ---------- */
@@ -296,8 +219,8 @@ export function WaitingPicker(p: SheetProps & { value: Waiting | null }) {
       <input className="field sm" autoFocus value={who} placeholder="Who?" onChange={(e) => setWho(e.target.value)} />
       <div className="chips" style={{ marginTop: 8 }}>{["Client", "Supplier", "Professor", "Wife"].map((x) => <button key={x} className={"chip" + (who === x ? " on" : "")} onClick={() => setWho(x)}>{x}</button>)}</div>
       <div className="two" style={{ marginTop: 12 }}>
-        <label><div className="lbl" style={{ margin: "0 0 4px" }}>Since</div><input className="field sm" type="date" value={since || ""} onChange={(e) => setSince(e.target.value)} /></label>
-        <label><div className="lbl" style={{ margin: "0 0 4px" }}>Follow up</div><input className="field sm" type="date" value={followUp || ""} onChange={(e) => setFollowUp(e.target.value)} /></label>
+        <div><div className="lbl" style={{ margin: "0 0 4px" }}>Since</div><DayField label="Since" value={since || null} min={null} onPick={(d) => d && setSince(d)} /></div>
+        <div><div className="lbl" style={{ margin: "0 0 4px" }}>Follow up</div><DayField label="Follow up" value={followUp || null} onPick={(d) => d && setFollowUp(d)} /></div>
       </div>
       <div className="chips" style={{ marginTop: 8 }}>
         {([["2 days", 2], ["3 days", 3], ["1 week", 7], ["2 weeks", 14]] as const).map(([l, n]) => (
@@ -379,8 +302,8 @@ export function ProjectEditor(p: SheetProps & { project?: Project; areaId?: stri
       <div className="lbl detail">Description</div>
       <textarea className="field sm detail" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       <div className="two" style={{ marginTop: 12 }}>
-        <label><div className="lbl" style={{ margin: "0 0 4px" }}>Start</div><input className="field sm" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-        <label><div className="lbl" style={{ margin: "0 0 4px" }}>Deadline</div><input className="field sm" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
+        <div><div className="lbl" style={{ margin: "0 0 4px" }}>Start</div><DayField label="Start" value={start || null} min={null} clear="No start" onPick={(d) => setStart(d ?? "")} /></div>
+        <div><div className="lbl" style={{ margin: "0 0 4px" }}>Deadline</div><DayField label="Deadline" value={deadline || null} clear="No deadline" onPick={(d) => setDeadline(d ?? "")} /></div>
       </div>
       <div className="lbl">Status</div>
       <div className="chips">{C.PROJECT_STATUSES.map((s) => <button key={s.id} className={"chip" + (status === s.id ? " on" : "")} onClick={() => setStatus(s.id)}>{s.name}</button>)}</div>

@@ -1,6 +1,7 @@
 /* Heads up (Dec 29): said in Talk, up at 30, 14, 7 and 1 day, on the day and after, until he says Done.
    Run:  URL=http://localhost:4181/ node tests/e2e/headsup.e2e.cjs   (SHOTS=dir THEME=light for pictures) */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -11,7 +12,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const shot = async (n) => { if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/hu-${n}-${THEME}.png` }); } };
   const at = async (iso) => { await p.clock.setSystemTime(new Date(iso)); await p.goto(URL0); await p.waitForTimeout(1300); };
-  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(900); return (await p.locator('.talk-in').count()) ? (await p.locator('.tb.nest .tb-x').last().innerText()).trim() : (await p.locator('.toast').last().innerText()).replace(/\s*Undo\s*$/, '').replace(/\s+/g, ' ').trim(); };
+  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(900); return (await p.locator('.talk-in').count()) ? (await said(p)).trim() : (await p.locator('.toast').last().innerText()).replace(/\s*Undo\s*$/, '').replace(/\s+/g, ' ').trim(); };
   const shut = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(450); };
   await p.clock.install({ time: new Date('2026-12-29T18:00:00Z') }); // Tuesday 10 AM Pacific
   await p.goto(URL0); await p.waitForTimeout(1200);
@@ -49,11 +50,12 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   assert(await line.count() === 0, 'waved off (the license, up since Dec 30, too): quiet again');
 
   await at('2027-01-07T18:00:00Z'); // the day before
-  assert(/church safety form/i.test(await line.innerText()) && /tomorrow/.test(await line.innerText()), 'the day before: ' + (await line.innerText()).replace(/\s+/g, ' '));
+  const piece = p.locator('.any .pc', { hasText: 'church safety form' }); // from the day before it's one of his pieces, and says so itself: nothing is said twice (Dec 30)
+  assert(await piece.count() === 1 && /due tomorrow/.test(await piece.innerText()) && !/church safety form/i.test(await line.innerText().catch(() => '')), 'the day before: ' + (await piece.innerText()).replace(/\s+/g, ' '));
   await at('2027-01-09T18:00:00Z'); // the day after
-  assert(/^Late/.test((await line.innerText()).trim()) && /was due yesterday/.test(await line.innerText()), 'past due stays: ' + (await line.innerText()).replace(/\s+/g, ' '));
+  assert(/late$/.test((await piece.innerText()).trim()), 'past due stays: ' + (await piece.innerText()).replace(/\s+/g, ' '));
   await p.goto(URL0 + '?open=ahead'); await p.waitForTimeout(1200); await shot('late');
-  await row('church safety form').locator('text=Pick a day').click(); await p.waitForTimeout(200); await row('church safety form').locator('.hu-pick >> text=Tomorrow').click(); await p.waitForTimeout(400);
+  await row('church safety form').locator('text=Pick a day').click(); await p.waitForTimeout(200); await p.locator('.dp-quick >> text=Tomorrow').click(); await p.locator('.dp-set').click(); await p.waitForTimeout(500);
   assert(/you picked Jan 10/.test(await row('church safety form').innerText()), 'given a day');
   await row('church safety form').locator('.chip.on').click(); await p.waitForTimeout(500);
   assert(await row('church safety form').count() === 0, 'Done: gone'); await p.click('text=Undo'); await p.waitForTimeout(500); assert(await row('church safety form').count() === 1, 'and Undo brings it back');
@@ -63,12 +65,12 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   await sheet.locator('.sheet-x').click(); await p.waitForTimeout(400);
 
   await at('2027-01-15T18:00:00Z'); // the window opens
-  const words = (await line.innerText()).replace(/\s+/g, ' '); assert(/^Late Hunting license/.test(words) && /was due Wednesday · 3 more/.test(words), 'Jan 15: what slipped leads: ' + words);
+  const words = (await line.innerText()).replace(/\s+/g, ' '); assert(await p.locator('.any .pc', { hasText: 'Hunting license' }).locator('text=late').count() === 1 && !/Hunting/.test(words) && /more/.test(words), 'Jan 15: what slipped is a piece that says late; the line has the rest: ' + words);
   await p.goto(URL0 + '?open=ahead'); await p.waitForTimeout(1200);
   assert(/Open now, until Feb 15/.test(await row('Spring bear').innerText()), 'the window says it is open');
   await sheet.locator('.sheet-x').click(); await p.waitForTimeout(400);
-  await p.goto(URL0 + '?open=morning'); await p.waitForTimeout(900); for (let i = 0; i < 3; i++) { await p.click('.flow-foot .btn.primary'); await p.waitForTimeout(450); }
-  const mo = await p.locator('.flow').innerText(); assert(/Pay estimated tax/.test(mo) && /Due today/.test(mo) && /and 1 more in Coming up/.test(mo), 'the Morning says it too'); await shot('morning');
+  await p.goto(URL0 + '?open=morning'); await p.waitForTimeout(900); for (let i = 0; i < 4; i++) { await p.locator('.flow-foot .btn').last().click(); await p.waitForTimeout(450); }
+  const mo = await p.locator('.flow').innerText(); assert(/Pay estimated tax[^\n]*\s*due today/i.test(mo) && (mo.match(/Pay estimated tax/g) || []).length === 1 && /Spring bear/.test(mo), 'the Morning says it too, once: ' + mo.replace(/\s+/g, ' ').slice(0, 300)); await shot('morning');
   assert(errs.length === 0, 'no page errors ' + errs.join(' | '));
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

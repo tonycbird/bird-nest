@@ -1,4 +1,5 @@
 import { sameTask } from "../same";
+import { hearAll } from "../../lib/hear";
 import { useEffect, useRef, useState } from "react";
 import { once } from "../../lib/once";
 import * as C from "../core/clearhead.js";
@@ -76,12 +77,17 @@ export function useDictation(onFinal: (s: string) => void) {
   const taken = useRef(0);
   const live = useRef("");
   const flushT = useRef(0);
+  // "Send" while he's still being heard (Dec 29): the last words go to whoever is waiting, not into the box after it's gone.
+  const waiting = useRef<{ words: string[]; ok: (t: string) => void } | null>(null);
+  const give = (t: string) => { if (waiting.current) waiting.current.words.push(t); else sink.current(t); };
   const flush = () => {
     window.clearTimeout(flushT.current);
     const t = live.current.replace(/\s+/g, " ").trim();
     live.current = "";
     setInterim("");
-    if (t) sink.current(t);
+    if (t) give(t);
+    const w = waiting.current;
+    if (w && !want.current) { waiting.current = null; w.ok(w.words.join(" ")); }
   };
   const listen = () => {
     if (!Ctor) return false;
@@ -95,7 +101,7 @@ export function useDictation(onFinal: (s: string) => void) {
       // Hand over finals in order; everything after them is still live.
       while (taken.current < res.length && res[taken.current].isFinal) {
         const t = res[taken.current][0].transcript.trim();
-        if (t) sink.current(t);
+        if (t) give(t);
         taken.current++;
       }
       let mid = "";
@@ -129,8 +135,24 @@ export function useDictation(onFinal: (s: string) => void) {
     window.clearTimeout(flushT.current);
     flushT.current = window.setTimeout(flush, 1200);
   };
+  /** He's done talking: stop, wait a moment for the last words, and hand them back (they don't go to the box). */
+  const finish = (): Promise<string> => {
+    if (!want.current && !live.current) return Promise.resolve("");
+    return new Promise((ok) => {
+      waiting.current = { words: [], ok };
+      want.current = false; setOn(false);
+      try { rec.current?.stop(); } catch { /* stopped */ }
+      window.clearTimeout(flushT.current);
+      flushT.current = window.setTimeout(flush, 900); // the phone never said it ended: what was heard is enough
+    });
+  };
+  /** He fixed the words by hand while it was listening: what's in the box is what counts. */
+  const drop = () => {
+    want.current = false; live.current = ""; setInterim(""); setOn(false);
+    const r = rec.current; if (r) { r.onresult = () => undefined; try { r.stop(); } catch { /* stopped */ } }
+  };
   useEffect(() => () => { want.current = false; try { rec.current?.stop(); } catch { /* stopped */ } flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { supported: !!Ctor, on, interim, start, stop };
+  return { supported: !!Ctor, on, interim, start, stop, finish, drop };
 }
 
 function TodoRow({ t, onChange, estimates }: { t: Todo; onChange: (t: Todo) => void; estimates: boolean }) {
@@ -183,7 +205,7 @@ export function Ramble(props: { focus?: Focus }) {
   const pick = (f: Focus) => { setFocus(f); if (f.kind === "new") setAreaId(firstPlainArea()); setStep("ramble"); };
   const sort = () => {
     const ctx = { weekStart: s.weekStart ?? 1, contexts: s.contexts || [], projects: [], areas: [] };
-    const r = C.splitRamble(text, ctx);
+    const r = C.splitRamble(hearAll(text, C.today()), ctx);
     // Don't repeat what's already on the list (Clearhead told Claude the same thing).
     const existing = new Set((focus!.kind === "project"
       ? C.projectTasks(data, focus!.id).filter(C.isOpen).map((t) => t.title)

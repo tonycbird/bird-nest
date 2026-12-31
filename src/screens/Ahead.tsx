@@ -1,6 +1,8 @@
 /* Coming up (Dec 29, his pick #1): everything with a day on it for the next 30 days, soonest first. One quiet line on
    Today when something speaks up; this list behind it. Done stops every warning; "Pick a day" gives it a day of its own. */
 import { useMemo, useState } from "react";
+import { hear } from "../lib/hear";
+import { pickDay } from "../ui/DayPicker";
 import { aheadList, dayName, dueSaid, dueWords, gotIt, inDays, promise, speaking, type Ahead } from "../lib/headsup";
 import { FIRST_DATES, FIRST_KEY, firstDone, useAhead } from "../lib/ahead";
 import { useSetting } from "../lib/settings";
@@ -18,9 +20,10 @@ const ICON: Record<Ahead["kind"], IconName> = { task: "flag", project: "project"
 const openToday = (x: Ahead) => !!x.live?.opens;
 
 /* ---------- Today ---------- */
-export function HeadsLine({ today }: { today: string }) {
+/** `skip`: tasks already on the screen as pieces ("late", "due today"). Nothing is said twice (Dec 30). */
+export function HeadsLine({ today, skip }: { today: string; skip?: Set<string> }) {
   const f = useAhead(today, 0);
-  const up = useMemo(() => (f ? speaking(aheadList({ ...f, bills: [], events: [], dates: [] })) : []), [f]);
+  const up = useMemo(() => (f ? speaking(aheadList({ ...f, bills: [], events: [], dates: [] })).filter((x) => !(x.kind === "task" && skip?.has(x.id))) : []), [f, skip]);
   const x = up[0];
   if (!x) return null;
   const more = up.length - 1, when = openToday(x) ? "open now" : x.days < 0 ? dueWords(x.day, today) : x.days === 0 ? "due today" : inDays(x.days);
@@ -32,10 +35,10 @@ export function HeadsLine({ today }: { today: string }) {
     </button>
   );
 }
-/** The Morning's page: three at most, then how many more. */
-export function HeadsRows({ today }: { today: string }) {
+/** The Morning's page: three at most, then how many more. What's on the board right above isn't said again. */
+export function HeadsRows({ today, skip }: { today: string; skip?: Set<string> }) {
   const f = useAhead(today, 0);
-  const up = useMemo(() => (f ? speaking(aheadList({ ...f, bills: [], events: [], dates: [] })) : []), [f]);
+  const up = useMemo(() => (f ? speaking(aheadList({ ...f, bills: [], events: [], dates: [] })).filter((x) => !(x.kind === "task" && skip?.has(x.id))) : []), [f, skip]);
   if (!up.length) return null;
   return (
     <>
@@ -60,9 +63,9 @@ function subOf(x: Ahead, today: string): string {
 function Row({ x, today, open, onTap }: { x: Ahead; today: string; open: boolean; onTap: () => void }) {
   const [pick, setPick] = useState(false);
   const done = async () => toast("Done. No more warnings.", await H.completeTask(x.id));
-  const on = async (day: string) => { setPick(false); const u = await H.updateTask(x.id, { when: day }, { history: "picked a day" }); toast(day > x.day ? `That's after it's ${x.days < 0 ? "was due" : "due"}. Set for ${dayName(day, today)}.` : `Set for ${day === today ? "today" : `${WEEKDAY[dowOf(day)]}, ${dayName(day, today)}`}`, u); };
+  const on = async (day: string) => { const u = await H.updateTask(x.id, { when: day }, { history: "picked a day" }); toast(day > x.day ? `Set for ${dayName(day, today)}. That's after it ${x.days < 0 ? "was" : "is"} due.` : `Set for ${day === today ? "today" : `${WEEKDAY[dowOf(day)]}, ${dayName(day, today)}`}`, u); };
   const prep = async () => {
-    const due = x.days <= 1 ? x.day : addDays(x.day, -1), t = await H.createTask({ title: `Get ready for ${x.title}`, due });
+    const due = x.days <= 1 ? x.day : addDays(x.day, -1), t = await H.createTask({ title: `Get ready for ${x.title.split(" · ")[0]}`, due }); // the event's name, not its campus and closer
     toast(`On your list, ${dueWords(due, today)}`, async () => { await H.deleteTask(t.id); });
   };
   const n = Math.abs(x.days);
@@ -77,7 +80,7 @@ function Row({ x, today, open, onTap }: { x: Ahead; today: string; open: boolean
         <div className="hu-acts">
           {x.kind === "task" && <>
             <button className="chip on" onClick={() => void done()}>Done</button>
-            <button className="chip" aria-expanded={pick} onClick={() => setPick(!pick)}>Pick a day</button>
+            <button className="chip" onClick={async () => { const d = await pickDay({ title: "Which day?" }); if (d) await on(d); }}>Pick a day</button>
             {x.live && x.live.step > 0 ? <button className="chip" onClick={async () => toast(x.days > 1 ? "I'll say so again closer to it." : "Got it.", await gotIt(x.id, x.live!.key))}>Got it</button>
               : x.days < 0 ? <button className="chip" onClick={async () => toast("Dropped", await H.deleteTask(x.id))}>Drop it</button> : null}
             <button className="chip" onClick={() => { closeOverlay(); openTask(x.id); }}>Details</button>
@@ -86,12 +89,6 @@ function Row({ x, today, open, onTap }: { x: Ahead; today: string; open: boolean
           {x.kind === "bill" && <button className="chip on" onClick={() => { closeOverlay(); goTab("today"); openBills(); }}>Open bills</button>}
           {x.kind === "date" && <button className="chip on" onClick={() => openOverlay("remembered")}>Open it</button>}
           {x.kind === "plan" && <button className="chip on" onClick={() => void prep()}>Remind me to get ready</button>}
-          {pick && (
-            <div className="hu-pick">
-              {[0, 1, 2, 3, 4, 5].map((i) => addDays(today, i)).filter((d) => x.days < 0 || d <= x.day).slice(0, 6).map((d, i) => <button key={d} className="chip" onClick={() => void on(d)}>{i === 0 ? "Today" : i === 1 ? "Tomorrow" : WEEKDAY[dowOf(d)]}</button>)}
-              <label className="hu-date"><span>Another day</span><input type="date" className="field sm" min={today} aria-label="Another day" onChange={(e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && e.target.value >= today) void on(e.target.value); }} /></label>
-            </div>
-          )}
         </div>
       )}
     </div>
@@ -132,7 +129,7 @@ export function AheadSheet() {
   const later = useMemo(() => { const near = new Set(all.map((x) => x.key)); return f ? aheadList({ ...f, bills: [], events: [] }, addDays(today, 31), addDays(today, 400)).filter((x) => x.days > 30 && !near.has(x.key)) : []; }, [f, today, all]);
   const lead = all.find((x) => x.live)?.key ?? null, openKey = tap === undefined ? lead : tap;
   const add = async () => {
-    const t = text.trim(); if (!t) return;
+    const t = hear(text, today).trim(); if (!t) return;
     const s = dueSaid(t, today), p = s ? null : parseQuick(t.replace(/\b(?:by|before)\s+(?=\S+(?:\s+\d|$))/i, "due "), { today, weekStart: 1, projects: [], areas: [], contexts: [] }), due = s?.due ?? (p?.fields.due as string | undefined) ?? (p?.fields.when as string | undefined);
     const title = s?.title ?? p?.title ?? "";
     if (!due || !title) { toast("Add its day too: “truck tabs expire March 31”"); return; }

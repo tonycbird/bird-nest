@@ -17,7 +17,7 @@ const REAL = "Hello, these are gonna be the tasks that are needed to be done on 
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('button >> text=Start fresh'); await p.waitForTimeout(300);
   await p.click('[aria-label="Talk to Perch"]'); await p.click('.talk-dump'); await p.waitForTimeout(300);
   await p.fill('textarea.dump', REAL); await p.waitForTimeout(400);
-  assert(await p.locator('.pill >> text=6 found').count() === 1, 'six things found while typing');
+  assert(/Sort · 6/.test(await p.locator('.flow-foot').innerText()), 'six things found while typing');
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(400);
   const heads = await p.locator('.dsec .sec-head').allInnerTexts();
   assert(heads.length === 1 && /^Coming up · 6$/i.test(heads[0].trim()), 'all six are Coming up (Tuesday), nothing in No date yet: ' + heads.join(' | '));
@@ -28,16 +28,18 @@ const REAL = "Hello, these are gonna be the tasks that are needed to be done on 
   await p.click('.flow-foot >> text=Put away'); await p.waitForTimeout(600);
   assert(await p.locator('.flow').count() === 0, 'nothing for today, so Put away just closes');
 
-  // Tuesday 6:00 AM: the first open of the day gives them their times inside Handyman jobs (7:30–3:30).
+  // Tuesday 6:00 AM: they're on the day, loose (Dec 30). One tap lays them out: the work in Handyman jobs, the call where there's time for it.
   await p.clock.fastForward('39:42:00');
   await p.evaluate(async () => { const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); }); await new Promise((res) => { const tx = db.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'day', value: { workout: false, calendars: null, week: true }, updated_at: new Date().toISOString() }); tx.oncomplete = res; }); });
   await p.reload(); await p.waitForTimeout(2000);
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(500);
-  await p.click('.whole-t'); await p.waitForTimeout(300);
-  const river = await p.locator('.tr').evaluateAll((xs) => xs.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
-  assert(river.some((r) => /^7:30 .*Empty the baptismal/.test(r)), "Tuesday: the first one is at 7:30, when the day's work starts: " + river.join(' | '));
-  assert(river.filter((r) => /baptismal|cafeteria|River Tech|bathrooms|building/.test(r)).length === 5, 'all five work things have a time');
-  assert(await p.locator('.now-fits >> text=Call Chris Trongale about the leak').count() === 1, 'the call shows in the free time before work');
+  const T = p.locator('.any .pc:not(.ex)'), loose = (await T.allInnerTexts()).map((x) => x.trim());
+  assert(loose.length === 6 && /^Call Chris Trongale/.test(loose[0]), 'Tuesday: all six, loose, in the order he said them: ' + loose.join(' | '));
+  assert(await p.locator('.scroller .dr', { hasText: 'baptismal' }).count() === 0, 'none has been given a time');
+  await p.click('.any >> text=Lay it out'); await p.waitForTimeout(1200);
+  const jobs = (await p.locator('.spot', { hasText: 'Handyman jobs' }).innerText()).replace(/\s+/g, ' ');
+  assert(await T.count() === 0 && ['baptismal', 'cafeteria', 'River Tech', 'bathrooms', 'building'].every((x) => jobs.includes(x)), 'laid out: the five work things under Handyman jobs: ' + jobs);
+  assert((await p.locator('.scroller').innerText()).includes('Call Chris Trongale about the leak') && !jobs.includes('Chris Trongale'), 'the call is somewhere there is time for it');
   await shot('tuesday');
 
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));

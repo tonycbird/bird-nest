@@ -2,10 +2,15 @@
    to the words can't quietly send one of these somewhere else. After a change that's meant: npx vitest run -u tests/everyday.test.ts,
    then read what moved in tests/everyday.txt. */
 import "fake-indexeddb/auto";
-import { expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { understand } from "../src/lib/talk-words";
-import { pieces } from "../src/head/dump-sort";
+import { pieces, saidItems } from "../src/head/dump-sort";
+import type { HeadData, HeadSettings } from "../src/head/types";
 import { CTX } from "./everyday-ctx";
+import { MORE } from "./everyday-more";
+/* Tuesday, December 29, 2026, midday: these are about "tomorrow" and "Friday", so the clock stands still. */
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-29T20:00:00Z") }); });
+afterAll(() => { vi.useRealTimers(); });
 
 const SAID = `
 close the day
@@ -359,6 +364,11 @@ how much should I set aside for taxes
 `.trim().split("\n");
 
 it("means what he means", async () => {
-  const line = (t: string) => { const { k, ...rest } = understand(t, CTX, pieces) as { k: string; raw?: string }; delete rest.raw; return `${t}  →  ${k}${Object.keys(rest).length ? " " + JSON.stringify(rest) : ""}`; };
+  const none = { tasks: new Map(), projects: new Map(), areas: new Map() } as unknown as HeadData, S = { features: {} } as unknown as HeadSettings;
+  const line = (t: string) => {
+    let i = understand(t, CTX, pieces);
+    if (i.k === "said") { const got = saidItems(i.text, none, S, 720); if (got) return `${t}  →  said: ${got.map((x) => `${x.dest} “${x.title}”${x.when ? ` ${x.when}` : ""}${x.time ? ` ${x.time}` : ""}${x.due ? ` due ${x.due}` : ""}${x.notes ? ` (${x.notes})` : ""}`).join(" + ")}`; i = i.was; }
+    const { k, ...rest } = i as { k: string; raw?: string }; delete rest.raw; return `${t}  →  ${k}${Object.keys(rest).length ? " " + JSON.stringify(rest) : ""}`; };
   await expect(SAID.map(line).join("\n") + "\n").toMatchFileSnapshot("./everyday.txt");
+  await expect(MORE.map(line).join("\n") + "\n").toMatchFileSnapshot("./everyday-more.txt");
 });

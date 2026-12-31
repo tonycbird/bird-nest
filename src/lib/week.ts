@@ -1,6 +1,9 @@
-/* Your week: Anthony's usual days, so the River is never empty and Today can always say what's now.
-   Each weekday has a few plain blocks (Morning, Drive to work, Work, Home, Study, Wind down…).
-   They land on the River by themselves for today and tomorrow, once each: one he takes off stays off.
+/* Your week: what really happens on Anthony's usual days, so Today knows his work, his drives and home without being told.
+   Dec 30, his words: "I haven't worked out since we started this. So how can we design it about what I'm actually doing? And
+   allowing the fluff to be accepted the night before?" So only what's real lands by itself (work, the drives, home, anything he
+   made weekly). Devotional, gym, study and wind down are extras (src/lib/extras.ts): offered, never placed, until he says yes,
+   or says "every Wednesday" (auto). Closing the day isn't a block at all.
+   What lands does so for today and tomorrow, once each: one he takes off stays off.
    Change one on the River and tap "Every Wednesday" to keep it; the week follows, and so do today
    and tomorrow (only the blocks he hasn't changed himself). Until he changes anything, the week
    below is used as written (Nov 19, from his answers). */
@@ -20,6 +23,8 @@ export interface WeekBlock {
   kind: Kind;
   steps?: StepInput[];
   gym?: boolean;          // only on days Body has a workout
+  auto?: boolean;         // an extra he wants on this weekday without being asked ("Every Wednesday")
+  loose?: boolean;        // it lands in its stretch, with no clock
 }
 /** days[0] = Sunday … days[6] = Saturday. */
 export interface Week { v: 1; days: WeekBlock[][] }
@@ -27,9 +32,16 @@ export interface Week { v: 1; days: WeekBlock[][] }
 export const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const dowOf = (day: string) => { const [y, m, d] = day.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay(); };
 
+/* ---------- what's real and what's extra ---------- */
+const EXTRA = new Set(["morning", "gym", "study", "wind"]);
+/** Good things that wait for his yes. His own ("Walk with Abby") are "x:…". */
+export const isExtraKey = (k: string | null | undefined): boolean => !!k && (EXTRA.has(k) || k.startsWith("x:"));
+/** Does this one land by itself? */
+export const isReal = (b: WeekBlock): boolean => !!b.auto || (!isExtraKey(b.key) && b.key !== "shutdown");
+
 /* ---------- the week as he described it ---------- */
 
-const morning = (): WeekBlock => ({ key: "morning", start: "04:30", end: "05:30", title: "Morning", icon: "morning", kind: "head",
+const morning = (): WeekBlock => ({ key: "morning", start: "06:00", end: "06:20", title: "Devotional", icon: "morning", kind: "head",
   steps: [{ label: "Water + coffee" }, { label: "Bible + prayer", value: "20 min" }, { label: "Look over today", value: "2 min" }] });
 const gym = (): WeekBlock => ({ key: "gym", start: "05:40", end: "06:00", title: "Drive to the gym", icon: "drive", kind: "body", gym: true });
 const driveIn = (start: string, end: string): WeekBlock => ({ key: "drive-in", start, end, title: "Drive to work", icon: "drive", kind: "life" });
@@ -39,8 +51,8 @@ const family = (start: string): WeekBlock => ({ key: "family", start, end: "19:0
 const shutdown = (): WeekBlock => ({ key: "shutdown", start: "19:00", end: "19:15", title: "Shutdown", icon: "shutdown", kind: "head" });
 const study = (): WeekBlock => ({ key: "study", start: "19:30", end: "20:15", title: "Study", icon: "study", kind: "head",
   steps: [{ label: "Open this week's lesson" }, { label: "Read", value: "25 min" }, { label: "Write 3 notes", value: "10 min" }] });
-const wind = (gymTomorrow: boolean): WeekBlock => ({ key: "wind", start: "20:30", end: "21:00", title: "Wind down", icon: "sleep", kind: "life",
-  steps: [...(gymTomorrow ? [{ label: "Gym bag by the door" }] : []), { label: "Phone on charger" }, { label: "Lights out by 9" }] });
+const wind = (gymTomorrow: boolean): WeekBlock => ({ key: "wind", start: "21:30", end: "22:00", title: "Wind down", icon: "sleep", kind: "life",
+  steps: [...(gymTomorrow ? [{ label: "Gym bag by the door" }] : []), { label: "Phone on charger" }, { label: "Lights out by 10" }] });
 
 export function defaultWeek(): Week {
   return {
@@ -64,6 +76,8 @@ export async function loadWeek(): Promise<Week> {
   return w && w.v === 1 && Array.isArray(w.days) && w.days.length === 7 ? w : defaultWeek();
 }
 export const blocksFor = (w: Week, day: string): WeekBlock[] => [...(w.days[dowOf(day)] ?? [])].sort((a, b) => a.start.localeCompare(b.start));
+/** What's really on a usual day (no extras he hasn't said yes to). */
+export const realFor = (w: Week, day: string): WeekBlock[] => blocksFor(w, day).filter(isReal);
 
 /* ---------- onto the River ---------- */
 
@@ -71,26 +85,33 @@ export const weekSourceId = (day: string, key: string) => `${day}|${key}`;
 /** "work" for "2026-11-25|work", and for a swapped-in "2026-11-26|work~work" too. */
 export const weekKeyOf = (b: Pick<Block, "source_type" | "source_id">) => (b.source_type === "week" ? ((b.source_id || "").split("|")[1] ?? "").split("~")[0] || null : null);
 
-/** The week's blocks for a day, each placed once. `gym`: when Body's workout starts that day ("06:00"),
-    null on a rest day, undefined while Body is still starting (the gym drive waits for it). */
-export async function fillWeek(day: string, gym: string | null | undefined, w?: Week): Promise<number> {
+/** The real blocks for a day, each placed once. `gym`: when Body's workout starts that day ("06:00"), null when there's none,
+    undefined while Body is still starting (the gym drive waits for it). `also`: extras that belong today anyway (Study, while a
+    paper has evenings planned). */
+export async function fillWeek(day: string, gym: string | null | undefined, w?: Week, also: string[] = []): Promise<number> {
   const week = w ?? (await loadWeek());
   if ((await db.settings.get("swap:" + day))?.value) return 0; // a day he made different keeps its own plan
   const there = (await db.blocks.where("day").equals(day).toArray()).filter((b) => b.source_type === "week");
-  const placed = new Set(there.map((b) => b.source_id)); // deleted ones too: what he took off stays off
+  const placed = new Set(there.filter((b) => !(b.deleted_at && b.left)).map((b) => b.source_id)); // deleted ones too: what he took off stays off
   let n = 0;
   for (const wb of blocksFor(week, day)) {
-    if (wb.gym && !gym) continue;
+    if (wb.gym ? !gym : !isReal(wb) && !also.includes(wb.key)) continue;
     if (placed.has(weekSourceId(day, wb.key))) continue;
     // The drive to the gym ends when the workout starts, whatever time Body has it.
     const [start, end] = wb.gym && gym ? [addMinutes(gym, -lenOf(wb)), gym] : [wb.start, wb.end];
     // Lighter days (Dec 10): Morning, Study, Shutdown and Wind down come as quiet lines, without step lists.
     const steps = focusNow().lighter && QUIET_KEYS.has(wb.key) ? [] : wb.steps ?? [];
-    await addBlock({ day, start, end, kind: wb.kind, icon: wb.icon, title: wb.title, steps, source_type: "week", source_id: weekSourceId(day, wb.key) });
+    const old = there.find((b) => b.source_id === weekSourceId(day, wb.key)); // Perch took it off, not him: the same one comes back
+    const auto = isExtraKey(wb.key) ? { auto: true } : {};
+    if (old) await db.blocks.update(old.id, { deleted_at: null, left: false, status: "open", done_at: null, title: wb.title, start, end, loose: loosely(wb), ...auto, updated_at: new Date().toISOString() });
+    else { const { id } = await addBlock({ day, start, end, kind: wb.kind, icon: wb.icon, title: wb.title, steps, source_type: "week", source_id: weekSourceId(day, wb.key), loose: loosely(wb) }); if (auto.auto) await db.blocks.update(id, auto); }
     n++;
   }
   return n;
 }
+
+/** Extras sit in their stretch with no clock, unless he gave this one a time. */
+const loosely = (b: WeekBlock): Block["loose"] => (b.loose || (isExtraKey(b.key) && !b.auto && !b.gym) ? "in" : null);
 
 /** Blocks he hasn't changed (same time and title as the week said, nothing ticked) follow a change to the week. */
 async function follow(day: string, before: Week, after: Week): Promise<{ moved: { id: string; was: Partial<Block> }[]; removed: string[] }> {
@@ -105,7 +126,8 @@ async function follow(day: string, before: Week, after: Week): Promise<{ moved: 
     const ticked = (await db.steps.where("block_id").equals(b.id).toArray()).some((s) => s.done_at && !s.deleted_at);
     if (ticked) continue;
     const n = now.get(key);
-    if (!n) { await softDelete(b.id); out.removed.push(b.id); continue; }
+    if (isExtraKey(key) && !(n && isReal(n)) && !b.auto) continue; // he said yes to this one himself
+    if (!n || (isExtraKey(key) && !isReal(n))) { await softDelete(b.id); out.removed.push(b.id); continue; }
     if (n.start !== b.start || n.end !== b.end || n.title !== b.title || n.icon !== b.icon) {
       out.moved.push({ id: b.id, was: { start: b.start, end: b.end, title: b.title, icon: b.icon } });
       await db.blocks.update(b.id, { start: n.start, end: n.end, title: n.title, icon: n.icon, updated_at: new Date().toISOString() });
@@ -120,7 +142,8 @@ export async function saveWeek(next: Week, today: string): Promise<Undo> {
   const row = await db.settings.get("week");
   await setSetting("week", next);
   const changes: Awaited<ReturnType<typeof follow>>[] = [];
-  for (const d of [today, addDays(today, 1)]) changes.push(await follow(d, before, next));
+  const ahead = (await db.blocks.where("day").above(addDays(today, 1)).toArray()).filter((b) => b.source_type === "week" && !b.deleted_at).map((b) => b.day); // days laid out early follow too
+  for (const d of new Set([today, addDays(today, 1), ...ahead])) changes.push(await follow(d, before, next));
   return async () => {
     await setSetting("week", row?.value ?? null);
     for (const c of changes) {
@@ -139,10 +162,11 @@ export async function keepEvery(b: Block, stepLabels: StepInput[], today: string
   const dow = dowOf(b.day);
   const key = weekKeyOf(b);
   const entry: WeekBlock = { key: key ?? rid(), start: b.start, end: b.end ?? addMinutes(b.start, 30), title: b.title, icon: b.icon, kind: b.kind,
+    ...(isExtraKey(key) ? { auto: true } : {}), loose: !!b.loose,
     steps: stepLabels.map((s) => ({ label: s.label, value: s.value ?? null })) };
   const list = week.days[dow];
   const i = list.findIndex((x) => x.key === entry.key);
-  if (i >= 0) list[i] = { ...list[i], ...entry, gym: list[i].gym };
+  if (i >= 0) list[i] = { ...list[i], ...entry, gym: isExtraKey(key) ? undefined : list[i].gym };
   else list.push(entry);
   const was = { source_type: b.source_type ?? null, source_id: b.source_id ?? null };
   if (!key) await db.blocks.update(b.id, { source_type: "week", source_id: weekSourceId(b.day, entry.key), updated_at: new Date().toISOString() });
@@ -156,7 +180,8 @@ export async function dropEvery(b: Block, today: string): Promise<Undo> {
   if (!key) return async () => {};
   const week = copy(await loadWeek());
   const dow = dowOf(b.day);
-  week.days[dow] = week.days[dow].filter((x) => x.key !== key);
+  // An extra just goes back to asking; anything else is off his usual day.
+  week.days[dow] = isExtraKey(key) ? week.days[dow].map((x) => (x.key === key ? { ...x, auto: false } : x)) : week.days[dow].filter((x) => x.key !== key);
   const undoWeek = await saveWeek(week, today);
   const gone = await db.blocks.get(b.id);
   if (gone && !gone.deleted_at) await softDelete(b.id);
@@ -167,7 +192,8 @@ export async function dropEvery(b: Block, today: string): Promise<Undo> {
 
 export type DayKind = "usual" | "work" | "handyman" | "off";
 /** Which weekday's plan a kind of day borrows: his own if it already is one, else a typical one. */
-function planFor(w: Week, day: string, kind: DayKind): WeekBlock[] {
+function planFor(w0: Week, day: string, kind: DayKind): WeekBlock[] {
+  const w: Week = { v: 1, days: w0.days.map((d) => d.filter((b) => isReal(b) && !isExtraKey(b.key))) }; // the extras he picked aren't part of what kind of day it is
   const own = blocksFor(w, day);
   const has = (k: string) => own.some((b) => b.key === k);
   if (kind === "usual") return own;
@@ -183,7 +209,7 @@ export async function kindOf(day: string): Promise<DayKind> {
 export async function swapDay(day: string, kind: DayKind): Promise<Undo> {
   const w = await loadWeek();
   const row = (await db.settings.get("swap:" + day))?.value as { kind: DayKind; removed: string[] } | undefined;
-  const all = (await db.blocks.where("day").equals(day).toArray()).filter((b) => b.source_type === "week");
+  const all = (await db.blocks.where("day").equals(day).toArray()).filter((b) => b.source_type === "week" && !isExtraKey(weekKeyOf(b)));
   const untouched = async (b: Block) => b.status === "open" && !(await db.steps.where("block_id").equals(b.id).toArray()).some((x) => x.done_at && !x.deleted_at);
   const removed: string[] = [], restored: string[] = [], added: string[] = [];
   // Whatever an earlier swap put in goes (if untouched); what it took off comes back.
@@ -228,22 +254,18 @@ function addMinutes(hhmm: string, m: number): string {
 
 const short = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); const h12 = ((h + 11) % 12) + 1; return m ? `${h12}:${String(m).padStart(2, "0")}` : `${h12}`; };
 
-/** "Gym, then work 8–4:30" — the day's shape in a few words, for the morning buzz. */
-export function dayShape(w: Week, day: string, workout: { title: string; start: string } | null): { title: string; body: string; at: string } {
-  const list = blocksFor(w, day).filter((b) => !b.gym || workout);
-  const first = list[0];
-  const job = list.find((b) => b.key === "work");
-  const hm = list.find((b) => b.key === "handyman");
-  const off = list.find((b) => b.key === "dayoff");
+/** "Work 8–4:30" and "Open until 7:40." — the day's shape in a few words, for the morning buzz and Settings. */
+export function dayShape(w: Week, day: string, workout: { title: string; start: string } | null, wake = "06:00"): { title: string; body: string; at: string } {
+  const list = realFor(w, day).filter((b) => !b.gym || workout);
+  const job = list.find((b) => b.key === "work"), hm = list.find((b) => b.key === "handyman"), off = list.find((b) => b.key === "dayoff");
   const parts: string[] = [];
   if (workout) parts.push(`${workout.title} at ${short(workout.start)}`);
   if (job) parts.push(`work ${short(job.start)}–${short(job.end)}`);
   if (hm) parts.push("handyman jobs");
   if (off) parts.push("day off");
-  const st = list.find((b) => b.key === "study");
-  if (st) parts.push(`study ${short(st.start)}`);
+  for (const b of list) if (isExtraKey(b.key) && !b.gym) parts.push(`${b.title.charAt(0).toLowerCase()}${b.title.slice(1)}${b.loose ? "" : ` ${short(b.start)}`}`);
   const lead = parts.length ? parts.join(" · ") : "an open day";
-  const title = lead.charAt(0).toUpperCase() + lead.slice(1);
-  const firstStep = first?.steps?.[0]?.label;
-  return { title, body: first ? `First: ${first.title}${firstStep ? ` — ${firstStep.toLowerCase()}` : ""}.` : "Nothing planned. Rest well.", at: first?.start ?? "06:00" };
+  const first = list.filter((b) => b.key !== "dayoff" && !b.loose).map((b) => b.start).concat(workout ? [workout.start] : []).sort()[0];
+  const open = !first ? "The day is open." : toMin(first) - toMin(wake) >= 30 ? `Open until ${short(first)}.` : "";
+  return { title: lead.charAt(0).toUpperCase() + lead.slice(1), body: `${open} Look it over and move what you like.`.trim(), at: wake };
 }

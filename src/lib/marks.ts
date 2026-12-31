@@ -5,7 +5,7 @@ import { liveQuery } from "dexie";
 import { db } from "./db";
 import { setSetting } from "./settings";
 
-const LS = { morning: "nest:morning", devo: "nest:devo", dateday: "nest:dateday-done", week: "nest:week-planned", confirmed: "nest:confirmed", slotted: "nest:slotted", money: "nest:money-ask" } as const;
+const LS = { morning: "nest:morning", devo: "nest:devo", dateday: "nest:dateday-done", week: "nest:week-planned", confirmed: "nest:confirmed", slotted: "nest:slotted", money: "nest:money-ask", closed: "nest:closed-ask" } as const;
 export type Mark = keyof typeof LS;
 const writing = new Map<string, number>();
 

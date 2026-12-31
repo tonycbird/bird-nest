@@ -83,7 +83,9 @@ try {
   ok(st.count === 1, "the late alert went now; the brief waits for its time, and the morning buzz is gone (count " + st.count + ")");
   ok(pushes.length === 1 && decrypt(pushes[0].body).title === "New meeting today", "the alert arrived");
   await sleep(2500);
-  ok(pushes.length === 2, "the brief arrived at its time");
+  ok(pushes.length === 1, "written for 5, his day starts at 6: the brief waits for the morning buzz's time (Dec 30)");
+  await sleep(Math.max(0, now + 9000 - Date.now()) + 1500);
+  ok(pushes.length === 2 && pushes[1].t >= now + 8900, "the brief arrived when his day starts");
   if (pushes[1]) { const m = decrypt(pushes[1].body); ok(m.title === "Thu · 2 meetings" && m.body.includes("Youth Pastor") && m.tag === "morning", "brief text and tag"); }
 
   // The phone re-plans its morning buzzes later that night: that day's stays off (one buzz, not two).

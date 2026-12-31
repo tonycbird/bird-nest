@@ -1,6 +1,7 @@
 /* Photos (Dec 26): snap it in Talk with a few words and it's remembered with them; ask later and the picture comes back;
    "fix this" makes a task with the photo; the Remembered screen takes one too.   Run:  URL=http://localhost:4181/ node tests/e2e/snaps.e2e.cjs */
 const { chromium } = require('playwright');
+const H = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -19,7 +20,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   await p.setInputFiles('.talk input[type=file]', file); await p.waitForTimeout(300);
   assert(await p.locator('.talk-pic img').count() === 1 && await p.locator('[aria-label="Send"]').isEnabled(), 'the photo waits by the box');
   await p.fill('textarea.talk-in', 'this is the PF furnace filter'); await shot('waiting'); await p.click('[aria-label="Send"]'); await p.waitForTimeout(1500);
-  const said = await p.locator('.tb.nest .tb-x').last().innerText(); assert(/^Got it, with the photo: the PF furnace filter\.$/i.test(said), 'remembered: ' + said);
+  const said = await H.said(p); assert(/^Got it, with the photo: the PF furnace filter\.$/i.test(said), 'remembered: ' + said);
   const ph = (await rows('photos'))[0]; assert(ph && ph.data.startsWith('data:image/jpeg') && ph.data.length < 240e3 && ph.w <= 1600, `kept small: ${Math.round(ph.data.length / 1000)} KB, ${ph.w} wide`);
   await p.fill('textarea.talk-in', 'what is the PF furnace filter?'); await p.click('[aria-label="Send"]'); await p.waitForTimeout(900);
   assert(await p.locator('.tb.nest .tb-pics .snap img').count() === 1, 'asked later: the picture comes back with the answer'); await shot('answer');
@@ -27,7 +28,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   await p.setInputFiles('.talk input[type=file]', file); await p.fill('textarea.talk-in', 'fix this gate latch today'); await p.click('[aria-label="Send"]'); await p.waitForTimeout(1500);
   const task = (await rows('tasks')).find((t) => /latch/.test(t.title)); assert(task && (task.photos || []).length === 1, 'something to do, with its photo: ' + (task && task.title));
   await p.setInputFiles('.talk input[type=file]', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') }); await p.click('[aria-label="Send"]'); await p.waitForTimeout(900);
-  assert(/could not be read|couldn't read/.test(await p.locator('.tb.nest .tb-x').last().innerText()), 'a broken file: it says so');
+  assert(/could not be read|couldn't read/.test(await H.said(p)), 'a broken file: it says so');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   await p.click('[aria-label="Open menu"]'); await p.waitForTimeout(300); await p.click('.side-nav >> text=Remembered'); await p.waitForTimeout(500);
   assert(await p.locator('.rm-row .snap img').count() >= 1, 'a small picture in the list');

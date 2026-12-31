@@ -7,9 +7,9 @@ import { counts, download, exportAll, markBackedUp, restoreAll, saveJSON, valida
 import { restoreBlock, trash } from "../lib/river";
 import { DEFAULT_TZ } from "../lib/dayKey";
 import { addDays, keyLabel, today } from "../lib/time";
-import { WEEKDAY, blocksFor, dayShape, dowOf, loadWeek, resetWeek } from "../lib/week";
+import { WEEKDAY, dayShape, dowOf, loadWeek, resetWeek } from "../lib/week";
 import { CLOUD } from "../lib/supabase";
-import { canSpeak, prime, setVoice, speak, voiceName, voices } from "../lib/speak";
+import { hush, prime, setVoice, speak, useCanSpeak, useSpeaking, voiceNow, VOICES, WHY } from "../lib/speak";
 import { chirp } from "../lib/sound";
 import { deviceName } from "../lib/device";
 import { safetyCopies, safetyCopy } from "../lib/safety";
@@ -25,6 +25,9 @@ import { moneyOnNow } from "./MoneyDay";
 import { calendarNames, DAY_DEFAULTS, pickedCalendars, type DayPrefs } from "../lib/autofill";
 import { useToast } from "../lib/toast";
 import { go, goTab } from "../head/useHead";
+import { openSheet } from "../head/ui/sheets";
+import { ExtrasSheet } from "./PieceSheet";
+import { TimeField } from "../ui/DayPicker";
 import { getMode, setMode, onTheme, resolve, sunLabel, type ThemeMode } from "../lib/theme";
 import { setSetting, useSetting } from "../lib/settings";
 import { fitApi, fitCounts, importFitness, readFitnessBackup, resetFitCache, type FitnessBackup } from "../body/host";
@@ -230,27 +233,29 @@ function CloudCard() {
   );
 }
 
-/** What lands on the River by itself: the workout on gym days, and events from the calendars he picks. */
+/** What lands on his day by itself: his usual week, and the calendars he picks. When it starts, and the extras that wait for a yes (Dec 30). */
 function DayCard() {
   const saved = useSetting<Partial<DayPrefs>>("day", {});
   const names = useLiveQuery(async () => calendarNames(await db.calendar.toArray()), [], [] as string[]);
   const p: DayPrefs = { ...DAY_DEFAULTS, ...saved };
   const picked = pickedCalendars(p, names);
   const set = (patch: Partial<DayPrefs>) => void setSetting("day", { ...p, ...patch });
-  const f = useFocus();
   const flip = (n: string, on: boolean) => { const s = new Set(picked); if (on) s.add(n); else s.delete(n); set({ calendars: [...s] }); };
   return (
     <>
       <div className="lbl">Your day</div>
       <div className="card">
-        <label className="kv"><span><I n="river" /> Your usual week</span><input type="checkbox" checked={p.week} onChange={(e) => set({ week: e.target.checked })} /></label>
-        <label className="kv"><span><I n="lift" /> Workout on gym days</span><input type="checkbox" checked={p.workout} onChange={(e) => set({ workout: e.target.checked })} /></label>
-        <label className="kv"><span><I n="quiet" /> Steps on Morning, Study, Wind down</span><input type="checkbox" checked={!f.lighter} onChange={(e) => setFocus({ lighter: !e.target.checked })} /></label>
+        <div className="kv"><span><I n="today" /> Your day starts</span><TimeField label="Your day starts" className="df-in" value={p.wake} onPick={(t) => { if (t) set({ wake: t }); }} /></div>
+        <button className="kv kv-go" onClick={() => void openSheet(ExtrasSheet, {})}><span><I n="plus" /> Extras</span><span className="muted">Devotional, study, gym <Icon n="chevR" size={15} tone={false} /></span></button>
+      </div>
+      <div className="lbl">Lands by itself</div>
+      <div className="card">
+        <label className="kv"><span><I n="river" /> Work, drives and home</span><input type="checkbox" checked={p.week} onChange={(e) => set({ week: e.target.checked })} /></label>
+        {p.workout && <label className="kv"><span><I n="lift" /> Workouts on gym days</span><input type="checkbox" checked onChange={() => set({ workout: false })} /></label>}
         {names.map((n) => (
           <label key={n} className="kv"><span className="kv-name"><I n="calendar" /> {n}</span><input type="checkbox" checked={picked.has(n)} onChange={(e) => flip(n, e.target.checked)} /></label>
         ))}
       </div>
-      <p className="quiet" style={{ marginTop: 8 }}>These land on your day by themselves.</p>
       <LiveCalCard />
       {p.week && <WeekCard />}
     </>
@@ -270,12 +275,11 @@ function WeekCard() {
       <div className="card" style={{ marginTop: 10 }}>
         {WEEKDAY.map((name, i) => {
           const d = addDays(start, i);
-          const gym = blocksFor(week, d).find((b) => b.gym);
-          const shape = dayShape(week, d, gym ? { title: "Gym", start: gym.end } : null);
+          const shape = dayShape(week, d, null);
           return <div key={name} className="kv"><span className="kv-name"><b style={{ fontWeight: 750 }}>{name.slice(0, 3)}</b> · {shape.title}</span></div>;
         })}
       </div>
-      <p className="quiet" style={{ marginTop: 8 }}>To change a day, tap a block on Today, then "Every …".</p>
+      <p className="quiet" style={{ marginTop: 8 }}>To change one, tap it on Today, then More, then "Every …".</p>
       {changed != null && <button className="btn" style={{ width: "100%", marginTop: 8 }} onClick={async () => toast("↺ Back to your usual week", await resetWeek(today()))}><I n="undo" /> Back to the week you first gave</button>}
     </>
   );
@@ -288,8 +292,10 @@ function Look() {
   useEffect(() => onTheme(() => redraw((n) => n + 1)), []);
   const details = useSetting<boolean>("details", false);
   const f = useFocus();
-  const [vs, setVs] = useState(() => voices()); // the phone hands its voices over a moment late
-  useEffect(() => { const t = window.setTimeout(() => setVs(voices()), 700); return () => window.clearTimeout(t); }, []);
+  const voice = useCanSpeak(), sp = useSpeaking();
+  useEffect(() => () => hush(), []);
+  // A sample he'd know. Each voice says it once; after that the phone keeps it.
+  const hear = () => { prime(); void speak(["Hi Anthony, it's Perch. Coffee with Marty is at 6:30 in the morning."]); };
   const sun = sunLabel();
   const opts: [ThemeMode, string][] = [["auto", "Follow the sun"], ["light", "Light"], ["dark", "Dark"]];
   return (
@@ -306,9 +312,10 @@ function Look() {
         </p>
         <label className="kv" style={{ marginTop: 6 }}><span>The bird on Today</span><input type="checkbox" checked={f.bird} onChange={(e) => setFocus({ bird: e.target.checked })} /></label>
         <label className="kv"><span>Little chirps when things get done</span><input type="checkbox" checked={f.sounds} onChange={(e) => { setFocus({ sounds: e.target.checked }); if (e.target.checked) chirp("ring", true); }} /></label>
-        {canSpeak() && <div className="kv"><span>Perch's voice</span><span className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
-          {vs.length > 1 && <select className="field sm" style={{ maxWidth: 150 }} aria-label="Perch's voice" value={voiceName()} onChange={(e) => { setVoice(e.target.value); void speak(["Hi Anthony. I'm Perch."]); redraw((n) => n + 1); }}><option value="">Best one</option>{vs.slice(0, 14).map((v) => <option key={v.name} value={v.name}>{v.name}</option>)}</select>}
-          <button className="btn sm" onClick={() => { prime(); void speak(["Hi Anthony. I'm Perch."]); }}><I n="play" tone={false} /> Hear it</button></span></div>}
+        {voice && <div className="kv"><span>Voice</span><span className="row voice-row">
+          <select className="field sm" aria-label="Perch's voice" value={voiceNow()} onChange={(e) => { setVoice(e.target.value); hear(); }}>{VOICES.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+          {sp.on ? <button className="btn sm" onClick={hush}><I n="pause" tone={false} /> Stop</button> : <button className="btn sm" onClick={hear}><I n="play" tone={false} /> Hear it</button>}</span></div>}
+        {voice && !sp.on && sp.why && <p className="quiet" role="status">{WHY[sp.why].replace(" Here it is to read.", "")}</p>}
         <label className="kv"><span>Show details</span><input type="checkbox" checked={details} onChange={(e) => void setSetting("details", e.target.checked)} /></label>
       </div>
     </>

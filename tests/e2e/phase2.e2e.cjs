@@ -3,7 +3,7 @@
          node tests/e2e/make-seed.mjs /tmp/seed.json
          SEED=/tmp/seed.json URL=http://localhost:4180/ node tests/e2e/phase2.e2e.cjs
    Needs Playwright (npx playwright, or a global install). Not part of `npm test`. */
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { time } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 (async () => {
   const b = await chromium.launch();
@@ -19,11 +19,11 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.reload(); await p.waitForTimeout(700);
   // Talk (the ＋) from Today: a task said first thing lands today and the sheet steps aside
   await p.click('[aria-label="Talk to Perch"]'); await p.keyboard.type('Call Smith ~15m'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
-  assert(await p.locator('.now-fits >> text=Call Smith').count() === 1, 'quick add from Today shows up in the Now card (free time)');
-  await p.click('.now-fits >> text=Call Smith'); await p.click('[aria-label="More actions"]'); await p.click(".menu >> text=Give it a time today"); await p.waitForTimeout(500); await p.mouse.click(195, 30); await p.waitForTimeout(300);
-  assert(await p.locator('.now h2 >> text=Call Smith').count() === 1, "the task goes on the River and is what's now");
-  // finish the block → task done
-  for (let i=0;i<3;i++){ const c = p.locator('.now-steps .now-row:not(.ok)'); if (await c.count()) { await c.first().click(); await p.waitForTimeout(250); } }
+  assert(await p.locator('.any .pc', { hasText: 'Call Smith' }).count() === 1, 'quick add from Today shows up as one of its pieces');
+  await p.click('.any .pc-main >> text=Call Smith'); await p.waitForTimeout(400); await p.locator('.ps-p', { hasText: 'At a time' }).click(); await p.waitForTimeout(300); await time(p, '', '08:00', { onSheet: true }); await p.waitForTimeout(500);
+  assert(await p.locator('.hero h2 >> text=Call Smith').count() === 1, "given a time, it's what's now");
+  // finish it there → task done
+  await p.click('.hero .now-acts >> text=Done'); await p.waitForTimeout(500);
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.waitForTimeout(300);
   // Head first run → Start fresh
   await p.click('button >> text=Start fresh'); await p.waitForTimeout(500);
@@ -47,8 +47,8 @@ const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log(
   await p.fill('.day-planner input', 'Pick up trailer'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   await p.click("text=Put on tomorrow's day"); await p.waitForTimeout(500);
   await p.click('.flow-foot >> text=Done');
-  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.click('.whole-t'); await p.click('.whole-day >> text=Tomorrow'); await p.waitForTimeout(400);
-  assert(await p.locator('.tr >> text=Pick up trailer').count() === 1, "tomorrow's River got the block");
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(400); await p.locator('.t-foot button', { hasText: 'Tomorrow' }).click(); await p.waitForTimeout(500);
+  assert(await p.locator('.tmrw-s .dr', { hasText: 'Pick up trailer' }).count() + await p.locator('.tmrw-s .pc', { hasText: 'Pick up trailer' }).count() === 1, 'tomorrow has it, once'); await p.click('.tmrw-s .sheet-x'); await p.waitForTimeout(300);
   // Shutdown in the evening → quiet screen on Head
   await p.clock.setFixedTime(new Date('2026-10-16T02:30:00Z')); // 7:30 PM PT Oct 15
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Head'); await p.click('.hn >> text=Today'); await p.click('.top-actions [aria-label=More]'); await p.waitForTimeout(250); await p.click('.sheet >> text=Close the day'); await p.waitForTimeout(300);

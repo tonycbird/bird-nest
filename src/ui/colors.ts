@@ -32,7 +32,7 @@ export function blockLook(b: { icon?: string | null; kind: Kind }): { icon: Icon
 /* A task's icon from its words, then its area's icon. */
 const WORDS: [RegExp, IconName][] = [
   [/\b(call|phone|text|ring)\b/i, "call"],
-  [/\b(pay|bill|invoice|rent|avista|insurance|tax|taxes)\b/i, "bill"],
+  [/\b(pay|bill|invoice|rent(?!\s+(?:a|an|the|some|two)\b)|avista|insurance|tax|taxes)\b/i, "bill"],
   [/\b(budget|bank|deposit|money)\b/i, "coin"],
   [/\b(grocer|groceries|winco|costco|walmart|safeway|fred meyer|shopping|store)\b/i, "groceries"],
   [/\b(?:coffee|cafe|latte|espresso|starbucks|dutch bros)\b|\bcafé/i, "coffee"],

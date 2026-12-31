@@ -22,17 +22,25 @@ const SCREENS = { Today: '', Morning: '?open=morning', 'Close the day': '?open=s
           const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.mo-sky,svg,[aria-hidden=true]')) continue;
           if (r.right > W + 1.5 || r.left < -1.5) { let q = e.parentElement, held = false; while (q && q !== document.body) { if (/auto|scroll|hidden|clip/.test(getComputedStyle(q).overflowX)) { held = true; break; } q = q.parentElement; } if (!held && getComputedStyle(e).visibility !== 'hidden') off.push(e.className + ' ' + Math.round(r.left) + '–' + Math.round(r.right)); }
         }
-        const lost = [...document.querySelectorAll('.flow-foot button, .talk .send, .talk-in, .sheet-x')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.bottom > innerHeight + 1 || r.top < 0 || r.right > innerWidth + 1); }).map((e) => e.className);
+        const lost = [...document.querySelectorAll('.flow-foot button, .talk .send, .talk-in, .sheet-x, .dr-ck, .pc-ck, .pc-main, .dr-main')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || (!e.closest('.drs, .pcs') && (r.bottom > innerHeight + 1 || r.top < 0))); }).map((e) => e.className);
         // A word of the big Now title broken across lines: wider than the title's own box.
-        const split = [...document.querySelectorAll('.now-top h2')].filter((e) => { const c = document.createElement('canvas').getContext('2d'); const s = getComputedStyle(e); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return e.innerText.split(/\s+/).some((x) => c.measureText(x).width * 0.94 > e.clientWidth + 1); }).map((e) => e.innerText);
+        const split = [...document.querySelectorAll('.hero h2')].filter((e) => { const c = document.createElement('canvas').getContext('2d'); const s = getComputedStyle(e); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return e.innerText.split(/\s+/).some((x) => c.measureText(x).width * 0.94 > e.clientWidth + 1); }).map((e) => e.innerText);
         return { off: off.slice(0, 3), lost, split };
       });
       if (r.off.length) bad.push(`${n} runs off: ${r.off}`); if (r.lost.length) bad.push(`${n} out of reach: ${r.lost}`); if (r.split.length) bad.push(`${n} splits: ${r.split}`);
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/dev-${name.replace(/ /g, '')}-${theme}-${n.replace(/ /g, '')}.png` });
     };
+    // A few pieces, one with a long name and one with a very long word (Dec 30: Today as an open hand).
+    await p.goto(URL0); await p.waitForTimeout(700);
+    await p.evaluate(async () => { const h = await new Promise((ok) => { const q = indexedDB.open('bird-nest'); q.onsuccess = () => ok(q.result); }), T = Date.now(), tx = h.transaction('tasks', 'readwrite');
+      ['Walk the roof with Bobby about the leak over the stage and the gutters on the north side', 'Order filters', 'Reorganize-the-maintenance-supplies-in-the-dogwood', 'Call Thomas', 'Mow'].forEach((title, i) => tx.objectStore('tasks').put({ id: 'dv' + i, title, areaId: 'inbox', projectId: null, sectionId: null, status: 'open', when: '2026-12-15', due: i === 1 ? '2026-12-14' : null, tod: null, time: null, est: null, tags: [], notes: '', checklist: [], important: false, someday: false, waiting: null, repeat: null, grocery: null, order: i, todayOrder: i, createdAt: T, updatedAt: T, doneAt: null, history: [] }));
+      await new Promise((ok) => { tx.oncomplete = ok; }); h.close(); });
     for (const [n, u] of Object.entries(SCREENS)) { await p.goto(URL0 + u); await p.waitForTimeout(750); await look(n); }
+    await p.clock.setFixedTime(new Date('2026-12-16T18:05:00Z')); await p.goto(URL0); await p.waitForTimeout(800); await look('Today at work');
+    await p.locator('.any .pc-main').first().click(); await p.waitForTimeout(450); await look('One piece');
+    await p.clock.setFixedTime(new Date('2026-12-16T03:05:00Z'));
     for (const n of ['Settings', 'Head']) { await p.goto(URL0); await p.waitForTimeout(500); await p.click('[aria-label="Open menu"]'); await p.waitForTimeout(250); await p.click(`.side-nav >> text=${n}`); await p.waitForTimeout(450); await look(n); }
-    assert(!bad.length && !errs.length, `${name} ${w}×${h} ${theme}: 10 screens clean${bad.length ? ' ' + bad.join(' ; ') : ''}${errs.length ? ' errors: ' + errs.join(' | ') : ''}`);
+    assert(!bad.length && !errs.length, `${name} ${w}×${h} ${theme}: 12 screens clean${bad.length ? ' ' + bad.join(' ; ') : ''}${errs.length ? ' errors: ' + errs.join(' | ') : ''}`);
     await ctx.close();
   }
   await b.close();

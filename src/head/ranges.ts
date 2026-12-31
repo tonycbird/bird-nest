@@ -7,7 +7,7 @@ import type { ParseToken } from "./core/clearhead.js";
 
 const RANGE = /(?<![\w:/.$-])(?:from\s+)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.|a|p)?\s*(?:-|–|—|to|till|until)\s*(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.|a|p)?(?![\w:/.%-])/i;
 /* A bare "6-7" could be a count ("6-7 bags"); it's a time only with am/pm, a colon, or a day word nearby. */
-const DAYISH = /\b(tonight|today|tomorrow|this (?:morning|afternoon|evening)|morning|afternoon|evening|from|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i;
+const DAYISH = /\b(tonight|today|tomorrow|this (?:morning|afternoon|evening)|morning|afternoon|evening|from|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?|the \d{1,2}(?:st|nd|rd|th))\b/i;
 
 export interface Range { start: number; end: number; from: string; to: string; mins: number; label: string }
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -54,8 +54,8 @@ const hide = (t: string, a: number, b: number) => t.slice(0, a) + " ".repeat(b -
     first day, the one it gets when no time is said (Dec 26). */
 function repeatStart(p: Parsed, text: string, ctx?: unknown): Parsed {
   const f = p.fields as { repeat?: unknown; time?: unknown; when?: unknown };
-  const t = p.tokens.find((x) => x.type === "time");
-  if (!f.repeat || !f.time || !t) return p;
+  const t = p.tokens.find((x) => x.type === "time") ?? p.tokens.find((x) => x.type === "tod"); // "every Sunday in the afternoon" started today, too
+  if (!f.repeat || !t) return p;
   const plain = C.parseQuickAdd(hide(text, t.start, t.end), ctx) as Parsed;
   const g = plain.fields as { repeat?: unknown; when?: unknown };
   return g.repeat && g.when ? { ...p, fields: { ...p.fields, repeat: g.repeat, when: g.when } as Parsed["fields"] } : p;
@@ -68,6 +68,9 @@ const AM = /\b(?:mornings?|a\.?m\.?)\b/i, PM = /\b(?:nights?|evenings?|tonight)\
 export function parseQuick(said: string, ctx?: unknown): Parsed {
   const e = EVERY.exec(said), text = e ? said.slice(0, e.index) + "every day".padEnd(e[0].length) + said.slice(e.index + e[0].length) : said;
   const out = parseRanges(text, ctx), f = out.fields as { time?: string | null; tod?: string | null; est?: number | null }, t = out.tokens.find((x) => x.type === "time");
+  // "Pay rent every month on the last day": the editor's own "last day", and it starts at this month's end.
+  const last = /\s*\bon the last day\b(?: of the month)?/i, r0 = (f as { repeat?: { freq: string; monthMode?: string; monthDay?: number; anchor?: string }; when?: string });
+  if (r0.repeat?.freq === "month" && last.test(out.title)) { const [y, m] = C.today().split("-").map(Number), end = `${y}-${pad(m)}-${pad(new Date(Date.UTC(y, m, 0)).getUTCDate())}`; r0.repeat = { ...r0.repeat, monthMode: "date", monthDay: -1, anchor: end }; r0.when = end; (out as { title: string }).title = out.title.replace(last, "").trim(); }
   if (e && !f.tod && !f.time) f.tod = /morning/i.test(e[1]) ? "morning" : /afternoon/i.test(e[1]) ? "afternoon" : "evening";
   if (!t || !f.time || findRange(text) || /[ap]\.?m?\.?$/i.test(t.raw.trim()) || /noon|midday|midnight/i.test(t.raw)) return out;
   const h = +f.time.slice(0, 2), to = AM.test(said) && !PM.test(said) && h >= 13 && h <= 18 ? h - 12 : PM.test(said) && !AM.test(said) && h >= 5 && h < 12 ? h + 12 : h;

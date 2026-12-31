@@ -1,6 +1,7 @@
 /* Perch remembers (Dec 26, X1): told once in Talk and in a dump, asked for later, found in the list, fixed, forgotten.
    Run:  URL=http://localhost:4181/ node tests/e2e/remember.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -12,7 +13,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/rm-${n}-${THEME}.png` }); };
   await p.clock.install({ time: new Date('2026-12-29T18:00:00Z') });
   await p.goto(URL0); await p.waitForTimeout(1000);
-  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.waitForTimeout(250); const hint = await p.locator('.talk-hint').innerText().catch(() => ''); await p.click('[aria-label="Send"]'); await p.waitForTimeout(600); return [await p.locator('.tb.nest .tb-x').last().innerText().catch(() => ''), hint]; };
+  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.waitForTimeout(250); const hint = await p.locator('.talk-hint').innerText().catch(() => ''); await p.click('[aria-label="Send"]'); await p.waitForTimeout(600); return [await said(p).catch(() => ''), hint]; };
   await p.click('[aria-label="Open menu"]'); await p.waitForTimeout(300);
   assert(await p.locator('.side-nav >> text=Remembered').count() === 0, 'nothing kept yet: the menu stays as it was');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);

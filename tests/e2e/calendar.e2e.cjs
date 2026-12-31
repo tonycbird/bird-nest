@@ -5,6 +5,7 @@
    Run (cloud build):  VITE_SUPABASE_URL=https://fake.supabase.co VITE_SUPABASE_ANON_KEY=x VITE_CLOUD=on npx vite build --outDir <dir>
                        npx vite preview --outDir <dir> --port 4183 &   URL=http://localhost:4183/ node tests/e2e/calendar.e2e.cjs */
 const { chromium } = require('playwright');
+const { said, allStrips, hero, rows, row } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS;
 const session = { access_token: 'aaa.' + Buffer.from(JSON.stringify({ sub: 'u1', exp: 4102444800 })).toString('base64url') + '.sig', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'r', user: { id: 'u1', email: 'anthony@example.com', aud: 'authenticated', role: 'authenticated' } };
@@ -40,7 +41,7 @@ const session = { access_token: 'aaa.' + Buffer.from(JSON.stringify({ sub: 'u1',
   const talk = async (t) => {
     await p.fill('textarea.talk-in', t); await p.waitForTimeout(250);
     await p.click('[aria-label="Send"]'); await p.waitForTimeout(700);
-    return (await p.locator('.tb:not(.me) .tb-x').allInnerTexts()).pop();
+    return await said(p);
   };
   await p.click('[aria-label^="Talk to Perch"]'); await p.waitForTimeout(500);
 
@@ -48,8 +49,8 @@ const session = { access_token: 'aaa.' + Buffer.from(JSON.stringify({ sub: 'u1',
   await p.fill('textarea.talk-in', 'coffee with Marty tomorrow 3:30 at Java'); await p.waitForTimeout(400);
   assert(/Adds to your calendar · tomorrow 3:30 PM/.test(await p.locator('.talk').innerText()), 'while typing: says it goes on the calendar');
   await p.click('[aria-label="Send"]'); await p.waitForTimeout(700);
-  const r1 = (await p.locator('.tb:not(.me) .tb-x').allInnerTexts()).pop();
-  assert(/^On your calendar: Coffee with Marty · Tomorrow 3:30–4:30 PM at Java\. Google Calendar gets it at the 1:10 check\. I'll remind you to confirm with Marty the day before\.$/.test(r1), 'the answer: ' + r1);
+  const r1 = await said(p);
+  assert(/^On your calendar: Coffee with Marty · Tomorrow 3:30–4:30 PM at Java\.$/.test(r1), 'the answer, and nothing else to read: ' + r1);
   const local = await p.evaluate(async () => {
     const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); });
     return new Promise((res) => { const q = db.transaction('calendar').objectStore('calendar').getAll(); q.onsuccess = () => res(q.result); });
@@ -74,7 +75,7 @@ const session = { access_token: 'aaa.' + Buffer.from(JSON.stringify({ sub: 'u1',
 
   // 2. Scheduling with people: free times, ready to text.
   const f = await talk('When am I free Monday?');
-  assert(/^Open Monday: .*[AP]M/.test(f) && !/6 AM–9 PM/.test(f), 'free answer, around his usual Monday: ' + f);
+  assert(/^Open Monday: .*[AP]M/.test(f), 'free answer, for his Monday off: ' + f);
   const copy = p.locator('.talk-th > div').last().locator('.chip', { hasText: 'Copy for a text' });
   assert(await copy.count() === 1, 'a chip to copy it for a text');
   {

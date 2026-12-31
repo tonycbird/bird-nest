@@ -22,8 +22,14 @@ export interface Block extends Row {
   status: BlockStatus;
   done_at: string | null;
   source_type?: "task" | "groceries" | "workout" | "calendar" | "bill" | "week" | "drive" | null;  // made from Head (a task, grocery items), Body (a workout part), a calendar event, a bill, his usual week, or the drive to a meeting somewhere else (source_id = the meeting's event id)
+  /** Perch took it off because its task moved, finished or went away (not him): the task may come back to this day. */
+  left?: boolean;
   source_id?: string | null;    // task id; grocery task ids joined by ","; "YYYY-MM-DD|warm|main|cool|…" for Body; the calendar event id; "YYYY-MM-DD|<key>" for the week
-  slot?: boolean;               // a task Perch gave a time to (morning dump); it slides to the next open time if it runs over
+  slot?: boolean;               // a task Perch gave a time to (before Dec 30, when the morning dump did that)
+  /** No clock (Dec 30, "treat my day like an open hand"): "in" = somewhere in the stretch its start falls in (before work, tonight…);
+      "any" = any time that day. Its start only says where it sits; nothing is late and nothing buzzes. */
+  loose?: "in" | "any" | null;
+  auto?: boolean;               // an extra that landed because he said "every Thursday", not because he picked it for this day
   cal_sig?: string | null;      // a calendar block: "start|end|title" as the calendar last had it. Same as the block → he hasn't changed it, so it follows the calendar
   by?: string;                  // the device that put it here (src/lib/twoway.ts)
   shift?: { start: string; end: string | null; sig: string; for?: string | null } | null; // gym/study/a drive Perch moved around a meeting: its own time, and "start|end" as Perch left it (src/lib/fit-around.ts)

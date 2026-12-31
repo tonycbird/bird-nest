@@ -4,6 +4,7 @@
    day" opens it. Push is stubbed (as in buzz.e2e). Works on phone, tablet and computer sizes (W, H).
    Run:  URL=http://localhost:4180/ node tests/e2e/talk-do.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, URL0 = process.env.URL || 'http://localhost:4180/';
 const STUB = () => {
@@ -32,7 +33,7 @@ const STUB = () => {
   await p.clock.install({ time: new Date('2026-12-29T18:00:00Z') }); // Tuesday 10:00 AM Pacific
   const until = async (fn, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn(); if (v) return v; await p.waitForTimeout(100); } return fn(); };
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/talkdo-${n}.png` }); };
-  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(600); return (await p.locator('.tb.nest .tb-x').last().innerText().catch(() => '')); };
+  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(600); return (await said(p).catch(() => '')); };
   const plans = () => calls.filter((c) => (c.op === 'schedule' && c.body.replace === 'task:') || (c.op === 'cancel' && c.body.prefix === 'task:'));
   const lastPlan = () => plans().at(-1);
 

@@ -19,16 +19,16 @@ move my 3 o'clock to 4  →  moveat {"at":{"h":3,"m":0,"ap":null},"to":{"h":4,"m
 cancel coffee with Marty  →  cancelplan {"what":"coffee with marty","day":null}
 push everything to tomorrow  →  pushall {"day":"2026-12-30"}
 I'm sick today  →  day {"day":"2026-12-29","kind":"off"}
-I'm running 20 minutes late  →  claude {"text":"I'm running 20 minutes late"}
-remind me to salt the walks at 5 am tomorrow  →  task {"text":"Salt the walks at 5 am tomorrow","sure":true,"remind":true}
+I'm running 20 minutes late  →  running {"mins":20,"to":null}
+remind me to salt the walks at 5 am tomorrow  →  task {"text":"Salt the walks at 5 AM tomorrow","sure":true,"remind":true}
 remind me in 20 minutes to check the oven  →  remind {"text":"Check the oven","inMin":20}
 remind me when I get to work to unlock the gym  →  remindAt {"text":"Unlock the gym","place":"work"}
 remind me every monday to take out the trash  →  task {"text":"Take out the trash every monday","sure":true,"remind":true}
-every first saturday change furnace filters  →  task {"text":"Every first saturday change furnace filters","sure":false}
+every first saturday change furnace filters  →  said: date “Change furnace filters” 2027-01-02
 buy milk  →  task {"text":"Buy milk","sure":true}
 call Chris about the leak  →  task {"text":"Call Chris about the leak","sure":true}
 note: the gym door code is changed  →  remember {"text":"The gym door code is changed","strong":true}
-idea: a shelf for the shed  →  task {"text":"Idea: a shelf for the shed","sure":false}
+idea: a shelf for the shed  →  said: later “A shelf for the shed”
 I finished the gym door  →  done {"what":"gym door","win":"Finished the gym door"}
 done with study  →  done {"what":"study","win":"Study"}
 mark order filters done  →  done {"what":"order filters","win":"Order filters"}
@@ -62,22 +62,22 @@ date day tuesday  →  dateday {"day":"2026-12-29"}
 no date day this week  →  dateday {"day":null}
 day off tomorrow  →  day {"day":"2026-12-30","kind":"off"}
 I worked 2 extra hours  →  claude {"text":"I worked 2 extra hours"}
-track 3 hours at the Smith job  →  task {"text":"Track 3 hours at the Smith job","sure":false}
+track 3 hours at the Smith job  →  job {"job":{"do":"hours","id":"j1","mins":180}}
 quote for Smith bathroom due thursday  →  task {"text":"Quote for Smith bathroom due thursday","sure":true}
 study for 45 minutes  →  blocktime {"what":"Study","day":"2026-12-29","mins":45}
 start a 25 minute timer  →  timer {"mins":25,"what":""}
 focus on the paper for an hour  →  blocktime {"what":"Paper","day":"2026-12-29","mins":60}
-greek quiz next wednesday  →  task {"text":"Greek quiz next wednesday","sure":false}
+greek quiz next wednesday  →  said: date “Greek quiz” 2027-01-06
 my paper is due january 9  →  headsup {"title":"Paper","due":"2027-01-09"}
 set up chairs for youth thursday at 5  →  task {"text":"Set up chairs for youth thursday at 5","sure":true}
-meeting with Seth moved to 2  →  task {"text":"Meeting with Seth moved to 2","sure":false}
+meeting with Seth moved to 2  →  plan {"plan":{"title":"Meeting with Seth","day":"2026-12-29","start":"14:00","end":"15:00","place":null,"who":"Seth","moved":true,"dayless":true}}
 block 2 hours friday for the paper  →  blocktime {"what":"Paper","day":"2027-01-01","mins":120}
 gym at 5:30 tomorrow  →  move {"day":"2026-12-30","what":"gym","to":{"h":5,"m":30,"ap":null}}
 skip the gym today  →  skip {"day":"2026-12-29","what":"gym"}
 what's the weather  →  ask {"q":"weather","day":"2026-12-29"}
-leave time for my 9 am  →  task {"text":"Leave time for my 9 am","sure":false}
+leave time for my 9 am  →  task {"text":"Leave time for my 9 AM","sure":true}
 how did my week go  →  ask {"q":"doneweek","day":"2026-12-29"}
-remind me tomorrow at 5 am to salt the walks  →  task {"text":"Salt the walks tomorrow at 5 am","sure":true,"remind":true}
+remind me tomorrow at 5 am to salt the walks  →  task {"text":"Salt the walks tomorrow at 5 AM","sure":true,"remind":true}
 remind me at 5 to call Dave  →  task {"text":"Call Dave at 5","sure":true,"remind":true}
 remind me friday to bring the ladder  →  task {"text":"Bring the ladder friday","sure":true,"remind":true}
 remind me tonight to text Abby  →  task {"text":"Text Abby tonight","sure":true,"remind":true}
@@ -86,17 +86,17 @@ remind me in half an hour to flip the meat  →  remind {"text":"Flip the meat",
 remind me in an hour to call Chris  →  remind {"text":"Call Chris","inMin":60}
 remind me when I get home to charge the drill  →  remindAt {"text":"Charge the drill","place":"home"}
 remind me when I'm off work to buy diapers  →  remindAt {"text":"Buy diapers","place":"off"}
-remind me on the first of every month to change filters  →  task {"text":"Change filters on the first of every month","sure":true,"remind":true}
-remind me Dec 31 at 8 pm to lock the building  →  task {"text":"Lock the building Dec 31 at 8 pm","sure":true,"remind":true}
+remind me on the first of every month to change filters  →  task {"text":"Change filters every month on the 1st","sure":true,"remind":true}
+remind me Dec 31 at 8 pm to lock the building  →  task {"text":"Lock the building Dec 31 at 8 PM","sure":true,"remind":true}
 buzz me in 10 minutes to check the smoker  →  remind {"text":"Check the smoker","inMin":10}
 finish the paper  →  task {"text":"Finish the paper","sure":true}
 finish up the shed roof  →  task {"text":"Finish up the shed roof","sure":true}
-mark the studs in the shed  →  task {"text":"Mark the studs in the shed","sure":false}
+mark the studs in the shed  →  said: later “Mark the studs in the shed”
 check the meat  →  task {"text":"Check the meat","sure":true}
 check off order filters  →  done {"what":"order filters","win":"Order filters"}
 the gym door is done  →  done {"what":"gym door","win":"The gym door"}
 I got the walks salted  →  done {"what":"salt walks","win":"Salted the walks"}
-I got the walks done  →  done {"what":"walks","win":"The walks"}
+I got the walks done  →  done {"what":"walks","win":"Finished the walks"}
 we finished the trailer  →  done {"what":"trailer","win":"Finished the trailer"}
 just finished cleaning the smoker  →  done {"what":"cleaning the smoker","win":"Finished cleaning the smoker"}
 finished the paper  →  done {"what":"paper","win":"Finished the paper"}
@@ -112,8 +112,8 @@ end the day  →  open {"what":"shutdown"}
 empty my head  →  open {"what":"dump"}
 move all my tasks to friday  →  pushall {"day":"2027-01-01"}
 put the rest on tomorrow  →  pushall {"day":"2026-12-30"}
-move the couch to the garage  →  task {"text":"Move the couch to the garage","sure":false}
-move everything in the garage to the shed  →  task {"text":"Move everything in the garage to the shed","sure":false}
+move the couch to the garage  →  task {"text":"Move the couch to the garage","sure":true}
+move everything in the garage to the shed  →  task {"text":"Move everything in the garage to the shed","sure":true}
 my one thing is the gym door  →  one {"text":"The gym door"}
 one thing today: finish the paper  →  one {"text":"Finish the paper"}
 how's my week  →  ask {"q":"week","day":"2026-12-29"}
@@ -132,12 +132,12 @@ when is the paper due  →  find {"what":"paper","ask":"when"}
 thanks  →  thanks
 remember the PF furnace filter is 20x25x5  →  remember {"text":"The PF furnace filter is 20x25x5","strong":true}
 remember that Dave likes texts  →  remember {"text":"Dave likes texts","strong":true}
-remember milk  →  task {"text":"Remember milk","sure":false}
+remember milk  →  said: shop “Milk”
 remember to call Dave  →  task {"text":"Call Dave","sure":true}
 remember I parked on level 4  →  remember {"text":"I parked on level 4","strong":true}
 the attic hatch is 22 by 30  →  remember {"text":"The attic hatch is 22 by 30","strong":false}
-the gym door is broken  →  task {"text":"The gym door is broken","sure":false}
-the sink at PF is leaking  →  task {"text":"The sink at PF is leaking","sure":false}
+the gym door is broken  →  said: later “Fix the gym door” (The gym door is broken.)
+the sink at PF is leaking  →  said: later “Fix the sink at PF” (The sink at PF is leaking.)
 what size is the PF furnace filter  →  recall {"q":"what size is the PF furnace filter"}
 gym code  →  recall {"q":"gym code"}
 gym door code?  →  recall {"q":"gym door code?"}
@@ -155,33 +155,33 @@ when did I last call Dave  →  lasttime {"what":"call Dave"}
 who's my dentist  →  claude {"text":"who's my dentist"}
 call my dentist tomorrow  →  task {"text":"Call my dentist tomorrow","sure":true}
 fix the gym door  →  task {"text":"Fix the gym door","sure":true}
-change the PF furnace filter  →  task {"text":"Change the PF furnace filter","sure":false}
+change the PF furnace filter  →  task {"text":"Change the PF furnace filter","sure":true}
 clean the kitchen  →  task {"text":"Clean the kitchen","sure":true}
 what color is the lobby  →  recall {"q":"what color is the lobby"}
-furnace filter  →  task {"text":"Furnace filter","sure":false}
+furnace filter  →  said: shop “Furnace filter”
 what time is it  →  ask {"q":"clock","day":"2026-12-29"}
 note: call Chris  →  task {"text":"Call Chris","sure":true}
 note to self order more filters  →  task {"text":"Order more filters","sure":true}
 note the boiler room key is on the hook by the sink  →  remember {"text":"The boiler room key is on the hook by the sink","strong":true}
 lunch is at noon tomorrow  →  plan {"plan":{"title":"Lunch","day":"2026-12-30","start":"12:00","end":"13:00","place":null,"who":null}}
-the meeting is at 3 friday  →  plan {"plan":{"title":"Meeting","day":"2027-01-01","start":"15:00","end":"16:00","place":null,"who":null}}
-Chris is coming at 4  →  task {"text":"Chris is coming at 4","sure":false}
-Abby is off friday  →  task {"text":"Abby is off friday","sure":false}
+the meeting is at 3 friday  →  plan {"plan":{"title":"Meeting","day":"2027-01-01","start":"15:00","end":"16:00","place":null,"who":null,"known":true}}
+Chris is coming at 4  →  plan {"plan":{"title":"Chris coming","day":"2026-12-29","start":"16:00","end":"17:00","place":null,"who":null,"dayless":true}}
+Abby is off friday  →  said: date “Abby is off” 2027-01-01
 my one thing is the paper  →  one {"text":"The paper"}
 is the gym open tomorrow  →  claude {"text":"is the gym open tomorrow"}
-safety meeting is in the green room tomorrow at 6  →  plan {"plan":{"title":"Safety meeting in the green room","day":"2026-12-30","start":"18:00","end":"19:00","place":null,"who":null}}
+safety meeting is in the green room tomorrow at 6  →  plan {"plan":{"title":"Safety meeting","day":"2026-12-30","start":"18:00","end":"19:00","place":"the green room","who":null,"guess":true}}
 remember the safety meeting is moved to the green room  →  remember {"text":"The safety meeting is moved to the green room","strong":true}
 I salted the walks  →  done {"what":"salt walks","win":"Salted the walks"}
 called Dave  →  done {"what":"call Dave","win":"Called Dave"}
 I called Dave and he wants a quote by Friday  →  dump {"text":"I called Dave and he wants a quote by Friday","strong":false}
-I bought milk  →  done {"what":"buy milk","win":"Bought milk"}
+I bought milk  →  groc {"do":"got","items":["milk"]}
 I changed the PF filters yesterday  →  done {"what":"change PF filters","win":"Changed the PF filters","ago":1}
 I put the drill in the shed  →  remember {"text":"I put the drill in the shed","strong":false}
 we left the ladder at the Smith house  →  remember {"text":"We left the ladder at the Smith house","strong":false}
-I went to the store  →  claude {"text":"I went to the store"}
+I went to the store  →  done {"what":"go to store","win":"Went to the store"}
 I cleaned the smoker and the grill  →  done {"what":"clean smoker and the grill","win":"Cleaned the smoker and the grill"}
-I changed my mind  →  claude {"text":"I changed my mind"}
-I told Seth yes  →  claude {"text":"I told Seth yes"}
+I changed my mind  →  chat {"what":"mind"}
+I told Seth yes  →  done {"what":"tell Seth yes","win":"Told Seth yes"}
 is the power bill paid?  →  billpaid {"bill":"Power"}
 did I pay chase  →  billpaid {"bill":"Chase Card"}
 where's the staff meeting  →  find {"what":"staff meeting","ask":"where"}
@@ -195,8 +195,8 @@ what time do I work tomorrow  →  ask {"q":"work","day":"2026-12-30"}
 Friday is off  →  day {"day":"2027-01-01","kind":"off"}
 today is off  →  day {"day":"2026-12-29","kind":"off"}
 I'm taking Friday off  →  day {"day":"2027-01-01","kind":"off"}
-Seth has Friday off  →  task {"text":"Seth has Friday off","sure":false}
-the staff meeting is at 9 tomorrow  →  plan {"plan":{"title":"Staff meeting","day":"2026-12-30","start":"09:00","end":"10:00","place":null,"who":null}}
+Seth has Friday off  →  said: date “Seth is off” 2027-01-01
+the staff meeting is at 9 tomorrow  →  plan {"plan":{"title":"Staff meeting","day":"2026-12-30","start":"09:00","end":"10:00","place":null,"who":null,"known":true}}
 when am I off  →  ask {"q":"off","day":"2026-12-29"}
 when do we eat  →  find {"what":"do we eat","ask":"when"}
 order the filters  →  task {"text":"Order the filters","sure":true}
@@ -233,7 +233,7 @@ push the filters to Friday  →  moveday {"what":"filters","day":"2027-01-01"}
 skip study tonight  →  skip {"day":"2026-12-29","what":"study"}
 cancel the haircut  →  cancelplan {"what":"haircut","day":null}
 haircut Friday at 4 with Sam  →  plan {"plan":{"title":"Haircut with Sam","day":"2027-01-01","start":"16:00","end":"17:00","place":null,"who":"Sam"}}
-lunch with Marty Tuesday at noon at the Garnet  →  plan {"plan":{"title":"Lunch with Marty","day":"2026-12-29","start":"12:00","end":"13:00","place":"the Garnet","who":"Marty"}}
+lunch with Marty Tuesday at noon at the Garnet  →  plan {"plan":{"title":"Lunch with Marty","day":"2027-01-05","start":"12:00","end":"13:00","place":"the Garnet","who":"Marty"}}
 remind me to salt the walks at 5  →  task {"text":"Salt the walks at 5","sure":true,"remind":true}
 remind me about the elevator inspection next Tuesday  →  task {"text":"The elevator inspection next Tuesday","sure":true,"remind":true}
 pray for Seth's surgery  →  pray {"text":"Seth's surgery"}
@@ -283,11 +283,11 @@ all done  →  nowdone {"what":null}
 finished  →  nowdone {"what":null}
 off work  →  nowdone {"what":"work"}
 cancel the staff meeting  →  cancelplan {"what":"staff meeting","day":null}
-Dave called  →  task {"text":"Dave called","sure":false}
+Dave called  →  said: later “Call Dave back”
 Dave called back  →  heard {"who":"Dave","what":null}
-the plumber never called back  →  task {"text":"The plumber never called back","sure":false}
+the plumber never called back  →  said: later “Follow up with the plumber”
 the quote came through  →  heard {"who":"the quote","what":null}
-move the trash cans to the curb  →  task {"text":"Move the trash cans to the curb","sure":false}
+move the trash cans to the curb  →  task {"text":"Move the trash cans to the curb","sure":true}
 move the Tuesday trash to Wednesday  →  moveday {"what":"tuesday trash","day":"2026-12-30"}
 put off the paper until Sunday  →  moveday {"what":"paper","day":"2027-01-03"}
 postpone the haircut to Friday  →  moveday {"what":"haircut","day":"2027-01-01"}
@@ -322,8 +322,8 @@ my jobs  →  job {"job":{"do":"open","id":null}}
 the Smith job  →  job {"job":{"do":"open","id":"j1"}}
 quote the Harper job  →  task {"text":"Quote the Harper job","sure":true}
 call Smith about the job  →  task {"text":"Call Smith about the job","sure":true}
-start the dishwasher  →  task {"text":"Start the dishwasher","sure":false}
-start the paper  →  task {"text":"Start the paper","sure":false}
+start the dishwasher  →  said: later “Start the dishwasher”
+start the paper  →  said: later “Start the paper”
 Seth paid for lunch  →  task {"text":"Seth paid for lunch","sure":false}
 stop  →  job {"job":{"do":"pause"}}
 take a photo of the breaker  →  task {"text":"Take a photo of the breaker","sure":true}
@@ -333,7 +333,7 @@ call the bird feeder guy  →  task {"text":"Call the bird feeder guy","sure":tr
 the Visa balance is $4,860  →  debt {"debt":{"do":"set","name":"visa","balance":4860}}
 visa is at 17.99 percent  →  debt {"debt":{"do":"set","name":"visa","rate":17.99}}
 I paid $300 on the visa  →  debt {"debt":{"do":"paid","name":"visa","amount":300}}
-put $20 on the card  →  task {"text":"Put $20 on the card","sure":false}
+put $20 on the card  →  task {"text":"Put $20 on the card","sure":true}
 we'll pay $500 a month on the cards  →  debt {"debt":{"do":"monthly","amount":500}}
 when will we be debt free  →  debt {"debt":{"do":"ask","q":"when","name":null}}
 how much do we owe on the credit cards  →  debt {"debt":{"do":"ask","q":"owe","name":null}}

@@ -159,8 +159,8 @@ describe("dictation: one long run-on, no commas", () => {
     expect(dw.notes).toMatch(/Abby wants me/);
     expect(dw.notes).toMatch(/leaking again/);
     expect(find(items, "Schedule the oil change for the truck").when).toBe("2026-10-26");
-    const baby = find(items, "Baby checkup");
-    expect(baby.when).toBe("2026-10-22");
+    const baby = find(items, "Baby's checkup");
+    expect(baby.when).toBe("2026-10-29"); // it's Thursday now: "Thursday" is next week's, or he'd have said today (Dec 29)
     expect(baby.time).toBe("10:00");
   });
   test("'for church sunday' then three things", () => {
@@ -212,7 +212,7 @@ describe("dictation: one long run-on, no commas", () => {
   test("'needs to be done by' is a deadline, not a second task", () => {
     const { items } = plan("sermon notes for sunday need to be done by saturday night and I need to meet with pastor mike thursday at noon");
     expect(find(items, "Sermon notes").due).toBe("2026-10-24");
-    expect(find(items, "Meet with Pastor Mike").time).toBe("12:00");
+    expect(find(items, "Meeting with Pastor Mike")).toMatchObject({ time: "12:00", dest: "event", who: "Pastor Mike" });
     expect(items).toHaveLength(2);
   });
 });
@@ -223,7 +223,7 @@ describe("coffee meetings", () => {
     expect(a.when).toBe("2026-10-27");
     expect(a.time).toBe("09:00");
     expect(taskIcon(a.title)).toBe("coffee");
-    expect(taskIcon(find(plan("Meet Jon for coffee at 2 tomorrow").items, "Meet Jon for coffee").title)).toBe("coffee");
+    expect(taskIcon(find(plan("Meet Jon for coffee at 2 tomorrow").items, "Coffee with Jon").title)).toBe("coffee");
     expect(taskIcon("Starbucks with Aaron")).toBe("coffee");
     expect(taskIcon("Café with Dave")).toBe("coffee");
     expect(taskIcon("Dentist appointment")).toBe("calendar");

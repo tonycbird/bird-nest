@@ -25,7 +25,7 @@ const SHOTS = process.env.SHOTS;
   assert(await p.locator('.flow >> text=Empty your head').count() === 1, 'Dump opens full screen');
   await p.fill('textarea.dump', "call dave about the smith quote tomorrow, I need to pay avista today and also we're out of milk, eggs and diapers. Maybe someday build a garden box. Greek reading due friday. I'm stressed about money");
   await p.waitForTimeout(400);
-  assert(await p.locator('.flow-foot >> text=Sort 8').count() === 1, 'live count: 8 found');
+  assert(await p.locator('.flow-foot >> text=Sort · 8').count() === 1, 'live count: 8 found');
   await shot('dump-write');
   await p.click('.flow-foot >> text=Sort'); await p.waitForTimeout(300);
   const heads = await p.locator('.dsec .sec-head').allInnerTexts();
@@ -37,9 +37,7 @@ const SHOTS = process.env.SHOTS;
   // Leave one out
   await p.locator('.drow').filter({ has: p.locator('textarea.d-in') }).nth(await p.locator('textarea.d-in').evaluateAll((els) => els.findIndex((e) => e.value === 'Eggs'))).locator('.ck').click();
   await p.click('.flow-foot >> text=Put away'); await p.waitForTimeout(700);
-  assert(await p.locator('.flow h2 >> text=Your day').count() === 1, "Put away shows today's things with their times");
-  await p.click('.flow-foot >> text=Looks good'); await p.waitForTimeout(400);
-  assert(await p.locator('.flow').count() === 0, 'Looks good closes the dump');
+  assert(await p.locator('.flow').count() === 0, 'Put away closes the dump');
   const counts = await p.evaluate(async () => { const r = indexedDB.open('bird-nest'); return await new Promise((res) => { r.onsuccess = () => { const q = r.result.transaction('tasks').objectStore('tasks').getAll(); q.onsuccess = () => res(q.result.map((t) => ({ title: t.title, when: t.when, grocery: !!t.grocery, someday: !!t.someday }))); }; }); });
   const has = (t) => counts.find((x) => x.title === t);
   assert(has('Pay Avista')?.when === '2026-10-21', 'today item has today');
@@ -71,8 +69,8 @@ const SHOTS = process.env.SHOTS;
 
   // ---- Sheets close with a swipe down ----
   await p.click('.top [aria-label="Back to Today"]'); await p.waitForTimeout(300);
-  await p.click('.whole-t'); await p.waitForTimeout(400);
-  await p.click('.tr >> nth=1 >> .bc-main'); await p.waitForTimeout(300);
+  assert(await p.locator('.any .pc', { hasText: 'Pay Avista' }).count() === 1, "today's thing is on Today, loose");
+  await p.locator('.any .pc', { hasText: 'Pay Avista' }).locator('.pc-main').click(); await p.waitForTimeout(400);
   const box = await p.locator('.sheet').boundingBox();
   await p.touchscreen.tap(box.x + box.width / 2, box.y + 8); await p.waitForTimeout(500);
   assert(await p.locator('.sheet').count() === 0, 'tapping the grab bar closes a sheet');
@@ -99,7 +97,7 @@ const SHOTS = process.env.SHOTS;
   // A long dictated quick add offers the dump, and the dump sorts it the way it was said.
   await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(200);
   await p.fill('textarea.talk-in', 'I\u2019m going to need to pick up the leaves from Sam\u2019s house this upcoming Tuesday. I\u2019m going to need a tarp and ratchet straps and then take it to the dump after give around one hour of loading and dump trip.');
-  await p.waitForTimeout(300);
+  await p.waitForTimeout(900);
   assert(await p.locator('.talk-hint', { hasText: 'A list' }).count() === 1, 'Talk sees a list while he types');
   await p.keyboard.press('Enter'); await p.waitForTimeout(900);
   // Dec 14: a list goes straight to the dump, already sorted (no "Sort them?" in between).

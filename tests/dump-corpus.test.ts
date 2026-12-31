@@ -98,7 +98,7 @@ describe("the dump: hundreds of spoken lists", () => {
     }
     if (wrong.length) console.log(wrong.slice(0, 10).join("\n"));
     expect(wrong.length).toBe(0);
-  });
+  }, 20_000); // six hundred long lists: about five seconds
 });
 
 /* Harder: more ways to join, and things with a condition, a reason or a time on them. */
@@ -188,7 +188,7 @@ describe("Talk: a list vs one thing", () => {
     expect(understand("coffee with Marty Friday 3:30 at Java", { today }, pieces).k).toBe("plan");
     expect(understand("breakfast with Abby tomorrow at 7", { today }, pieces).k).toBe("plan");
     expect(understand("call Chris about the leak tomorrow", { today }, pieces).k).toBe("task");
-    expect(understand("call Chris about the leak and pick up milk on the way home", { today }, pieces)).toMatchObject({ k: "dump", strong: false });
+    expect(understand("call Chris about the leak and pick up milk on the way home", { today }, pieces)).toMatchObject({ k: "few" }); // two clear things: both done right there (Dec 29)
     expect(understand("my to-do list: clean the smoker, wrap the gift, write the verse", { today }, pieces)).toMatchObject({ k: "dump", strong: true });
     expect(understand("pray for Sarah's mom: surgery Friday at 8, she's nervous and the kids are with grandma", { today }, pieces).k).toBe("pray");
   });

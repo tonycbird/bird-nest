@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { addPrayer, answered, answeredList, dayOfYear, editPrayer, headsUp, movePrayer, openPrayers, prayers, readWx, removePrayer, skyKind, skyOf, togglePrayed, wxLook, type Prayer, type Wx } from "../src/lib/morning";
 import { keyboardHeight } from "../src/lib/keyboard";
-import { prayerOf, understand } from "../src/lib/talk-words";
+import { prayerOf } from "../src/lib/pray-words";
+import { understand } from "../src/lib/talk-words";
 
 /* Dec 12: the Morning. His devotional (a reminder only: no Scripture of Perch's own, his words), his ever-going prayer
    list with notes, the weather and what it means for the walks he keeps clear, and the keyboard that used to cover Talk. */

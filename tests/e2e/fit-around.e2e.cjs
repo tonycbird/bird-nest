@@ -39,7 +39,7 @@ const SHOTS = process.env.SHOTS;
   const toastText = await p.locator('.toast').innerText().catch(() => '');
   assert(/Your drive moved to 7:30/.test(toastText) && /Expense huddle/.test(toastText), 'Nest says so: ' + toastText.replace(/\n/g, ' '));
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/fit-moved.png` });
-  assert(await p.locator('.now h2').count() >= 1, 'the coach still leads Today');
+  assert(await p.locator('.hero h2').innerText() === 'Open until 7:30', 'and the top of Today knows: Open until 7:30');
 
   // Canceled: the huddle comes off, the drive goes back.
   await p.waitForTimeout(2600);

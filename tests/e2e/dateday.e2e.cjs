@@ -4,6 +4,7 @@
    Run:  npx vite build --mode e2e --outDir <dir> && npx vite preview --outDir <dir> --port 4181 &
          URL=http://localhost:4181/ node tests/e2e/dateday.e2e.cjs */
 const { chromium } = require('playwright');
+const { allStrips } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS;
 const URL0 = process.env.URL || 'http://localhost:4181/';
@@ -37,7 +38,7 @@ const THEME = process.env.THEME || 'light';
   // Tuesday: the reminder, until he taps it done.
   await p.clock.setSystemTime(new Date('2026-12-22T17:00:00Z')); // Tuesday 9 AM
   await p.goto(URL0); await p.waitForTimeout(1200);
-  const line = p.locator('.dd-strip');
+  await allStrips(p); const line = p.locator('.dd-strip');
   const box = await line.boundingBox();
   assert(box && box.height < 110, 'the line sits on two short rows, not squashed (' + Math.round(box && box.height) + 'px)');
   assert(await line.count() === 1 && /Pull a card from It's a date!/.test(await line.innerText()), "Tuesday: Pull a card from It's a date!");
@@ -48,7 +49,7 @@ const THEME = process.env.THEME || 'light';
   // Next Monday with nothing picked: Today asks.
   await p.clock.setSystemTime(new Date('2026-12-28T17:00:00Z')); // Monday Dec 28, 9 AM
   await p.goto(URL0); await p.waitForTimeout(1200);
-  const ask = p.locator('.dd-ask');
+  await allStrips(p); const ask = p.locator('.dd-ask');
   assert(await ask.count() === 1 && JSON.stringify(await ask.locator('.chip').allInnerTexts()) === JSON.stringify(['Today', 'Tomorrow', 'Skip']), 'Monday with nothing picked: Today / Tomorrow / Skip');
   await shot('ask');
   await ask.locator('.chip >> text=Today').click(); await p.waitForTimeout(500);

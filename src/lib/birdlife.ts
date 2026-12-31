@@ -56,7 +56,7 @@ const few = (n: number) => ["None", "One", "Two", "Three", "Four", "Five"][n] ??
 /** Best first; each tap moves on to the next. True things about his day, short, never a scolding. */
 export function chatter(c: Chat): string[] {
   const s = c.scene, out: string[] = [], add = (ok: unknown, ...x: string[]) => { if (ok) out.push(...x); };
-  if (s.asleep) return c.hour >= 20 || c.hour < 1 ? ["Zzz… lights out. See you in the morning.", "Zzz… phone down, friend.", "Zzz…"] : ["Zzz… it's still night.", "Zzz… is it 4:30 yet?", "Zzz…"];
+  if (s.asleep) return c.hour >= 20 || c.hour < 1 ? ["Zzz… lights out. See you in the morning.", "Zzz… phone down, friend.", "Zzz…"] : ["Zzz… it's still night.", "Zzz… is it morning yet?", "Zzz…"];
   add(!c.name, "Hi! I don't have a name yet. Tap my nest and give me one.");
   add(c.party, `It's ${c.party}!`);
   add(c.closed, `Day closed. Twig ${c.twigs} is in.`, "Nothing left to carry tonight.");

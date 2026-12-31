@@ -117,7 +117,7 @@ try {
   await post("schedule", { replace: "shutdown:", items: [1, 2, 3].map((n) => ({ id: `shutdown:${n}`, at: Date.now() + n * day, title: "Shutdown" })) });
   const r2 = await post("schedule", { replace: "shutdown:", items: [4, 5].map((n) => ({ id: `shutdown:${n}`, at: Date.now() + n * day, title: "Shutdown" })) });
   ok(r2.body.count === 2, "replace clears the old week");
-  const bad = await post("schedule", { items: [{ id: "far", at: Date.now() + 30 * day, title: "x" }, { id: "past", at: Date.now() - 10 * 60e3, title: "x" }, { id: "", at: Date.now() + 5000, title: "x" }] });
+  const bad = await post("schedule", { items: [{ id: "far", at: Date.now() + 60 * day, title: "x" }, { id: "past", at: Date.now() - 10 * 60e3, title: "x" }, { id: "", at: Date.now() + 5000, title: "x" }] });
   ok(bad.body.count === 2, "far-future, long-past and blank items are ignored");
 
   // a refused push says why (Apple answers {"reason": ...})

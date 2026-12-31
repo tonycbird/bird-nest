@@ -2,6 +2,7 @@
    the day until he taps it; Plan your week opens with last week.
    Run:  URL=http://localhost:4181/ node tests/e2e/dates.e2e.cjs */
 const { chromium } = require('playwright');
+const { said } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -12,7 +13,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/dt-${n}-${THEME}.png` }); };
   const at = async (iso) => { await p.clock.setSystemTime(new Date(iso)); await p.goto(URL0); await p.waitForTimeout(1300); };
-  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); return p.locator('.tb.nest .tb-x').last().innerText().catch(() => ''); };
+  const talk = async (t) => { if (!(await p.locator('.talk-in').count())) { await p.click('[aria-label="Talk to Perch"]'); await p.waitForTimeout(300); } await p.fill('textarea.talk-in', t); await p.click('[aria-label="Send"]'); await p.waitForTimeout(700); return said(p).catch(() => ''); };
   await p.clock.install({ time: new Date('2026-12-29T18:00:00Z') }); // Tuesday 10 AM Pacific
   await p.goto(URL0); await p.waitForTimeout(1200);
   let r = await talk("Dad's birthday is January 5, 1960");
@@ -46,7 +47,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   assert(await p.locator('.remembered .rm-row', { hasText: "Micah's birthday" }).count() === 1, 'added by typing');
   await shot('list');
   await p.locator('.remembered .rm-row', { hasText: "Micah's birthday" }).click(); await p.waitForTimeout(400);
-  await p.fill('[aria-label="The day"]', '2027-04-03'); await p.waitForTimeout(300); await shot('edit');
+  await p.click('[aria-label^="The day:"]'); await p.waitForTimeout(350); await p.click('.dp-d[aria-label="April 3"]'); await p.click('.dp-set'); await p.waitForTimeout(350); await shot('edit');
   await p.click('.sheet-actions >> text=Done'); await p.waitForTimeout(400);
   assert(/Apr 3/.test(await p.locator('.remembered .rm-row', { hasText: "Micah's birthday" }).innerText()), 'changed to Apr 3');
   await p.click('.remembered .sheet-x').catch(() => p.keyboard.press('Escape')); await p.waitForTimeout(300);

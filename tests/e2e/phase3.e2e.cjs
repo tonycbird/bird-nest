@@ -6,6 +6,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
+const { rows, row } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const URL = process.env.URL || 'http://localhost:4180/';
 const SHOTS = process.env.SHOTS || '';
@@ -45,9 +46,9 @@ const PROBE = `(() => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
   await ctx.route('https://api.open-meteo.com/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' })); // the Morning's weather (Dec 12): no network here
-  await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true, extras: true }))); // Money, groceries and the extras are set aside by default (Dec 9, Dec 13); this test checks them
+  await ctx.addInitScript(() => { localStorage.setItem('nest:open-hand-v1', 'x'); localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true, extras: true })); }); // Money, groceries and the extras are set aside by default (Dec 9, Dec 13); this test checks them
   const p = await ctx.newPage();
-  await p.clock.install({ time: new Date('2026-10-15T15:00:00Z') }); // Thursday 8:00 AM Pacific, a gym day
+  await p.clock.install({ time: new Date('2026-10-15T11:48:00Z') }); // Thursday 4:48 AM Pacific, a gym day (Body starts it at 5)
   const errs = []; p.on('pageerror', (e) => errs.push('PAGE ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
   await p.goto(URL); await p.waitForTimeout(600);
@@ -96,20 +97,19 @@ const PROBE = `(() => {
   // Today: a gym day's workout is on the River by itself (warm-up, the lifts, cool-down). Nothing to tap.
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(1200);
   assert(await p.evaluate(() => getComputedStyle(document.querySelector('iframe.bodyframe')).display) === 'none', 'off the Body tab the frame is not displayed at all (iPhone white-screen fix)');
-  await p.click('.whole-t'); await p.waitForTimeout(300);
-  // His quiet blocks (Morning, Study, Shutdown, Wind down) may or may not be on the day yet, by the real clock: count the workout's.
-  const titles = (await p.locator('.tr .bc-main b').allInnerTexts()).filter((t) => !/^(Morning|Close the day|Study|Wind down|Plan your week|Home · Abby \+ baby)$/.test(t));
+  // He switched "Put my workout plan on gym days" on: only then does it land by itself (Dec 30).
+  const titles = (await p.locator('.scroller .dr.todo .dr-main b').allInnerTexts());
   const wk = titles.slice(titles.indexOf('Warm-up'), titles.indexOf('Cool-down') + 1);
-  assert(titles.includes('Warm-up') && titles.includes('Cool-down') && wk.length === 3, 'the workout landed on the River by itself: ' + titles.join(' · '));
+  assert(titles.includes('Warm-up') && titles.includes('Cool-down') && wk.length === 3, 'the workout landed on Today by itself: ' + (await rows(p)).join(' | '));
   // Taken off, it stays off; Undo brings it back.
-  await p.locator('.tr', { hasText: 'Warm-up' }).locator('.bc-main').click(); await p.waitForTimeout(250);
-  await p.click('.menu >> text=Delete'); await p.waitForTimeout(600);
+  await row(p, 'Warm-up').locator('.dr-main').click(); await p.waitForTimeout(350);
+  await p.click('.sheet >> text=Not today'); await p.waitForTimeout(600);
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(900);
-  assert(await p.locator('.tr .bc-main b', { hasText: 'Warm-up' }).count() === 0, 'a part he takes off stays off');
+  assert(await row(p, 'Warm-up').count() === 0, 'a part he takes off stays off');
   await p.click('.toast >> text=Undo'); await p.waitForTimeout(600);
-  assert(await p.locator('.tr .bc-main b', { hasText: 'Warm-up' }).count() === 1, 'Undo puts it back');
-  const main = titles.find((t) => t !== 'Warm-up' && t !== 'Cool-down');
-  await p.locator('.tr', { hasText: main }).locator('.bc-main').click(); await p.waitForTimeout(300);
+  assert(await row(p, 'Warm-up').count() === 1, 'Undo puts it back');
+  const main = wk.find((t) => t !== 'Warm-up' && t !== 'Cool-down'), more = async (t) => { await row(p, t).locator('.dr-main').click(); await p.waitForTimeout(350); await p.locator('.sheet .chip', { hasText: 'More' }).click(); await p.waitForTimeout(350); };
+  await more(main);
   await p.click('.menu >> text=Change time or steps'); await p.waitForTimeout(300);
   const steps = await p.locator('.steprow input[placeholder="Step"]').evaluateAll((xs) => xs.filter((x) => x.value.trim()).length);
   assert(steps >= 3 && steps <= 7, `workout block has ${steps} lift steps (max 7)`);
@@ -119,7 +119,7 @@ const PROBE = `(() => {
   await p.click('[aria-label="Close"]'); await p.waitForTimeout(200);
 
   // 🏋 Log opens the logger; logging every set of the first lift ticks step 1 on the River.
-  await p.locator('.tr', { hasText: main }).locator('.bc-main').click(); await p.waitForTimeout(250);
+  await more(main);
   await p.click('.menu >> text=Open in Body'); await p.waitForTimeout(700);
   assert(await f.locator('[data-a="openEx"]').count() > 0, '🏋 Log opens the workout in Body');
   await shot(p, '06-body-workout-detail');
@@ -138,21 +138,21 @@ const PROBE = `(() => {
 
   // Rest timer shows on Today too, and keeps true time (it runs on end time, so a locked phone doesn't stop it).
   await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(600);
-  if (!(await p.locator('.tl').count())) { await p.click('.whole-t'); await p.waitForTimeout(300); }
   assert(await p.locator('.timer-pill').count() === 1, 'rest timer pill shows on Today');
   const pill1 = await p.locator('.timer-pill').innerText();
-  const firstStep = await p.locator('.tr', { hasText: main }).locator('.bc-main small').innerText();
-  assert(/^1\//.test(firstStep), `logging the first lift ticked step 1 on the River (${firstStep})`);
   await shot(p, '08-river-after-log');
   await p.clock.runFor(59 * 1000); await p.waitForTimeout(400);
   const pill2 = await p.locator('.timer-pill').innerText().catch(() => '');
   assert(/done/.test(pill2), `timer finished on true time (${pill1.replace(/\n/g, ' ')} → ${pill2.replace(/\n/g, ' ')})`);
 
-  // Warm-up ticked on the River → checked off in Body.
-  await p.locator('.tr', { hasText: 'Warm-up' }).locator('.bc-main').click(); await p.waitForTimeout(250);
-  await p.click('.menu >> text=Mark done'); await p.waitForTimeout(700);
+  // Warm-up ticked on Today → checked off in Body.
+  await row(p, 'Warm-up').locator('.dr-ck').click(); await p.waitForTimeout(700);
   const warmed = await p.frames().find((x) => x.url().includes('/body')).evaluate(() => !!Store.m['2026-10'].warm['2026-10-15']);
   assert(warmed, 'finishing Warm-up on the River checks it off in Body');
+
+  // The workout is on now, at the top, with the lift he logged already ticked.
+  await p.clock.fastForward(45 * 60 * 1000); await p.waitForTimeout(900);
+  assert(await p.locator('.hero h2').innerText() === main && /^1\/\d done$/.test(await p.locator('.hero .now-more-steps').innerText()), `logging the first lift ticked step 1 on Today (${(await p.locator('.hero').innerText()).replace(/\s+/g, ' ')})`);
 
   // Offline write path: everything above went to IndexedDB; reloading keeps the log.
   await p.reload(); await p.waitForTimeout(800);

@@ -53,8 +53,21 @@ const eventOf = (a: Add, calendar: string): CalEvent =>
 export async function clashWith(p: Plan): Promise<CalEvent | null> {
   if (!p.start) return null;
   const s = minutes(p.start), e = p.end ? minutes(p.end) : s + 60;
-  const same = (await db.calendar.where("day").equals(p.day).toArray()).filter((x) => !x.all_day && x.start && x.rsvp !== "declined" && !x.id.startsWith("perch:"));
+  // Only the calendars he picked: a church-wide one he can see isn't his time (Dec 29: "that's during Heart Youth Church").
+  const picked = pickedCalendars(await dayPrefs(), calendarNames(await db.calendar.toArray()));
+  const same = (await db.calendar.where("day").equals(p.day).toArray()).filter((x) => !x.all_day && x.start && x.rsvp !== "declined" && !x.id.startsWith("perch:") && (!x.calendar || picked.has(x.calendar)));
   return same.find((x) => { const xs = minutes(x.start!), xe = x.end && x.end !== x.start ? minutes(x.end) : xs + 30; return Math.min(e, xe) - Math.max(s, xs) >= 15; }) ?? null;
+}
+
+/** The same plan, already there: by name, today or later, the nearest day first. `add`: one Perch made that isn't on Google yet. */
+export interface Twin { title: string; day: string; start: string | null; end: string | null; place: string | null; who: string | null; add?: string }
+const plainName = (t: string) => t.toLowerCase().replace(/\b(?:the|a|an|my|our)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+export async function twinsOf(p: Pick<Plan, "title" | "day">): Promise<Twin[]> {
+  const name = plainName(p.title), today = todayKey(), far = (d: string) => Math.abs(Date.parse(d) - Date.parse(p.day));
+  const mine: Twin[] = adds.filter((a) => a.status === "pending" && !a.gid && a.day >= today && plainName(a.title) === name).map((a) => ({ title: a.title, day: a.day, start: a.start, end: a.end, place: a.place, who: a.who, add: a.id }));
+  const picked = pickedCalendars(await dayPrefs(), calendarNames(await db.calendar.toArray()));
+  const his: Twin[] = (await db.calendar.where("day").aboveOrEqual(today).toArray()).filter((e) => !e.id.startsWith("perch:") && e.rsvp !== "declined" && (!e.calendar || picked.has(e.calendar)) && plainName(e.title) === name).map((e) => ({ title: e.title, day: e.day, start: e.start, end: e.end, place: e.location ?? null, who: null }));
+  return [...mine, ...his].sort((x, y) => far(x.day) - far(y.day));
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -75,11 +88,14 @@ async function takeOff(a: Add) {
   void flushAdds().catch(() => 0);
 }
 /** "Cancel the haircut" (Dec 26), before Claude has put it on Google. The undo makes the plan again. */
+/** Put back after an undo, a plan has a new id. The card that names the old one still finds it. */
+const again = new Map<string, string>();
+export function addById(id: string): Add | undefined { let k = id; for (let n = 0; n < 50 && again.has(k); n++) k = again.get(k)!; return adds.find((x) => x.id === k); }
 export async function cancelAdd(id: string): Promise<() => Promise<void>> {
-  const a = adds.find((x) => x.id === id);
+  const a = addById(id);
   if (!a) return async () => undefined;
   await takeOff(a);
-  return async () => { await addPlan({ title: a.title, day: a.day, start: a.start, end: a.end, place: a.place, who: a.who }); };
+  return async () => { const { add } = await addPlan({ title: a.title, day: a.day, start: a.start, end: a.end, place: a.place, who: a.who }); again.set(a.id, add.id); };
 }
 
 /** Send what's waiting, and take back what he undid (when signed in and online). Tried again on the next sync. */

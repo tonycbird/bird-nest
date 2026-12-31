@@ -1,0 +1,194 @@
+okay so tomorrow I've got TJ at 6:30 in the morning at Union Coffee and then work at 8 and I need to change the filters in the kids wing and get the salt bucket refilled and I told Seth I'd help him move the piano at 2 and then after work I have to run by Home Depot for a new blade and Abby wants me home by 5 because her sister's coming over
+  event: TJ · 12-30 06:30-07:30 @ Union Coffee
+  PERCH: Work at 8 [Work starts at 8 · tomorrow]
+  do: Change the filters in the kids wing · 12-30
+  do: Get the salt bucket refilled · 12-30
+  do: Help Seth move the piano · 12-30 14:00
+  do: Run by Home Depot for a new blade after work · 12-30
+  do: Abby wants me home · 12-30 17:00
+      (Abby wants me home by 5 because her sister's coming over.)
+
+this weekend I want to get the shed roof on if the weather holds and I need to rent a nailer and see if Aaron can help on Saturday and we need diapers and wipes and formula and I still have to finish the discussion post by Sunday night
+  do: Get the shed roof on · 01-02
+      (I want to get the shed roof on if the weather holds.)  #Shed build
+  do: Rent a nailer · 01-02
+  do: See if Aaron can help on Saturday · 01-02
+  shop: Diapers · 01-02
+  shop: Wipes · 01-02
+  shop: Formula · 01-02
+  do: Finish the discussion post · due 01-03
+
+remind me to call the elevator guy first thing in the morning and pay the Avista bill it's due the 4th and I need to schedule the baby's six month checkup and pick up Abby's prescription before they close at 6
+  do: Call the elevator guy · 12-30
+  do: Pay the Avista bill · due 01-04
+  do: Schedule the baby's six month checkup
+  do: Pick up Abby's prescription
+      (Pick up Abby's prescription before they close at 6.)
+
+I've got two estimates to do this week one for the Garcias on Thursday at 4 and one for the Millers Friday at 10 and I need to send the Smiths their final invoice and order the vanity for Jon Wolfe
+  event: Estimate for the Garcias · 12-31 16:00-17:00
+  event: Estimate for the Millers · 01-01 10:00-11:00
+  do: Send the Smiths their final invoice  #Smith bathroom remodel
+  do: Order the vanity for Jon Wolfe  #Jon Wolfe kitchen
+
+so the heater in the lobby is making that noise again and the back door won't latch and somebody needs to look at the exit light by the gym and I need to order more trash bags and hand soap and the inspection is January 12th
+  do: Fix the heater in the lobby
+      (The heater in the lobby is making that noise again.)
+  do: Fix the back door
+      (The back door won't latch.)
+  do: Look at the exit light by the gym
+  shop: Trash bags
+  shop: Hand soap
+  do: Inspection · 01-12
+
+um let's see I gotta get the truck in for an oil change and the tabs expire at the end of January and I want to clean out the garage at some point and sell that old table saw
+  do: Get the truck in for an oil change
+  do: The tabs expire · due 01-31
+  do: Clean out the garage
+  do: Sell that old table saw
+
+don't forget small group is at our house Wednesday at 6:30 so I need to pick up chairs from the church and Abby's making chili so we need cornbread mix and a bag of shredded cheese
+  event: Small group · 12-30 18:30-19:30 @ our house
+  do: Pick up chairs from the church · due 12-30
+      (I need to pick up chairs from the church and Abby's making chili.)
+  shop: Cornbread mix
+  shop: Bag of shredded cheese
+
+Monday I'm going to sleep in and then take Abby to breakfast around 9 and then we're going to look at that property in Athol at 11 and Tuesday I've got the Henderson job all day
+  do: Sleep in · 01-04
+  event: Breakfast with Abby · 01-04 09:00-10:00
+  do: Look at that property in Athol · 01-04 11:00
+  do: Henderson job all day · 01-05
+
+I need to write my sermon outline by Thursday and read chapters 3 and 4 and email Professor Davis about the extension and also start memorizing Romans 8
+  do: Write my sermon outline · due 12-31
+  do: Read chapters 3 and 4
+  do: Email Professor Davis about the extension
+  do: Start memorizing Romans 8
+
+can you remind me at 4 to put the chicken in the oven and at 9 to switch the laundry and tomorrow I need to take the trash out before 7
+  do: Put the chicken in the oven · 12-29 16:00
+  do: Switch the laundry · 12-29 21:00?
+  do: Take the trash out before 7 · 12-30
+
+pray for Rick he lost his mom and pray for Seth and Hannah they're having a baby and text Rick to see how he's doing
+  pray: Rick
+      (He lost his mom.)
+  pray: Seth and Hannah
+      (They're having a baby.)
+  do: Text Rick to see how he's doing
+
+staff meeting got moved to Thursday at 10 and the men's breakfast is Saturday at 7 so I need to buy eggs bacon and pancake mix and set up the tables Friday night
+  event: Staff meeting · 12-31 10:00-11:00
+  event: Men's breakfast · 01-02 07:00-08:00
+  shop: Eggs
+  shop: Bacon
+  shop: Pancake mix
+  do: Set up the tables · 01-01
+
+I'm off Thursday and Friday so I want to go hunting Friday morning with John at 5 and I need to sight in the rifle Thursday and buy shells
+  PERCH: I'm off Thursday and Friday [Days off · Thursday through Friday]
+  event: Hunting with John · 01-01 05:00-06:00
+  do: Sight in the rifle · 12-31
+  do: Buy shells
+
+the bathroom fan at the Miller house needs replaced so order a new one and call them to set up a time next week and it's gonna be about 200 dollars
+  do: Replace the bathroom fan at the Miller house
+  do: Order a new bathroom fan
+  do: Call them to set up a time · 01-04
+      (Call them to set up a time next week and it's gonna be about 200 dollars.)
+
+okay last thing tonight I need to pack my lunch set out my clothes and be in bed by 9 and tomorrow I need to leave by 6:10
+  do: Pack my lunch · 12-29
+  do: Set out my clothes · 12-29
+  do: Be in bed · 12-29 21:00
+  do: Leave · 12-30 06:10?
+
+alright so today I need to vacuum the foyer and wipe down the kids check in counters and somebody left a couch by the dumpster so I have to figure out what to do with that and I've got a call with Marty at 1 about the thermostat schedule
+  do: Vacuum the foyer · 12-29
+  do: Wipe down the kids check-in counters · 12-29
+  do: Sort out the couch · 12-29
+      (Somebody left a couch by the dumpster.)
+  event: Call with Marty about the thermostat schedule · 12-29 13:00-14:00
+
+Abby's birthday is coming up and I want to plan something so remind me next week to call the restaurant and also ask her mom if she can watch the baby that Saturday
+  do: Plan something
+      (Abby's birthday is coming up.)
+  do: Call the restaurant · 01-04
+  do: Ask her mom if she can watch the baby that Saturday
+
+I need to get the plow on the truck before Thursday because it's supposed to snow and I'm almost out of ice melt and the snow blower needs gas
+  do: Get the plow on the truck · due 12-31
+      (I need to get the plow on the truck before Thursday because it's supposed to snow.)
+  shop: Ice melt
+  do: Get gas for the snow blower
+
+things for Sunday I need to be there at 6:30 to open up and set the heat and put out the signs and make coffee and I'm on security for second service
+  do: Be there to open up · 01-03 06:30
+  do: Set the heat · 01-03
+  do: Put out the signs · 01-03
+  do: Make coffee · 01-03
+  do: On security for second service · 01-03
+
+I still haven't turned in my timesheet and I need to ask Seth about vacation days in March and the W-2s should be coming so watch for that
+  do: Turn in my timesheet
+  do: Ask Seth about vacation days in March
+  do: Watch for the W-2s
+      (The W-2s should be coming.)
+
+for the Harper job I need to pick up two sheets of drywall and a box of screws and get back over there Tuesday morning to finish and then send her the bill
+  do: Pick up two sheets of drywall and a box of screws
+      (For the Harper job.)
+  do: Get back over there to finish · 01-05
+  do: Send her the bill · 01-05
+
+get the oil changed before the trip and pack the diaper bag and the pack and play and call my mom and tell her we'll be there around 3 on Friday
+  do: Get the oil changed before the trip
+  do: Pack the diaper bag and the pack and play
+  do: Call my mom and tell her we'll be there at 3 on Friday
+
+the baby has a doctor's appointment Monday at 10:15 and I have to pick up his prescription after and then we need wipes and size 4 diapers
+  event: Baby's doctor appointment · 01-04 10:15-11:15
+  do: Pick up his prescription · 01-04
+  shop: Wipes
+  shop: Size 4 diapers
+
+I want to read more this year and get back in the gym 4 days a week and start waking up at 5 but for tomorrow I just need to get the bathrooms clean and return that saw to Home Depot
+  do: Read more this year
+  do: Get back in the gym 4 days a week
+  do: Start waking up · 12-30 05:00
+  do: Get the bathrooms clean · 12-30
+  do: Return that saw to Home Depot · 12-30
+
+John texted about hunting this weekend so I need to let him know and check the weather and get my gear ready Friday night
+  do: Let John know
+      (John texted about hunting this weekend.)
+  do: Check the weather
+  do: Get my gear ready · 01-01
+
+pay the Verizon bill today and the car payment on the 3rd and figure out why the electric bill was 300 dollars
+  do: Pay the Verizon bill · 12-29
+  do: Pay the car payment · 01-03
+  do: Figure out why the electric bill was 300 dollars
+
+I have a meeting at 9 and another one at 11 and then lunch with Aaron at noon and I need to finish the PF filter order before the 9 o'clock
+  event: Meeting · 12-30 09:00-10:00
+  event: Meeting · 12-30 11:00-12:00
+  event: Lunch with Aaron · 12-30 12:00-13:00
+  do: Finish the PF filter order due the 9 o'clock
+
+we need to get Micah's shots scheduled and find a sitter for the 16th and I need to order Abby's gift before it's too late to ship
+  do: Get Micah's shots scheduled
+  do: Find a sitter · due 01-16
+  do: Order Abby's gift before it's too late to ship
+
+hey can you add get a new battery for the smoke detector upstairs and sharpen the mower blades to my list and also the gutters need cleaned
+  do: Get a new battery for the smoke detector upstairs
+  do: Sharpen the mower blades
+  do: Clean the gutters
+
+tomorrow's going to be busy I've got class at 6 to 8 at night and before that I need to mow at church and drop the trailer off at Aaron's and grab dinner for everybody
+  event: Class · 12-30 18:00-20:00
+  do: Mow at church · 12-30
+  do: Drop the trailer off at Aaron's · 12-30
+  do: Grab dinner for everybody · 12-30

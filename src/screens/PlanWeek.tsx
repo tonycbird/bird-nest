@@ -53,7 +53,7 @@ async function dayInfo(w: Week, day: string): Promise<DayInfo> {
   const bl = blocksFor(w, day);
   const work = bl.find((b) => b.key === "work");
   const handy = bl.find((b) => b.key === "handyman");
-  const study = bl.some((b) => b.key === "study");
+  const nights = w.days.some((d) => d.some((b) => b.key === "study" && b.auto)), study = nights ? bl.some((b) => b.key === "study" && b.auto) : true; // the evenings he's said are for study; none said: any of them
   const t = (x: string) => shortTime(x).replace(/:00/, "");
   if (swap === "off") return { day, kind: "off", shape: "Day off", study };
   if (swap === "handyman" || (!work && handy && swap !== "work")) return { day, kind: "handyman", shape: "Handyman day", study };

@@ -225,7 +225,7 @@ export function aheadAsk(said: string, today: string): AheadAsk | null {
 export function aheadAnswer(a: AheadAsk, all: Ahead[], today: string, cal: string | null): { text: string; more: number } {
   const xs = all.filter((x) => (a.due ? x.kind !== "plan" && x.kind !== "date" : true)), head = a.label.charAt(0).toUpperCase() + a.label.slice(1);
   const far = !a.due && cal && a.to > cal ? ` I can see your calendar through ${dayName(cal, today)}.` : "";
-  if (!xs.length) return { text: `${a.due ? "Nothing due" : "Nothing"} ${/^(?:before|through)/.test(a.label) ? a.label : /\d$/.test(a.label) ? `on ${a.label}` : `in ${a.label}`} that I know of.${far}`, more: 0 };
+  if (!xs.length) return { text: `${a.due ? "Nothing due" : "Nothing"} ${/^(?:before|through)/.test(a.label) ? a.label : /^(?:today|tomorrow)$/.test(a.label) ? a.label : /\d$|day$/.test(a.label) ? `on ${a.label}` : `in ${a.label}`} that I know of.${far}`, more: 0 };
   const word = (x: Ahead) => `${x.title}${x.kind === "bill" ? `, ${x.sub}` : x.kind === "task" || x.kind === "project" ? (x.days < 0 ? "" : x.opens && x.day === x.opens ? " opens" : " (due)") : x.start ? ` at ${clock(x.start)}` : ""}`;
   const byDay = new Map<string, string[]>();
   for (const x of xs) { const k = x.days < 0 ? "Past due" : x.days === 0 ? "Today" : x.days === 1 ? "Tomorrow" : `${WEEKDAY[dowOf(x.day)].slice(0, 3)}, ${dayName(x.day, today)}`; byDay.set(k, [...(byDay.get(k) ?? []), word(x)]); }

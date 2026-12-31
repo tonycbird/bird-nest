@@ -4,6 +4,7 @@
    Run:  npx vite build --outDir <dir> && npx vite preview --outDir <dir> --port 4180 &
          URL=http://localhost:4180/ node tests/e2e/bills.e2e.cjs */
 const { chromium } = require('playwright');
+const { said, allStrips, hero, rows, row } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS;
 const URL0 = process.env.URL || 'http://localhost:4180/';
@@ -44,7 +45,7 @@ const STUB = () => {
   await p.reload(); await p.waitForTimeout(1500);
 
   // Today: one quiet line, in words (never color alone).
-  const line = p.locator('.nx', { hasText: 'Bills' });
+  await allStrips(p); const line = p.locator('.nx', { hasText: 'Bills' });
   assert(await line.locator('b').innerText() === '2 bills · $205 · 1 late', 'a line under the coach: ' + await line.locator('b').innerText());
   await shot('line');
 
@@ -61,7 +62,7 @@ const STUB = () => {
   assert(await p.locator('.kv >> text=Bills · 2 days before and the day').count() === 1, 'a switch for bill buzzes');
 
   // The sheet: Late, Coming up, one tap to say paid (with Undo).
-  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(400);
+  await p.click('[aria-label="Open menu"]'); await p.click('.side-nav >> text=Today'); await p.waitForTimeout(400); await allStrips(p);
   await line.click(); await p.waitForTimeout(400);
   const sheet = p.locator('.sheet[aria-label="Bills"]');
   assert(await sheet.locator('.bill-r', { hasText: 'T-Mobile' }).locator('text=Late · was due Dec 4').count() === 1, 'late in words');
@@ -79,7 +80,7 @@ const STUB = () => {
   await p.fill('textarea.talk-in', 'paid tmobile'); await p.waitForTimeout(300);
   assert(await p.locator('.talk-hint').innerText() === 'Marks T-Mobile paid', 'Talk knows the bill by name');
   await p.keyboard.press('Enter'); await p.waitForTimeout(600);
-  assert(await p.locator('.tb.nest .tb-x').last().innerText() === 'Marked T-Mobile paid. One less thing.', 'and marks it paid');
+  assert(await said(p) === 'Marked T-Mobile paid. One less thing.', 'and marks it paid');
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   assert(await line.count() === 0, 'nothing due soon or a week late: the line goes away');
 

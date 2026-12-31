@@ -1,7 +1,4 @@
 import { useEffect, useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
-import { blocksFor, loadWeek } from "../lib/week";
-import { today } from "../lib/time";
 import { helperReady, pushSupport, setBrief, setPushPrefs, testPush, turnOffPush, turnOnPush, usePushPrefs, type LinkResult, type TurnOnResult } from "../lib/push";
 import { useHeadSettings } from "../head/useHead";
 import { shortTime } from "../lib/time";
@@ -34,7 +31,6 @@ export function BuzzCard() {
   const focus = useFocus();
   const dayP: DayPrefs = { ...DAY_DEFAULTS, ...useSetting<Partial<DayPrefs>>("day", {}) };
   const support = pushSupport();
-  const wake = useLiveQuery(async () => blocksFor(await loadWeek(), today())[0]?.start ?? null, [], null);
   useEffect(() => { if (p.on) void helperReady().then(setReady); }, [p.on]);
 
   async function on() {
@@ -57,11 +53,11 @@ export function BuzzCard() {
           {why && <p className="quiet" style={{ marginTop: 8, color: "var(--warn-ink)" }}>{why}</p>}
         </>}
         {support === "ok" && p.on && <>
-          <label className="kv"><span><I n="calendar" /> Day brief · 5:00</span><input type="checkbox" checked={p.brief !== false} onChange={async (e) => { setLinkWhy(""); const r = await setBrief(e.target.checked); setLinkWhy(LINK_WHY[r] ?? ""); }} /></label>
+          <label className="kv"><span><I n="calendar" /> Day brief · {shortTime(dayP.wake)}</span><input type="checkbox" checked={p.brief !== false} onChange={async (e) => { setLinkWhy(""); const r = await setBrief(e.target.checked); setLinkWhy(LINK_WHY[r] ?? ""); }} /></label>
           {p.brief !== false && <p className="quiet" style={{ margin: "2px 0 6px" }}>Your meetings and the day, in place of the morning buzz. Plus a buzz when a meeting is new or moves.</p>}
           {(linkWhy || (p.brief !== false && !p.linkedAt)) && <p className="quiet" style={{ marginBottom: 6, color: "var(--warn-ink)" }}>{linkWhy || "Not linked yet: sign in under Settings → Claude."}</p>}
           <label className="kv"><span><I n="later" /> Before each meeting · 10 min</span><input type="checkbox" checked={dayP.meetBuzz !== false} onChange={(e) => void setSetting("day", { ...dayP, meetBuzz: e.target.checked })} /></label>
-          {p.brief === false && <label className="kv"><span><I n="morning" /> Morning{wake ? ` · ${shortTime(wake)}` : ""}</span><input type="checkbox" checked={p.morning !== false} onChange={(e) => setPushPrefs({ morning: e.target.checked })} /></label>}
+          {p.brief === false && <label className="kv"><span><I n="morning" /> Morning · {shortTime(dayP.wake)}</span><input type="checkbox" checked={p.morning !== false} onChange={(e) => setPushPrefs({ morning: e.target.checked })} /></label>}
           <label className="kv"><span><I n="bill" /> Bills · 2 days before and the day</span><input type="checkbox" checked={focus.bills} onChange={(e) => setFocus({ bills: e.target.checked })} /></label>
           <label className="kv"><span><I n="timer" /> Rest timer done</span><input type="checkbox" checked={p.rest} onChange={(e) => setPushPrefs({ rest: e.target.checked })} /></label>
           <label className="kv"><span><I n="bell" /> Reminders · at a task's time</span><input type="checkbox" checked={p.tasks !== false} onChange={(e) => setPushPrefs({ tasks: e.target.checked })} /></label>

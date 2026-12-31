@@ -1,17 +1,19 @@
-/* The Morning (Dec 12): his own 4:30 routine, one calm step at a time. "Water + coffee, Bible + prayer, look over
-   today", and the brain dump he likes to do each morning. About five minutes past his devotional and prayer.
+/* The Morning (Dec 12): his own routine, one calm step at a time: "Bible + prayer, look over today", and the brain dump he likes to do
+   each morning. About five minutes past his devotional and prayer.
    1. Good morning: the day, a sunrise wearing today's weather (Sky.tsx), and what the weather means for the walks.
    2. Your devotional: a reminder to open his 365-day book first (Perch shows no Scripture of its own; his words).
    3. Pray: his ever-going list (all of it, with notes; see Prayers.tsx), answered ones remembered.
-   4. Your day: what's on it, and what needs him.
-   5. Empty your head: the dump; today's things get their times.
+   4. Empty your head: the dump. Today's things land loose.
+   5. Your day (Dec 30: "in the morning I want to be able to review my day, and make changes to where I see fit"): the whole day as a
+      board, everything he just said on it. Move any of it. And what needs him.
    6. One thing: the one that matters most today. It stays on Today until it's done. */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type CalEvent } from "../lib/db";
 import { addDays, minutes, nowHHMM, shortTime, today as todayKey } from "../lib/time";
-import { loadDay, toggleStep, type RiverBlock } from "../lib/river";
-import { endOf, startMin } from "../lib/coach";
+import { dayLine } from "../lib/shape";
+import { tickExtra } from "../lib/extras";
+import { Board, onBoard, useDay } from "./Board";
 import { dayPrefs, pickedCalendars, calendarNames } from "../lib/autofill";
 import { toAnswer } from "../lib/answers";
 import { toConfirm } from "../lib/adds";
@@ -23,20 +25,18 @@ import { answeredList, dayOfYear, devoRead, headsUp, hello, lastMorning, markMor
 import { AnsweredRows, PrayerAdd, PrayerRows } from "./Prayers";
 import { FlowShell } from "../head/ui/flows";
 import { DumpInline } from "../head/ui/dump";
-import { openOverlay, closeOverlay, useHeadData } from "../head/useHead";
+import { openOverlay, closeOverlay } from "../head/useHead";
 import * as H from "../head/store";
-import { canSpeak, prime } from "../lib/speak";
+import { prime, useCanSpeak } from "../lib/speak";
 import { toast } from "../lib/toast";
 import { I, Icon } from "../ui/Icon";
 import { Sky } from "../ui/Sky";
-import { blockLook } from "../ui/colors";
 import { openAnswers } from "./Answers";
 import { WEEKDAY, dowOf } from "../lib/week";
 import { comingUp, nameOf, useDates, whenIn } from "../lib/dates";
 import { HeadsRows } from "./Ahead";
 
 const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const k = (c: string) => ({ ["--k" as string]: c }) as CSSProperties;
 const STEPS = 6;
 
 export function MorningFlow() {
@@ -54,14 +54,14 @@ export function MorningFlow() {
   if (step === 0) return shell(<Cover day={day} wx={wx} />, <>{notToday}{next("Begin")}</>);
   if (step === 1) return shell(<Devotional day={day} />, next());
   if (step === 2) return shell(<Pray day={day} />, next());
-  if (step === 3) return shell(<YourDay day={day} />, next());
-  if (step === 4) return shell(
+  if (step === 3) return shell(
     <>
       <h2>Empty your head</h2>
-      <p className="lede">Everything on your mind. Perch sorts it and gives today's things their time.</p>
-      <DumpInline planToday onDone={() => go(5)} />
+      <p className="lede">Everything on your mind. Perch sorts it, and today's things land on your day next.</p>
+      <DumpInline planToday onDone={() => go(4)} />
     </>,
-    <><span className="grow" /><button className="btn" onClick={() => go(5)}>Nothing more <I n="chevR" /></button></>);
+    <><span className="grow" /><button className="btn" onClick={() => go(4)}>Nothing more <I n="chevR" /></button></>);
+  if (step === 4) return shell(<YourDay day={day} />, next("Looks good"));
   return <OneThing day={day} onBack={() => go(4)} />;
 }
 
@@ -73,7 +73,7 @@ function Cover({ day, wx }: { day: string; wx: Wx | null }) {
   const h = +nowHHMM().slice(0, 2);
   const look = wx ? wxLook(wx.code) : null;
   const ups = wx ? headsUp(wx, h) : [];
-  const [added, setAdded] = useState<string[]>([]);
+  const [added, setAdded] = useState<string[]>([]), voice = useCanSpeak();
   async function addTask(title: string) {
     const t = await H.createTask({ title, when: day });
     setAdded((a) => [...a, title]);
@@ -101,7 +101,7 @@ function Cover({ day, wx }: { day: string; wx: Wx | null }) {
             : <button className="btn sm" onClick={() => void addTask(u.task!)}><I n="plus" /> {u.task}</button>)}
         </div>
       ))}
-      {canSpeak() && <button className="btn mo-listen" onClick={() => { prime(); openOverlay("brief", { auto: true }); }}><I n="play" tone={false} /> Read me my day</button>}
+      {voice && <button className="btn mo-listen" onClick={() => { prime(); openOverlay("brief", { auto: true }); }}><I n="play" tone={false} /> Read me my day</button>}
       <p className="mo-lede">{missed(day) ? "It's here when you're ready. Nothing to catch up on." : "Your devotional, prayer, your day, and the one thing that matters most."}</p>
     </div>
   );
@@ -110,7 +110,7 @@ function Cover({ day, wx }: { day: string; wx: Wx | null }) {
 /* ---------- 2. Your devotional ---------- */
 function Devotional({ day }: { day: string }) {
   const [read, setRead] = useState(() => devoRead(day));
-  const flip = () => { setRead(!read); setDevoRead(day, !read); };
+  const flip = () => { setRead(!read); setDevoRead(day, !read); void tickExtra(day, "morning", !read); }; // on his day too, when he'd picked it
   const d = new Date(day + "T12:00:00");
   return (
     <>
@@ -144,45 +144,28 @@ function Pray({ day }: { day: string }) {
   );
 }
 
-/* ---------- 4. Your day ---------- */
+/* ---------- 5. Your day ---------- */
 function YourDay({ day }: { day: string }) {
-  const { data } = useHeadData();
-  const now = minutes(nowHHMM());
-  const blocks = useLiveQuery(() => loadDay(day), [day], [] as RiverBlock[]);
+  const now = minutes(nowHHMM()), v = useDay(day);
   const events = useLiveQuery(() => db.calendar.where("day").equals(day).toArray(), [day], [] as CalEvent[]);
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [bills, setBills] = useState<{ name: string; amount: number; late: boolean }[]>([]);
   useEffect(() => { void (async () => setPicked(pickedCalendars(await dayPrefs(), calendarNames(await db.calendar.toArray()))))(); }, [events.length]);
   useEffect(() => { if (focusNow().bills) void dueBills(day, 0, 20).then((b) => setBills(b.filter((x) => !x.paid && x.date <= day).map((x) => ({ name: x.name, amount: x.amount, late: x.date < day })))).catch(() => undefined); }, [day]);
-  const rows = (blocks ?? []).filter((b) => !b.deleted_at && b.status === "open" && b.icon !== "morning" && endOf(b) > now).sort((a, b) => startMin(a) - startMin(b));
   const invites = picked ? toAnswer(events ?? [], picked, day, now).filter((e) => e.day === day) : [];
   const confirms = toConfirm(events ?? [], day, now).filter((c) => c.day === day);
-  const tasks = useMemo(() => [...data.tasks.values()].filter((t) => t.status === "open" && !t.grocery && !!t.when && t.when <= day), [data, day]);
   const needs = invites.length + confirms.length + bills.length;
   const cash = useMoneyNow(day);
   const special = comingUp(useDates(), day); // birthdays and the like, today or within the week
+  const seen = useMemo(() => new Set(onBoard(v).map((t) => t.id)), [v]);
   return (
     <>
       <h2>Your day</h2>
-      <p className="lede">{rows.length ? `${rows.length} ${rows.length === 1 ? "thing" : "things"} planned${tasks.length ? ` · ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} for today` : ""}` : "A clear day."}</p>
+      <p className="lede">{v ? dayLine(v.shape) : ""} {v?.shape.spots.some((s) => s.kind === "fixed" && !s.past) ? "The rest is yours." : "It's all yours."}</p>
       <PaydayCard day={day} m={cash} />
-      {rows.length > 0 && (
-        <div className="mo-day">
-          {rows.slice(0, 8).map((b) => {
-            const look = blockLook(b);
-            return (
-              <div key={b.id} className="mo-row">
-                <span className="mo-t">{shortTime(b.start)}</span>
-                <span className="mo-ic" style={k(look.color)}><Icon n={look.icon} size={15} /></span>
-                <span className="grow">{b.title}</span>
-              </div>
-            );
-          })}
-          {rows.length > 8 && <div className="quiet mo-note">and {rows.length - 8} more</div>}
-        </div>
-      )}
+      <Board day={day} />
       {special.map((x) => <div key={x.d.id} className="mo-need mo-date-up"><Icon n="gift" size={16} /> <span className="grow">{nameOf(x.d)} is {whenIn(x)}</span></div>)}
-      <HeadsRows today={day} />
+      <HeadsRows today={day} skip={seen} />
       {(needs > 0 || !!cash?.low?.low || (!!cash?.pp && cash.pp.start !== day && cash.pp.live < -0.5)) && (
         <div className="mo-needs">
           <div className="lbl">Needs you</div>
@@ -198,20 +181,13 @@ function YourDay({ day }: { day: string }) {
 
 /* ---------- 6. One thing ---------- */
 function OneThing({ day, onBack }: { day: string; onBack: () => void }) {
-  const { data } = useHeadData();
-  const options = useMemo(() => [...data.tasks.values()]
-    .filter((t) => t.status === "open" && !t.grocery && !t.someday && !!t.when && t.when <= day)
-    .sort((a, b) => Number(!!b.important) - Number(!!a.important) || (a.when ?? "").localeCompare(b.when ?? "") || a.createdAt - b.createdAt)
-    .slice(0, 6), [data, day]);
+  const v = useDay(day), options = useMemo(() => onBoard(v).slice(0, 6), [v]); // the same pieces he just laid out, the pressing ones first
   const [pick, setPick] = useState<string | null>(null);
   const [other, setOther] = useState("");
   const chosen = other.trim() ? { text: other.trim(), taskId: null } : pick ? { text: options.find((t) => t.id === pick)?.title ?? "", taskId: pick } : null;
   async function finish() {
     if (chosen) await setOne({ day, text: chosen.text.charAt(0).toUpperCase() + chosen.text.slice(1), taskId: chosen.taskId, done: false });
     markMorningDone(day);
-    // His Morning block's steps: Bible + prayer, look over today (when they're shown).
-    const morning = (await loadDay(day)).find((b) => b.icon === "morning" && !b.deleted_at);
-    if (morning) for (const s of morning.steps) if (!s.done_at && (/pray|look over/i.test(s.label) || (/bible|devo/i.test(s.label) && devoRead(day)))) await toggleStep(s.id).catch(() => undefined);
     closeOverlay();
     toast(chosen ? "Go get it." : "Have a good day.");
   }

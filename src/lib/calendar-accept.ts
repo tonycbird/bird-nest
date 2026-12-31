@@ -1,7 +1,7 @@
 import { db, type CalEvent } from "./db";
 import { addBlock, type Undo } from "./river";
 import { minutes } from "./time";
-import { cut } from "./text";
+import { nameCut } from "./text";
 import * as H from "../head/store";
 import { taskIcon } from "../ui/colors";
 
@@ -33,7 +33,7 @@ export async function acceptEvent(e: CalEvent): Promise<Undo> {
 export function calShape(e: CalEvent): { start: string; end: string; title: string } | null {
   if (e.all_day || !e.start) return null;
   const s = minutes(e.start);
-  return { start: e.start, end: e.end && minutes(e.end) > s ? e.end : hhmm(s + 30), title: cut(e.title.trim() || "Calendar", 48) };
+  return { start: e.start, end: e.end && minutes(e.end) > s ? e.end : hhmm(s + 30), title: nameCut(e.title.trim() || "Calendar") };
 }
 const sigOf = (w: { start: string; end: string | null; title: string }) => `${w.start}|${w.end ?? ""}|${w.title}`;
 

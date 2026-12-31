@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TimeField } from "../ui/DayPicker";
 import * as C from "./core/clearhead.js";
 import * as H from "./store";
 import { toast } from "../lib/toast";
@@ -15,6 +16,7 @@ import { Ramble } from "./ui/ramble";
 import { DumpFlow } from "./ui/dump";
 import { PlanWeekFlow } from "../screens/PlanWeek";
 import { MorningFlow } from "../screens/Morning";
+import { TomorrowSheet } from "../screens/Board";
 import { CloseDayFlow } from "../screens/CloseDay";
 import { Remembered } from "../screens/Remembered";
 import { AheadSheet } from "../screens/Ahead";
@@ -139,8 +141,8 @@ export function HeadSettingsView() {
       </div>
       <div className="lbl"><I n="later" /> Rhythm</div>
       <div className="card">
-        <div className="kv"><span><I n="morning" /> Plan by</span><input type="time" className="field sm" style={{ width: 130 }} value={s.planTime} onChange={(e) => H.saveSettings({ planTime: e.target.value })} /></div>
-        <div className="kv"><span><I n="shutdown" /> Close the day</span><input type="time" className="field sm" style={{ width: 130 }} value={s.shutdownTime} onChange={(e) => H.saveSettings({ shutdownTime: e.target.value })} /></div>
+        <div className="kv"><span><I n="morning" /> Plan by</span><TimeField label="Plan by" className="df-in" value={s.planTime} onPick={(t) => { if (t) void H.saveSettings({ planTime: t }); }} /></div>
+        <div className="kv"><span><I n="shutdown" /> Close the day</span><TimeField label="Close the day" className="df-in" lean="pm" value={s.shutdownTime} onPick={(t) => { if (t) void H.saveSettings({ shutdownTime: t }); }} /></div>
         <div className="kv"><span><I n="calendar" /> Review day</span><select className="field sm" style={{ width: 130 }} value={s.reviewDay} onChange={(e) => H.saveSettings({ reviewDay: Number(e.target.value) })}>{[0, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={d}>{wd(d)}</option>)}</select></div>
         <div className="kv"><span><I n="calendar" /> Week starts</span><select className="field sm" style={{ width: 130 }} value={s.weekStart} onChange={(e) => H.saveSettings({ weekStart: Number(e.target.value) })}><option value={0}>Sun</option><option value={1}>Mon</option></select></div>
       </div>
@@ -262,6 +264,7 @@ export function HeadOverlays() {
       case "dump": flow = <DumpFlow />; break;
       case "week": flow = <PlanWeekFlow />; break; // Plan your week (Dec 11)
       case "morning": flow = <MorningFlow />; break; // the Morning (Dec 12)
+      case "tomorrow": flow = <TomorrowSheet />; break; // tomorrow, the night before (Dec 30)
       case "prayers": flow = <PrayerList />; break; // his prayer list (Dec 12)
       case "lists": flow = <ListsSheet />; break; // his checklists (Dec 26)
       case "list": flow = <ListRun key={String(o.props.id)} id={String(o.props.id)} />; break;

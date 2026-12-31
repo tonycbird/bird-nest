@@ -96,7 +96,7 @@ describe("live, with his real week", () => {
     expect((await studyView(TUE, 600)).ask).toBe(null);
   });
   it("a day changed to off keeps no Study time it doesn't have; a skipped one doesn't count", async () => {
-    await fillWeek(TUE, null);
+    await fillWeek(TUE, null, undefined, ["study"]); // a paper has evenings planned: Study is part of the day
     expect((await slotsOn(TUE, await loadWeek())).length).toBe(1);
     const b = (await db.blocks.where("day").equals(TUE).toArray()).find((x) => x.title === "Study")!;
     await db.blocks.update(b.id, { status: "skipped" });

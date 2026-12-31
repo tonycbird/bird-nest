@@ -1,6 +1,7 @@
 /* The study plan (Dec 26, X4): what's due, how far along, which evenings are for it. On Today, his Study time says what
    it's for, and an evening that went by with no word gets one gentle question. */
 import { useState } from "react";
+import { hear } from "../lib/hear";
 import { useLiveQuery } from "dexie-react-hooks";
 import { doneMins, hoursWord, logStudy, missStudy, studySaid, howLong, dueDay, makePlan, studyStore, studyView, type StudyPlan, type StudyView, type Turn } from "../lib/study";
 import { db } from "../lib/db";
@@ -58,7 +59,7 @@ export function StudySheet() {
   const v = useStudy(today, new Date().getHours() * 60 + new Date().getMinutes());
   const [text, setText] = useState("");
   const add = async () => {
-    const t = text.trim(); if (!t) return;
+    const t = hear(text, today).trim(); if (!t) return;
     // Here it's all study, so the words don't have to sound like school: "commentary Jan 9 6 hours".
     const s = studySaid(t, today) ?? (() => { const mins = howLong(t), d = dueDay(t.replace(/,?\s*(?:about |around )?(?:\d+(?:\.\d+)?|an?|half an) ?(?:hours?|hrs?|minutes?|mins?)\b/i, " "), today); return d && d.rest.trim() ? { title: d.rest.replace(/^[\s,]+|[\s,]+$/g, "").replace(/^./, (c) => c.toUpperCase()), due: d.day, mins } : null; })();
     if (!s) { toast("Say what, the day it's due, and about how long."); return; }

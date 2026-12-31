@@ -6,7 +6,7 @@ import { db, type CalEvent } from "./db";
 import { addDays, minutes, nowHHMM, today as todayKey } from "./time";
 import { loadDay } from "./river";
 import { endOf, startMin } from "./coach";
-import { blocksFor, dowOf, loadWeek, weekKeyOf, WEEKDAY, type Week } from "./week";
+import { dowOf, loadWeek, realFor, weekKeyOf, WEEKDAY, type Week } from "./week";
 import { isHold } from "./headsup";
 import { dayRef } from "./talk-words";
 import type { Plan } from "./plan-words";
@@ -20,10 +20,11 @@ const KIND: Record<string, GuardKind> = { family: "family", morning: "morning", 
 export async function guardsOn(day: string, w?: Week): Promise<Guard[]> {
   const river = (await loadDay(day)).filter((b) => !b.deleted_at && b.status === "open"), out: Guard[] = [];
   for (const b of river) {
+    if (b.loose) continue; // no clock: nothing to protect
     const k = (b.source_id ?? "").startsWith(KEEP) ? "kept" : KIND[weekKeyOf(b) ?? ""];
     if (k) out.push({ kind: k, title: b.title, s: startMin(b), e: endOf(b) });
   }
-  if (!river.some((b) => b.source_type === "week")) for (const b of blocksFor(w ?? (await loadWeek()), day)) { const k = KIND[b.key]; if (k) out.push({ kind: k, title: b.title, s: minutes(b.start), e: minutes(b.end) }); }
+  if (!river.some((b) => b.source_type === "week")) for (const b of realFor(w ?? (await loadWeek()), day)) { const k = b.loose ? undefined : KIND[b.key]; if (k) out.push({ kind: k, title: b.title, s: minutes(b.start), e: minutes(b.end) }); }
   return out;
 }
 const OURS = /\b(?:abby|abigail|my wife|the baby|baby|family|us|the kids?|date (?:night|day)|anniversary|birthday|pediatric\w*|well[- ]child)\b/i;
@@ -60,8 +61,8 @@ export async function otherTimes(p: Pick<Plan, "day" | "start" | "end" | "title"
   const out: (Slot & { cost: number })[] = [];
   for (let i = 0; i <= 7; i++) {
     const day = addDays(p.day, i), river = (await loadDay(day)).filter((b) => !b.deleted_at && b.status === "open"), laid = river.some((b) => b.source_type === "week"), gs = await guardsOn(day, w);
-    const busy = river.filter((b) => !["study", "shutdown", "wind", "dayoff", "family", "morning"].includes(weekKeyOf(b) ?? "")).map((b) => ({ s: startMin(b), e: endOf(b) }));
-    if (!laid) for (const b of blocksFor(w, day)) if (/^(?:work|handyman|drive-in|drive-home|gym)$/.test(b.key)) busy.push({ s: minutes(b.start), e: minutes(b.end) });
+    const busy = river.filter((b) => !b.loose && !["study", "shutdown", "wind", "dayoff", "family", "morning"].includes(weekKeyOf(b) ?? "")).map((b) => ({ s: startMin(b), e: endOf(b) }));
+    if (!laid) for (const b of realFor(w, day)) if (/^(?:work|handyman|drive-in|drive-home)$/.test(b.key)) busy.push({ s: minutes(b.start), e: minutes(b.end) });
     for (const e of (await db.calendar.where("day").equals(day).toArray())) if (!e.all_day && e.start && e.rsvp !== "declined" && !isHold(e) && !(e.day === p.day && e.start === p.start && e.title === p.title)) busy.push({ s: minutes(e.start), e: e.end && e.end !== e.start ? minutes(e.end) : minutes(e.start) + 30 });
     let best: (Slot & { cost: number }) | null = null;
     for (let s = lo; s <= hi; s += 30) {
@@ -78,7 +79,7 @@ export async function otherTimes(p: Pick<Plan, "day" | "start" | "end" | "title"
 export interface Keep { title: string; day: string; start: string; end: string }
 const PART: Record<string, [number, number]> = { morning: [8, 12], afternoon: [12, 17], evening: [17, 21], night: [17, 21] };
 export function keepSaid(said: string, today: string): Keep | null {
-  const s = said.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+  const s = said.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "").replace(/\b(?:put|place) a hold on\b/i, "block off").replace(/^(?:please )?(?:don'?t|do not) (?:schedule|plan|book|put|add) anything (?:else )?(?:on |for )?/i, "block off ");
   const m = /^(?:please )?(?:can you )?(?:block(?: off| out)?|keep|protect|guard|save|hold|reserve|set aside)\s+(.+)$/i.exec(s), firm = /^(?:please )?(?:can you )?(?:block|protect|guard)\b/i.test(s);
   if (!m || /\?$/.test(s)) return null;
   const f = /\s+(?:for|with)\s+(.+)$/i.exec(m[1]), whom = f?.[1] ?? "", head = f ? m[1].slice(0, f.index) : m[1];
