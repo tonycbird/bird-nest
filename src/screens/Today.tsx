@@ -33,6 +33,7 @@ import { placeBillBlocks, useMoney } from "../lib/money";
 import { MoneyAsk, TillLine } from "./MoneyDay";
 import { hideBillBlocks, useFocus } from "../lib/focus";
 import { AnswersLine } from "./Answers";
+import { AsksLine } from "./AbbySheet";
 import { BillsLine } from "./Bills";
 import { planWeekDue } from "./PlanWeek";
 import { clock } from "../lib/talk-words";
@@ -85,7 +86,7 @@ function useUpkeep(todayKey: string): void {
   useEffect(() => { if (timedSig) void outside(async () => { await caughtUp(); return placeTimedTasks(todayKey); }); }, [timedSig, todayKey]);
   // While Money waits (Dec 9: scheduling first), no bill reminders: ones already on the day come off.
   const focus = useFocus(), { summary: money } = useMoney();
-  const billSig = focus.money && money?.today === todayKey ? money.due_today.map((b) => b.id).join(",") : "";
+  const billSig = focus.money && money?.today === todayKey ? "due:" + money.due_today.map((b) => b.id).join(",") : ""; // none left is news too: what's paid comes off
   useEffect(() => { if (billSig) void outside(async () => { await caughtUp(); return placeBillBlocks(todayKey); }); }, [billSig, todayKey]);
   useEffect(() => { if (!focus.money) void outside(() => hideBillBlocks(todayKey)); }, [focus.money, todayKey]);
 }
@@ -134,6 +135,7 @@ export default function Today(props: Props) {
           <AnswersLine today={todayKey} nowMin={nowMin} />
           <ConfirmLine today={todayKey} nowMin={nowMin} />
           <BillsLine today={todayKey} />
+          {focus.money && <AsksLine />}
           <DumpLine />
           <PlanWeekLine today={todayKey} nowMin={nowMin} />
           <HeadsLine today={todayKey} skip={seen} />

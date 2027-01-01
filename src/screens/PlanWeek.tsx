@@ -3,6 +3,7 @@
    Today Sunday afternoon and Monday morning until it's done, and in Talk ("plan my week").
    0. Last week (Dec 26): what got done, days closed, what keeps getting moved. Skipped when there's nothing to show.
    1. Your week: each day's shape and meetings, invites to answer.
+      Money (Dec 31), when it's on: last week's spending, this week's bills, what to watch, and a text to Abby.
    2. What's coming up: a dump for the week. Plans with a day and time go on his Google Calendar.
    3. Give your tasks a day: Perch picks a day for each loose task (work things on work days, home things on days
       off, study on study nights, no more than three a day); a tap changes it.
@@ -28,6 +29,7 @@ import { I, Icon } from "../ui/Icon";
 import { openAnswers } from "./Answers";
 import { useOver } from "../lib/guard";
 import { LastWeek, useLookBack } from "./LookBack";
+import { MoneyWeekPage, textAbbyMoney, useMoneyWeek } from "./MoneyWeek";
 import type { LookBack } from "../lib/lookback";
 import type { Task } from "../head/types";
 
@@ -46,6 +48,7 @@ export function planWeekDue(today: string, nowMin: number): boolean {
 }
 const markPlanned = (start: string) => setMark("week", start);
 
+type Page = "last" | "week" | "money" | "dump" | "tasks" | "done";
 export type DayKindWord = "work" | "handyman" | "off";
 export interface DayInfo { day: string; kind: DayKindWord; shape: string; study: boolean }
 async function dayInfo(w: Week, day: string): Promise<DayInfo> {
@@ -108,9 +111,10 @@ export function PlanWeekFlow() {
   const days = useMemo(() => weekDays(start), [start]);
   const back = useLookBack(start);
   const [last, setLast] = useState<LookBack | null>(null); // last week's page, once there is one (it stays even when he clears it)
-  const [step, setStep] = useState<number | null>(null);   // -1 = last week, then 0 to 3
-  useEffect(() => { if (back === undefined) return; if (back) setLast(back); if (step === null) setStep(back ? -1 : 0); }, [back, step]);
-  const off = last ? 1 : 0;
+  const cash = useMoneyWeek(today, start), [money, setMoney] = useState(false); // its page is there from the start, or not at all
+  const [step, setStep] = useState<Page | null>(null), [none, setNone] = useState(false); // none: no loose task, so no page for them
+  useEffect(() => { if (back === undefined || cash === undefined) return; if (back) setLast(back); if (step === null) { setMoney(!!cash); setStep(back ? "last" : "week"); } }, [back, cash, step]);
+  const pages: Page[] = [...(last ? ["last" as const] : []), "week", ...(money ? ["money" as const] : []), "dump", ...(none ? [] : ["tasks" as const]), "done"];
   const dates = useDates();
   const [info, setInfo] = useState<DayInfo[] | null>(null);
   const events = useLiveQuery(() => db.calendar.where("day").between(days[0], days[6], true, true).toArray(), [days[0]], [] as CalEvent[]);
@@ -122,17 +126,19 @@ export function PlanWeekFlow() {
   const invites = picked ? toAnswer(events ?? [], picked, today, nowMin).filter((e) => e.day <= days[6]) : [];
   const doubles = picked ? doublesIn(events ?? [], picked, today, nowMin).filter((d) => d.day <= days[6]) : [];
   const [placed, setPlaced] = useState(0), over = useOver(mine);
-  const go = (n: number) => { setStep(n); document.querySelector(".flow-body")?.scrollTo(0, 0); };
+  const go = (p: Page) => { setStep(p); document.querySelector(".flow-body")?.scrollTo(0, 0); };
+  const pastDump = async () => { const empty = !looseIn(await db.tasks.toArray(), days).length; setNone(empty); go(empty ? "done" : "tasks"); };
   const title = "Plan your week";
-  const at = step ?? 0;
+  const at = Math.max(0, pages.indexOf(step ?? pages[0]));
   const shell = (body: ReactNode, foot: ReactNode) => (
-    <FlowShell title={title} step={at + off} steps={4 + off} onBack={at + off > 0 ? () => go(at - 1) : null} foot={foot}>{body}</FlowShell>
+    <FlowShell title={title} step={at} steps={pages.length} onBack={at > 0 ? () => go(pages[at - 1]) : null} foot={foot}>{body}</FlowShell>
   );
-  const next = (label = "Next") => <><span className="grow" /><button className="btn primary" onClick={() => go(at + 1)}>{label} <I n="chevR" /></button></>;
+  const next = (label = "Next", more?: ReactNode) => <>{more}<span className="grow" /><button className="btn primary" onClick={() => go(pages[at + 1])}>{label} <I n="chevR" /></button></>;
   if (step === null) return shell(null, null);
-  if (step === -1 && last) return shell(<LastWeek l={last} />, next("The week ahead"));
+  if (step === "last" && last) return shell(<LastWeek l={last} />, next("The week ahead"));
+  if (step === "money" && cash) return shell(<MoneyWeekPage w={cash} today={today} />, next("Next", <button className="btn" style={{ whiteSpace: "nowrap" }} onClick={() => void textAbbyMoney(cash, today)}><I n="talk" /> Text Abby</button>));
 
-  if (step === 0) {
+  if (step === "week") {
     const meetings = mine.filter((e) => !e.all_day && !isReminder(e)).length;
     return shell(
       <>
@@ -168,37 +174,37 @@ export function PlanWeekFlow() {
       </>,
       next());
   }
-  if (step === 1) {
+  if (step === "dump" || step === "money") {
     return shell(
       <>
         <h2>What's coming up?</h2>
         <p className="lede">Appointments, plans with people, due dates, things to get done. Plans with a day and time go on your calendar.</p>
-        <DumpInline onDone={() => go(2)} />
+        <DumpInline onDone={() => void pastDump()} />
       </>,
-      <><span className="grow" /><button className="btn" onClick={() => go(2)}>Nothing else <I n="chevR" /></button></>);
+      <><span className="grow" /><button className="btn" onClick={() => void pastDump()}>Nothing else <I n="chevR" /></button></>);
   }
-  if (step === 2) return shell(<PlaceTasks days={days} info={info ?? []} onPlaced={(n) => { setPlaced(n); go(3); }} />, null);
-  const added = mine.filter((e) => e.id.startsWith("perch:")).length;
+  if (step === "tasks") return shell(<PlaceTasks days={days} info={info ?? []} onPlaced={(n) => { setPlaced(n); go("done"); }} />, null);
+  const added = mine.filter((e) => e.id.startsWith("perch:")).length, met = mine.filter((e) => !e.all_day && !isReminder(e)).length;
   return shell(
     <div className="pw-done">
       <span className="pw-done-ic"><Icon n="calendar" size={26} /></span>
       <h2>Your week is set</h2>
-      <p className="lede">{[`${mine.filter((e) => !e.all_day && !isReminder(e)).length} meetings`, added ? `${added} going on your calendar` : "", placed ? `${placed} ${placed === 1 ? "task" : "tasks"} placed` : ""].filter(Boolean).join(" · ")}.</p>
+      <p className="lede">{[met === 1 ? "1 meeting" : `${met || "No"} meetings`, added ? `${added} going on your calendar` : "", placed ? `${placed} ${placed === 1 ? "task" : "tasks"} placed` : ""].filter(Boolean).join(" · ")}.</p>
       <p className="lede">Each morning, Today shows you the day. See you then.</p>
     </div>,
-    <><button className="btn" onClick={async () => { const S = await import("../lib/share-week"); window.location.href = S.smsHref(await S.numberOf("Abby"), await S.weekText(start)); }}><I n="talk" /> Text Abby the week</button><span className="grow" /><button className="btn primary" onClick={() => { markPlanned(start); closeOverlay(); toast("Your week is set"); }}><I n="tick" /> Done</button></>);
+    <><button className="btn" onClick={async () => { const S = await import("../lib/share-week"); window.location.href = S.smsHref(await S.numberOf("Abby"), await S.weekText(start)); }}><I n="talk" /> Text Abby</button><span className="grow" /><button className="btn primary" onClick={() => { markPlanned(start); closeOverlay(); toast("Your week is set"); }}><I n="tick" /> Done</button></>);
 }
+
+/** Tasks with no day, or one that's gone by. June's tag isn't this week's job: heads up has it. */
+const looseIn = (tasks: Task[], days: string[]) => tasks
+  .filter((t) => t.status === "open" && !t.someday && !t.grocery && ((!t.when && !t.projectId) || (!!t.when && t.when < days[0])) && !(!t.when && ((t.due && t.due > addDays(days[6], 14)) || (t.opens && t.opens > days[6]))))
+  .sort((a, b) => Number(!!b.when) - Number(!!a.when) || (a.due ?? "9").localeCompare(b.due ?? "9") || a.createdAt - b.createdAt)
+  .slice(0, 12);
 
 /** Step 3: a day for each loose task, ready to accept with one tap. */
 function PlaceTasks({ days, info, onPlaced }: { days: string[]; info: DayInfo[]; onPlaced: (n: number) => void }) {
   const { data } = useHeadData();
-  const loose = useMemo(() => {
-    const first = days[0];
-    return [...data.tasks.values()]
-      .filter((t) => t.status === "open" && !t.someday && !t.grocery && ((!t.when && !t.projectId) || (!!t.when && t.when < first)) && !(!t.when && ((t.due && t.due > addDays(days[6], 14)) || (t.opens && t.opens > days[6])))) // June's tag isn't this week's job: heads up has it
-      .sort((a, b) => Number(!!b.when) - Number(!!a.when) || (a.due ?? "9").localeCompare(b.due ?? "9") || a.createdAt - b.createdAt)
-      .slice(0, 12);
-  }, [data, days]);
+  const loose = useMemo(() => looseIn([...data.tasks.values()], days), [data, days]);
   const lane = (t: Task) => laneOf(t, (t.areaId && data.areas.get(t.areaId)?.name) || "", (t.projectId && data.projects.get(t.projectId)?.name) || "");
   const suggested = useMemo(() => suggestDays(loose.map((t) => ({ id: t.id, lane: lane(t), due: t.due })), info.length ? info : days.map((d) => ({ day: d, kind: "work" as const, shape: "", study: false }))),
     [loose, info]); // eslint-disable-line react-hooks/exhaustive-deps

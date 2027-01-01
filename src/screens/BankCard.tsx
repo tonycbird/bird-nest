@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { bankWhy, connectBank, pullNow, reconnectBank, refreshStatus, removePractice, useBank, type BankItem, type PlaidEnv } from "../lib/bank";
 import { toggleBudgetAccount, useBudgetAccounts } from "../lib/budget";
+import { heardAt } from "../lib/budget-rows";
 import { fmtMoney } from "../lib/money";
 import { CLOUD } from "../lib/supabase";
 import { useToast } from "../lib/toast";
@@ -18,7 +19,7 @@ function itemLine(it: BankItem): string {
   if (it.status === "login") return "Sign in again";
   if (it.status === "error") return "Couldn't pull";
   if (it.update_status && it.update_status !== "HISTORICAL_UPDATE_COMPLETE") return "Getting history…";
-  return ago(it.last_sync);
+  return ago(heardAt(it));
 }
 /** Short names for the card (Plaid gives the long ones). */
 const short = (name: string) => (/idaho central credit union/i.test(name) ? "ICCU" : name || "Bank");

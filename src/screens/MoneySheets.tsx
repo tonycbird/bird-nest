@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { DayField } from "../ui/DayPicker";
-import { removeBill, saveBill, setPlanAmount, SKIP, useBudget, useOlder, usePlan, type Purchase } from "../lib/budget";
+import { coverBucket, removeBill, saveBill, setPlanAmount, SKIP, useBudget, useOlder, usePlan, wholeOf, type Purchase } from "../lib/budget";
 import { amt, SortCard, titleOf } from "../ui/SortCard";
+import { BucketForm } from "../ui/BucketForm";
 import { fmtMoney } from "../lib/money";
 import { GROUP_NAMES, type Bill, type Trends, type Why } from "../lib/money-core.js";
 import { addDays as addDay, today } from "../lib/time";
@@ -29,27 +30,39 @@ function Frame(props: { label: string; onClose: () => void; children: React.Reac
 export function SortSheet(props: { month?: string; ids?: string[]; older?: boolean; onClose: () => void }) {
   const b = useBudget(props.month), all = useOlder(!!props.older); // older: the last two months, before a fresh start
   const [done, setDone] = useState<string[]>([]);
-  const queue = !b ? [] : props.older ? all ?? [] : props.ids ? b.purchases.filter((p) => props.ids!.includes(p.id) && !done.includes(p.id)) : b.purchases.filter((p) => !p.cat);
-  const p = queue[0];
+  const queue = !b ? [] : props.older ? all ?? [] : props.ids ? b.purchases.filter((p) => props.ids!.includes(p.txn ?? p.id) && !done.includes(p.txn ?? p.id)) : b.purchases.filter((p) => !p.cat);
+  const p = queue[0] && wholeOf(queue[0]); // one he split opens as the whole purchase
   useEffect(() => { if (b && !p && (!props.older || all)) props.onClose(); }, [b, p, all]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!b || !p) return null;
   return (
     <Frame label="Sort purchases" onClose={props.onClose}>
       <div className="date">{props.ids ? "Sort" : `To sort · ${queue.length}`}</div>
-      <SortCard p={p} v={b} onPicked={(id) => setDone((d) => [...d, id])} />
+      <SortCard key={p.id} p={p} v={b} onPicked={(id) => setDone((d) => [...d, id])} />
     </Frame>
   );
 }
 
-/** One envelope in a month: what it gets (tap to change), what's gone, what's left, its bills and purchases. */
+/** Add a bucket. */
+export function BucketSheet(props: { month: string; onClose: () => void }) {
+  const b = useBudget(props.month);
+  if (!b) return null;
+  return <Frame label="New bucket" onClose={props.onClose}><h2>New bucket</h2><BucketForm v={b} month={props.month} onDone={props.onClose} onCancel={props.onClose} /></Frame>;
+}
+
+/** One bucket in a month: what it gets (tap to change), what's gone, what's left, its bills and purchases. */
 export function EnvelopeSheet(props: { month?: string; envKey: string; onClose: () => void; onSort: (ids: string[]) => void; onBill: (id?: string, cat?: string) => void }) {
   const b = useBudget(props.month);
   const toast = useToast();
   const row = b?.bm.rows.find((r) => r.key === props.envKey);
   const env = b?.envelopes.find((e) => e.key === props.envKey);
   const planned = row?.planned ?? 0;
-  const [val, setVal] = useState<string | null>(null);
+  const [val, setVal] = useState<string | null>(null), [edit, setEdit] = useState(false);
   if (!b || !env) return null;
+  if (edit) return (
+    <Frame label={`Change ${env.name}`} onClose={props.onClose}><h2>Bucket</h2>
+      <BucketForm v={b} month={b.month} bucket={env} bills={b.bills.filter((x) => x.categoryId === env.key && x.type === "expense").length} onDone={(k) => { setEdit(false); if (!k) props.onClose(); }} onCancel={() => setEdit(false)} />
+    </Frame>
+  );
   const items = b.purchases.filter((p) => p.cat === props.envKey);
   const spent = row?.spent ?? 0, avail = row?.avail ?? planned, left = Math.round((avail - spent) * 100) / 100;
   const carry = Math.round((avail - planned) * 100) / 100;
@@ -58,11 +71,23 @@ export function EnvelopeSheet(props: { month?: string; envKey: string; onClose: 
 
   async function save() {
     if (val == null) return;
-    const n = Number(val.replace(/[$,\s]/g, ""));
+    const typed = val.replace(/[$,\s]/g, ""), n = Number(typed);
     setVal(null);
-    if (!Number.isFinite(n) || n === planned) return;
-    await setPlanAmount(b!.month, props.envKey, n);
-    toast(`✓ ${env!.name} · ${fmtMoney(n, true)}`);
+    if (!typed || !Number.isFinite(n) || n === planned) return; // an emptied box is a change of mind, not $0
+    const undo = await setPlanAmount(b!.month, props.envKey, n);
+    toast(`✓ ${env!.name} · ${fmtMoney(n, true)}`, undo);
+  }
+
+  // Over: who can cover it? What's left to budget first, then the buckets with the most to give.
+  const need = left < -0.5 && b.month >= b.day.slice(0, 7) ? -left : 0;
+  const givers: { key: string | null; name: string; has: number }[] = !need ? [] : [
+    ...(b.bm.toBudget >= 1 ? [{ key: null, name: "Left to budget", has: b.bm.toBudget }] : []),
+    ...b.bm.rows.filter((r) => r.key !== env.key && !b.bills.some((x) => x.categoryId === r.key && x.type === "expense") && Math.min(r.left, r.planned) >= 1).map((r) => ({ key: r.key, name: r.name, has: Math.min(r.left, r.planned) })).sort((x, y) => y.has - x.has),
+  ].slice(0, 5);
+  async function cover(g: (typeof givers)[number]) {
+    const n = Math.round(Math.min(need, g.has) * 100) / 100;
+    const undo = await coverBucket(b!.month, props.envKey, g.key, n);
+    toast(`✓ ${fmtMoney(n, true)} from ${g.key ? g.name : "what's left to budget"}`, undo);
   }
 
   return (
@@ -74,18 +99,25 @@ export function EnvelopeSheet(props: { month?: string; envKey: string; onClose: 
       <div className="kv"><span className="muted">Spent</span><span className="muted mnum">{fmtMoney(spent, true)}</span></div>
       <div className="kv"><span>Left</span><b className={"mnum" + (left < -0.5 ? " mneg" : "")}>{fmtMoney(left, true)}</b></div>
       {usual > 0 && <div className="kv"><span className="muted">Usual month</span><span className="muted mnum">{fmtMoney(usual, true)}</span></div>}
+      {givers.length > 0 && <>
+        <div className="lbl">Cover it from</div>
+        <div className="mchips cover">{givers.map((g) => <button key={g.key ?? "left"} className="mchip" onClick={() => void cover(g)}>{g.name} <small>{fmtMoney(g.has, true)}</small></button>)}</div>
+      </>}
       {row && row.bills.length > 0 && <>
         <div className="lbl">Bills</div>
         {row.bills.map((x) => (
           <button key={x.id + x.date} className="kv mtx mbill" onClick={() => props.onBill(x.id)}><span><span className="mday">{short(x.date)}</span>{x.name}</span><span className="mnum">{x.paid ? <I n="check" /> : null} {fmtMoney(x.amount)} <I n="edit" /></span></button>
         ))}
       </>}
-      <button className="btn sm madd" onClick={() => props.onBill(undefined, props.envKey)}><I n="plus" tone={false} /> Bill</button>
+      <div className="mrowbtns">
+        <button className="btn sm madd" onClick={() => props.onBill(undefined, props.envKey)}><I n="plus" tone={false} /> Bill</button>
+        <button className="btn sm madd" onClick={() => setEdit(true)}><I n="edit" tone={false} /> Edit bucket</button>
+      </div>
       {items.length > 0 && <>
         <div className="lbl">Purchases</div>
         {items.map((p) => (
-          <button key={p.id} className="kv mtx" onClick={() => props.onSort([p.id])}>
-            <span><span className="mday">{short(p.date)}</span>{titleOf(p)}</span><span className="mnum">{amt(p.amount)}</span>
+          <button key={p.id} className="kv mtx" onClick={() => props.onSort([p.txn ?? p.id])}>
+            <span><span className="mday">{short(p.date)}</span>{titleOf(p)}{p.txn && <span className="mcat">part of {fmtMoney(Math.abs(p.of!))}</span>}</span><span className="mnum">{amt(p.amount)}</span>
           </button>
         ))}
       </>}
@@ -93,7 +125,7 @@ export function EnvelopeSheet(props: { month?: string; envKey: string; onClose: 
   );
 }
 
-/** Everything this month on the budget account, searchable by store, envelope or amount; tap one to re-sort. */
+/** Everything this month on the budget account, searchable by store, bucket or amount; tap one to re-sort. */
 export function PurchasesSheet(props: { month?: string; onClose: () => void; onSort: (ids: string[]) => void }) {
   const b = useBudget(props.month);
   const [q, setQ] = useState("");
@@ -106,10 +138,10 @@ export function PurchasesSheet(props: { month?: string; onClose: () => void; onS
   return (
     <Frame label="Purchases" onClose={props.onClose}>
       <h2>Purchases</h2>
-      <input className="field" type="search" placeholder="Store, envelope or amount" aria-label="Search purchases" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="field" type="search" placeholder="Store, bucket or amount" aria-label="Search purchases" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="msum">{rows.length} · {fmtMoney(out, true)} out</div>
       {rows.slice(0, 300).map((p) => (
-        <button key={p.id} className="kv mtx" onClick={() => props.onSort([p.id])}>
+        <button key={p.id} className="kv mtx" onClick={() => props.onSort([p.txn ?? p.id])}>
           <span className="mline"><span className="mday">{short(p.date)}</span><span className="mname">{titleOf(p)}</span><span className={"mcat" + (p.cat ? "" : " todo")}>{label(p)}</span></span>
           <span className="mnum">{amt(p.amount)}</span>
         </button>
@@ -119,7 +151,7 @@ export function PurchasesSheet(props: { month?: string; onClose: () => void; onS
   );
 }
 
-const WHY: Record<Why, string> = { bill: "bill", usual: "usual", target: "goal", spent: "spent so far", trim: "trimmed", extra: "extra", zero: "none" };
+const WHY: Record<Why, string> = { bill: "bill", yours: "yours", usual: "usual", target: "goal", spent: "spent so far", trim: "trimmed", extra: "extra", zero: "none" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ago = (m: string, n: number) => { const d = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 - n, 1); return MON[d.getMonth()]; };
 
@@ -138,7 +170,7 @@ export function SuggestSheet(props: { month: string; onClose: () => void }) {
   const same = rows.every((r) => Math.abs((sg.amounts[r.key] ?? 0) - (now[r.key] ?? 0)) < 0.01);
 
   async function use() {
-    const undo = await usePlan(props.month, sg.amounts);
+    const undo = await usePlan(props.month, sg.amounts, sg.mine);
     toast(`✓ ${MONTHS[Number(props.month.slice(5, 7)) - 1]} · suggested budget`, undo);
     props.onClose();
   }
@@ -267,8 +299,8 @@ function BillForm(props: { id?: string; cat?: string; income?: boolean; onClose:
       {(f.cadence === "quarterly" || f.cadence === "semiannual" || f.cadence === "yearly") &&
         <div className="kv mform"><span>{f.cadence === "yearly" ? "Month" : "Starting"}</span>
           <select className="field sm mselect" aria-label="Month" value={f.dueMonth} onChange={(e) => set({ dueMonth: e.target.value })}>{MONTH_NAMES.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}</select></div>}
-      {!income && <div className="kv mform"><span>Envelope</span>
-        <select className="field sm mselect" aria-label="Envelope" value={f.cat} onChange={(e) => set({ cat: e.target.value })}>
+      {!income && <div className="kv mform"><span>Bucket</span>
+        <select className="field sm mselect" aria-label="Bucket" value={f.cat} onChange={(e) => set({ cat: e.target.value })}>
           {!f.cat && <option value="">Pick one</option>}
           {envs.map((e) => <option key={e.key} value={e.key}>{e.name}</option>)}
         </select></div>}

@@ -17,7 +17,7 @@ import { Board, onBoard, useDay } from "./Board";
 import { dayPrefs, pickedCalendars, calendarNames } from "../lib/autofill";
 import { toAnswer } from "../lib/answers";
 import { toConfirm } from "../lib/adds";
-import { dueBills } from "../lib/budget";
+import { openBills } from "../lib/budget";
 import { focusNow } from "../lib/focus";
 import { useMoneyNow } from "../lib/money-day";
 import { PaydayCard, ShortRow } from "./MoneyDay";
@@ -151,7 +151,7 @@ function YourDay({ day }: { day: string }) {
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [bills, setBills] = useState<{ name: string; amount: number; late: boolean }[]>([]);
   useEffect(() => { void (async () => setPicked(pickedCalendars(await dayPrefs(), calendarNames(await db.calendar.toArray()))))(); }, [events.length]);
-  useEffect(() => { if (focusNow().bills) void dueBills(day, 0, 20).then((b) => setBills(b.filter((x) => !x.paid && x.date <= day).map((x) => ({ name: x.name, amount: x.amount, late: x.date < day })))).catch(() => undefined); }, [day]);
+  useEffect(() => { if (focusNow().bills) void openBills(day).then((b) => setBills(b.map((x) => ({ name: x.name, amount: x.amount, late: x.date < day })))).catch(() => undefined); }, [day]);
   const invites = picked ? toAnswer(events ?? [], picked, day, now).filter((e) => e.day === day) : [];
   const confirms = toConfirm(events ?? [], day, now).filter((c) => c.day === day);
   const needs = invites.length + confirms.length + bills.length;

@@ -287,9 +287,9 @@ describe("compared with usual", () => {
   const sorted = [
     row("2026-07-05", -300, "groceries"), row("2026-08-05", -320, "groceries"), row("2026-09-05", -280, "groceries"), row("2026-10-05", -100, "groceries"),
     row("2026-07-05", -50, "dining"), row("2026-09-05", -900, "dining"), row("2026-10-03", -120, "dining"),
-    row("2026-10-04", -12, "coffee"), row("2026-10-02", -1670, "rent"), row("2026-10-06", -40, SKIP), row("2026-10-07", 500, "groceries"),
+    row("2026-10-04", -12, "coffee"), row("2026-10-02", -1670, "rent"), row("2026-10-06", -40, SKIP), row("2026-10-07", 30, "groceries"), row("2026-10-08", 500, "income"),
   ];
-  const t = trends(sorted, env, new Set(["rent"]), "2026-10-10");
+  const t = trends(sorted, [...env, { key: "income", name: "Income", group: "income", order: 0, archived: false }], new Set(["rent", "income"]), "2026-10-10");
   const by = Object.fromEntries(t.rows.map((r) => [r.id, r]));
   test("usual is the middle of the last 3 full months (an empty month counts as nothing)", () => {
     expect(t.months).toEqual(["2026-07", "2026-08", "2026-09"]);
@@ -297,13 +297,13 @@ describe("compared with usual", () => {
     expect(by.dining.usual).toBe(50); // 50, 0, 900 → 50: one big month can't set the usual
   });
   test("by now = usual × the share of the month gone; ahead only when clearly past it", () => {
-    expect(by.groceries).toMatchObject({ now: 100, byNow: 96.77, ahead: false });
+    expect(by.groceries).toMatchObject({ now: 70, byNow: 96.77, ahead: false }); // $100, and $30 back: what the bucket says too (Jan 1, 2027)
     expect(by.dining).toMatchObject({ now: 120, byNow: 16.13, ahead: true });
     expect(by.coffee).toMatchObject({ usual: 0, now: 12, ahead: false }); // new this month, not "ahead"
   });
   test("bills, 'not spending' and money coming in are left out", () => {
-    expect(by.rent).toBeUndefined();
-    expect(t.total.now).toBe(232);
+    expect(by.rent).toBeUndefined(); expect(by.income).toBeUndefined();
+    expect(t.total.now).toBe(202);
   });
 });
 
@@ -424,7 +424,7 @@ describe("the month's budget (EveryDollar)", () => {
       "02 bill Mortgage / Rent ✓", "11 bill Visa Platinum", "13 pay Paycheck", "27 pay Paycheck", "28 bill Internet"]);
   });
   test("a month he planned is his; a month he hasn't is the suggested one", () => {
-    expect(planOf("2026-10", { ...d, plans: [{ month: "2026-10", amounts: { groceries: 500 } }] }, "2026-10-29", history)).toEqual({ amounts: { groceries: 500 }, carry: {}, own: true });
+    expect(planOf("2026-10", { ...d, plans: [{ month: "2026-10", amounts: { groceries: 500 } }] }, "2026-10-29", history)).toEqual({ amounts: { groceries: 500 }, carry: {}, base: {}, own: true });
     const p = planOf("2026-11", { ...d, plans: [] }, "2026-10-29", history);
     expect(p.own).toBe(false);
     expect(p.amounts.rent).toBe(1670);

@@ -6,6 +6,8 @@
    Only Anthony: every call needs his Supabase session, and the first account that uses the bank owns it.
    Sign: like Bird Budgeting, spending is negative (Plaid sends it positive). */
 import { DurableObject } from "cloudflare:workers";
+import { SheetDesk } from "./sheet";
+import type { Ask } from "../src/lib/sheet-layout";
 
 export type PlaidEnv = "sandbox" | "production";
 export interface BankEnv {
@@ -77,6 +79,7 @@ const LOGIN_CODES = new Set(["ITEM_LOGIN_REQUIRED", "PENDING_EXPIRATION", "PENDI
 
 export class Bank extends DurableObject<BankEnv> {
   private sql: SqlStorage;
+  private desk: SheetDesk;
   constructor(ctx: DurableObjectState, env: BankEnv) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
@@ -89,7 +92,16 @@ export class Bank extends DurableObject<BankEnv> {
         pending INTEGER NOT NULL DEFAULT 0, pending_id TEXT, hint TEXT, removed INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS txns_seq ON txns(seq)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`);
+    this.desk = new SheetDesk(this.sql, { get: (k) => this.meta(k), set: (k, v) => this.setMeta(k, v) });
   }
+
+  /* Abby's sheet (worker/sheet.ts) lives with the bank's copy, so its numbers never leave to be worked out. */
+  async sheetOn(fresh = false): Promise<string> { return this.desk.on(fresh); }
+  async sheetOff(): Promise<void> { this.desk.off(); }
+  async sheetOptions(o: { purchases?: unknown }): Promise<void> { this.desk.options(o); }
+  async sheetKit(text: string): Promise<{ ok: boolean; kept?: boolean }> { return this.desk.kit(text); }
+  async sheetAnswer(id: string, a: string): Promise<boolean> { return this.desk.answer(id, a, Date.now()); }
+  async sheetBoard(key: string, body: Record<string, unknown>): Promise<{ status: number; text: string; fresh: Ask[] }> { return this.desk.board(key, body, Date.now()); }
 
   private meta(k: string): string | null {
     const r = this.sql.exec("SELECT v FROM meta WHERE k = ?", k).toArray()[0];
@@ -143,8 +155,38 @@ export class Bank extends DurableObject<BankEnv> {
   async relinked(itemId: string): Promise<Row> {
     this.sql.exec("UPDATE items SET status = 'ok', error = '' WHERE item_id = ?", itemId);
     await this.syncItem(itemId).catch(() => undefined);
+    this.setMeta("follow_ups", JSON.stringify(FOLLOW_UPS.map((d) => Date.now() + d))); // Plaid goes to the bank in the next few minutes: look again then
+    await this.armAlarm();
     return this.status();
   }
+
+  /* When the bank itself last answered (Jan 1, 2027: the money audit). A pull can work and still hand over an old copy: Plaid keeps
+     the balance from its own last visit to the bank, and only /item/get says when that was, and whether he has to sign in again.
+     Kept apart from last_sync, which is the last time a pull worked. Item calls and /accounts/get are free. */
+  private heard(itemId: string): number { return Number(this.meta("bank_at:" + itemId) || 0); }
+  private async ask(itemId: string, pe: PlaidEnv, token: string): Promise<void> {
+    const [item, acc] = await Promise.all([
+      plaid<{ item?: { error?: { error_code?: string } | null }; status?: { transactions?: { last_successful_update?: string | null } | null } | null }>(this.env, pe, "/item/get", { access_token: token }).catch(() => null),
+      plaid<{ accounts?: PlaidAccount[] }>(this.env, pe, "/accounts/get", { access_token: token }).catch(() => null)]); // a pull only brings the accounts that had something new
+    const at = Date.parse(item?.status?.transactions?.last_successful_update ?? ""), code = item?.item?.error?.error_code;
+    if (Number.isFinite(at) && at > 0) this.setMeta("bank_at:" + itemId, String(Math.min(at, Date.now())));
+    if (code) this.sql.exec("UPDATE items SET status = ?, error = ? WHERE item_id = ?", LOGIN_CODES.has(code) ? "login" : "error", code, itemId);
+    else if (item) this.setMeta("login_told:" + itemId, ""); // the link works: if it breaks again, he hears again
+    if (acc?.accounts?.length) this.saveAccounts(itemId, acc.accounts);
+  }
+  private saveAccounts(itemId: string, accounts: PlaidAccount[]) {
+    for (const a of accounts) {
+      this.sql.exec(`INSERT INTO accounts (account_id, item_id, name, mask, type, subtype, current, available, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(account_id) DO UPDATE SET name = excluded.name, mask = excluded.mask, type = excluded.type, subtype = excluded.subtype,
+            current = excluded.current, available = excluded.available, updated = excluded.updated`,
+        clip(a.account_id, 80), itemId, clip(a.name || a.official_name || "Account", 60), clip(a.mask ?? "", 8), clip(a.type ?? "", 20), clip(a.subtype ?? "", 30),
+        a.balances?.current ?? null, a.balances?.available ?? null, Date.now());
+    }
+  }
+
+  /** Real links that want him to sign in again, and nobody has told him yet (the buzz is worker/index.ts's tellLogin). */
+  async loginNews(): Promise<string[]> { return this.sql.exec("SELECT item_id FROM items WHERE status = 'login' AND env = 'production'").toArray().map((r) => String(r.item_id)).filter((id) => !this.meta("login_told:" + id)); }
+  async loginTold(ids: string[]): Promise<void> { for (const id of ids) this.setMeta("login_told:" + id, String(Date.now())); }
 
   async syncAll(): Promise<number> {
     let n = 0;
@@ -153,8 +195,16 @@ export class Bank extends DurableObject<BankEnv> {
     return n;
   }
 
-  /** Pull everything new for one link with /transactions/sync, then write it in one go. */
-  async syncItem(itemId: string): Promise<number> {
+  /** Pull everything new for one link with /transactions/sync, then write it in one go. One pull at a time: a second one asked for
+      meanwhile is the same one (two at once could bring back a purchase the bank had just removed). */
+  private busy = new Map<string, Promise<number>>();
+  syncItem(itemId: string): Promise<number> {
+    const on = this.busy.get(itemId); if (on) return on;
+    const p = this.pullItem(itemId).finally(() => this.busy.delete(itemId));
+    this.busy.set(itemId, p);
+    return p;
+  }
+  private async pullItem(itemId: string): Promise<number> {
     const it = this.sql.exec("SELECT access_token, env, cursor FROM items WHERE item_id = ?", itemId).toArray()[0];
     if (!it) return 0;
     const start = String(it.cursor || "");
@@ -176,8 +226,8 @@ export class Bank extends DurableObject<BankEnv> {
       } catch (e) {
         const { code } = errCode(e);
         if (code === "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION" && attempt < 3) continue;
-        this.sql.exec("UPDATE items SET status = ?, error = ?, last_sync = ? WHERE item_id = ?",
-          LOGIN_CODES.has(code) ? "login" : "error", code, Date.now(), itemId);
+        // last_sync stays where it was: it's the last pull that worked, and an old balance mustn't look like today's.
+        this.sql.exec("UPDATE items SET status = ?, error = ? WHERE item_id = ?", LOGIN_CODES.has(code) ? "login" : "error", code, itemId);
         throw e;
       }
     }
@@ -198,15 +248,10 @@ export class Bank extends DurableObject<BankEnv> {
         this.sql.exec("UPDATE txns SET removed = 1, seq = ? WHERE id = ?", this.nextSeq(), id);
         changed++;
       }
-      for (const a of accounts) {
-        this.sql.exec(`INSERT INTO accounts (account_id, item_id, name, mask, type, subtype, current, available, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(account_id) DO UPDATE SET name = excluded.name, mask = excluded.mask, type = excluded.type, subtype = excluded.subtype,
-              current = excluded.current, available = excluded.available, updated = excluded.updated`,
-          clip(a.account_id, 80), itemId, clip(a.name || a.official_name || "Account", 60), clip(a.mask ?? "", 8), clip(a.type ?? "", 20), clip(a.subtype ?? "", 30),
-          a.balances?.current ?? null, a.balances?.available ?? null, Date.now());
-      }
+      this.saveAccounts(itemId, accounts);
       this.sql.exec("UPDATE items SET cursor = ?, status = 'ok', error = '', update_status = ?, last_sync = ? WHERE item_id = ?", cursor, status, Date.now(), itemId);
     });
+    await this.ask(itemId, it.env as PlaidEnv, String(it.access_token));
     return changed;
   }
 
@@ -237,7 +282,7 @@ export class Bank extends DurableObject<BankEnv> {
   }
 
   status(): Row {
-    const items = this.sql.exec("SELECT item_id, env, inst_name, status, error, update_status, last_sync FROM items ORDER BY created_at").toArray();
+    const items = this.sql.exec("SELECT item_id, env, inst_name, status, error, update_status, last_sync FROM items ORDER BY created_at").toArray().map((i) => ({ ...i, bank_at: this.heard(String(i.item_id)) }));
     const accounts = this.sql.exec("SELECT account_id, item_id, name, mask, type, subtype, current, available, updated FROM accounts").toArray();
     const c = this.sql.exec("SELECT COUNT(*) AS n, MAX(date) AS newest FROM txns WHERE removed = 0").one();
     return {
@@ -247,7 +292,7 @@ export class Bank extends DurableObject<BankEnv> {
       items: JSON.stringify(items), accounts: JSON.stringify(accounts),
       count: Number(c.n) || 0, newest: (c.newest as string | null) ?? null,
       seq: Number(this.meta("seq") || 0), prod_used: Number(this.meta("prod_links") || 0), prod_limit: PROD_LINK_LIMIT,
-      last_run: Number(this.meta("last_run") || 0),
+      last_run: Number(this.meta("last_run") || 0), sheet: JSON.stringify(this.desk.info()),
     };
   }
 
@@ -341,7 +386,7 @@ export async function bankFetch(req: Request, env: BankEnv, op: string): Promise
 
 /** status() packs lists as JSON strings (Durable Object replies must be plain values); unpack them for the phone. */
 function unpack(r: Row) {
-  return { ...r, items: JSON.parse(String(r.items || "[]")), accounts: JSON.parse(String(r.accounts || "[]")) };
+  return { ...r, items: JSON.parse(String(r.items || "[]")), accounts: JSON.parse(String(r.accounts || "[]")), ...(r.sheet ? { sheet: JSON.parse(String(r.sheet)) } : {}) };
 }
 
 export async function bankCron(env: BankEnv): Promise<void> {

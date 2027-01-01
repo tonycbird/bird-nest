@@ -2,7 +2,40 @@
 
 Start every session with ROADMAP.md (the plan and its log); end it by updating that log.
 
-## Today is an open hand · Dec 30 (cloud), waiting for his push
+## Money audit · Jan 1, 2027 (cloud), ready to push
+His words: "Audit and fix the financial side of my app, Perch… it should warn me about bills and money problems before they happen. A wrong number or a missed alert is the worst kind of failure." The report, with every bug, how to see it and where it was: https://claude.ai/artifact/7JBEapqfE9tmEb4fosrJQF
+
+- [x] **Which payment paid which bill** (money-core.js `billBook`). It went by calendar month and bucket, so rent paid on the 31st was due again on the 1st, and a co-pay paid the dental plan. Now each payment is matched to one due day by amount, day and place: two bills at once, one bill in halves, a card he always overpays, a payment the bank sent back, a store with a yearly fee, a price that changed.
+- [x] **One number to live on**, the same in Today, Money, Talk, the alerts and Abby's sheet. A check that lands early or comes in bigger counts once. A late bill keeps counting until it's paid (back to the first of last month).
+- [x] **Alerts that aren't lost.** Tried again when the push service hiccups, kept when the phone's address changes, waiting for a phone that's off, one of their own for each bill, planned five weeks ahead, called off the moment he taps Paid. Buzz off and on plans them all again.
+- [x] **Old bank numbers say so.** The helper asks Plaid when it last reached the bank (`bank_at`), a pull that failed isn't "just now", and Today, Money, Talk and the low-balance page say "Sign in to your bank again" or "No bank update since Jan 7". The bank is asked first when he opens Perch, not last.
+- [x] **Edits that stick.** A save that fails says so (src/lib/saves.ts). Undo puts back everything it touched (a bucket, a card, "moved to cards"). A bill that moves to another bucket takes its payments along. A second device waits to hear from the first before it writes a new month.
+- [x] **Four things he was asked** (the report, "Your call"). He wrote "do all upgrades" (Jan 1), taken as a yes to all four of Claude's picks. A late bill stays on Today until it's paid or he says so, and it's the same list in the line, the sheet, the badge, the Morning and Talk (budget.ts `openBills`). Moving one purchase moves only that one; the ones with no bucket yet and new ones go by the new rule (`sortPurchase`). A paid mark on a bill that comes twice a month carries its due day (`due`, one added field; marks from before go to the nearest due day). One buzz when the bank wants him to sign in again (worker/index.ts `tellLogin`), and one more only if it breaks again.
+- **The measuring stick**: tests/fixtures/fake-month.py works out a made-up January apart from Perch. tests/fake-month.test.ts lives it through the code, tests/e2e/fake-month.e2e.cjs reads it off the screens, tests/e2e/live-month.e2e.cjs lives it by tapping. tests/which-payment.test.ts: 600 homes where the answers are known. tests/money-audit.test.ts: the bugs by their number; 49 of its 53 tests fail on the version before (git tag `before-money-fixes`), the other four keep what already worked. Every one of the 38 has a check somewhere that fails on that version: the helper's in push-helper and bank-helper, the ones on a screen in the money-audit walk, two devices in twoway, the bank first in bank.
+- Before the fixes the fake month was wrong on 32 of 37 mornings and lost 9 of 25 alerts. After: none and none. Of 9,000 bills in tidy made-up homes, 527 were called wrong before, 0 after.
+- Checks: 1,743 unit tests (Pacific and UTC), every browser walk (59, three new), Safari's engine (111 checks), a crawl of 440 screens with random taps, the database steps, and the helper run for real (129 checks).
+- **Updated in place**, from the version that's live (975e2ce) to this one, mid-January of the fake month: his phone kept what he'd done and was right every morning after, 19 alerts of 19 (live-month.e2e.cjs with OLD and NEW); the helper kept the bank link, his phone's address and the alerts it had planned. Run it before a push that touches money. No database step. No change to the scheduled tasks.
+- Left alone on purpose: an alert planned the night before can buzz for a bill that cleared overnight if Perch stays closed until 8 (a false alarm beats a missed one); a paycheck that never lands still counts in the month's "In"; two devices changing one month in the same minute, the later one wins.
+- Honest: still made-up money. His real bank, his lock screen and Abby's real sheet can't be reached from here. For the first week, look at the bank next to "to live on".
+
+## Money for two · Dec 31 (cloud), ready to push
+His words: "My wife is ready to attempt budgetting. How close are we to finalizing money?" Then: "build an updating spreadsheet with graphs on google drive for my wife to look at and question. Then Perch will update it daily in the morning to indicate our buckets." Then: "lets go ahead and accomplish some roadmap items."
+
+- [x] **Buckets he can change** (src/ui/BucketForm.tsx, budget.ts): add, rename, move to another group, put away, bring back. Not while a bill is paid from it. One that went over has "Cover it from". The word is "bucket" everywhere now.
+- [x] **By voice** (src/lib/bucket-words.ts): "Move $40 from dining to groceries", "Cover dining from groceries", "Add $50 to groceries", "Add a bucket for the dog, $45", "Set groceries to 650". In a dump too. Always with Undo, and never more than a bucket has. Strict on purpose: "a bucket for the leak", "a bucket list" and "change gym to 630" stay what they were.
+- [x] **One purchase in several buckets** (SortCard "Split it"): $60 groceries, $24.20 household. The parts sit on the sort row (`parts`), and `placeAll` turns them into lines, so every sum just works.
+- [x] **Leftovers that wait** (a switch on each bucket). Worked out live since the fresh start, never saved. A month that went over starts clean. Money waiting comes off "to live on".
+- [x] **Numbers he sets are his again next month** ("yours"). The rest is still suggested.
+- [x] **Abby's sheet** (src/lib/sheet*.ts, worker/sheet.ts, sheet/perch-sheet.js, src/screens/AbbySheet.tsx). Settings → Abby's sheet gives one script to paste into a blank Google Sheet, once. It builds its own tabs (Buckets, Bills, Purchases, Graphs) and asks Perch for the numbers every hour and whenever it's opened. The phone leaves a small kit with the helper after each budget change; the helper does the sums beside the bank's copy, with no phone open. What she types in the blue column buzzes his phone ("Abby asks", held until 7 AM at night), waits on Today and Money, and his answer lands next to her question. The key in the sheet opens only the sheet: no bank, no budget changes. A new layout never needs a new paste.
+- [x] **Sunday's money page** in Plan your week (src/screens/MoneyWeek.tsx, src/lib/week-money.ts): what last week took, this week's bills and payday, what's worth a look, and "Text Abby". It only compares when the news is good.
+- [x] **Every month** (Money, at the bottom; src/lib/subs.ts): what goes out by itself, found in the bank's list, and what went up.
+- [x] **Money comes on by itself on his other devices** once a month has begun on one of them (focus.ts `moneyFollows`), so the sheet's set-up is there on his computer. Turned off on one, it stays off on that one.
+- Turn it on: push. On the phone: Settings → Coming later → Money, then Start January. On the computer: Money → Abby's sheet. **No database step.**
+- Checks: 1,674 unit tests (Pacific and UTC), every browser walk (57, four new), three more sizes for the new screens, a crawl of every screen with random taps, Safari's engine (111 checks, 15 new), and the helper run for real (112 checks: a question typed on the sheet buzzed a phone). The script is type-checked against Google's own list and run in a strict stand-in for Google Sheets.
+- Honest: **the script has never run in a real Google Sheet, and Money has never seen his real numbers.** January is the shakedown. If Google blocks the script on his account, Claude's morning run can fill the sheet instead (that changes a scheduled task: ask first).
+- Fixed on the way: anything opened from inside the Morning, Close the day or Plan your week ("2 invites to answer") opened behind the page, so the tap did nothing; "Next" ran off the side on a small phone (tests/e2e/feet.e2e.cjs measures every page now); an empty "Give your tasks a day" page; "1 meetings".
+
+## Today is an open hand · Dec 30 (cloud), pushed Dec 31
 His words: "The layout of today is so strange? And doesn't make sense. Also remember I haven't worked out since we started this. So how can we design it about what I'm actually doing? And allowing the fluff to be accepted the night before?" Then: "in the morning I want to be able to review my day, and make changes to where I see fit. I begin my day around 6am now. So stop being so locked into things, and treat my day like an open hand with opportunity, and the pieces all spread around."
 
 - [x] Only what's real lands by itself: his calendar, work, the drives, home, handyman days, and what he made weekly. Devotional, study, the gym and winding down are **extras**: they wait for a yes (src/lib/extras.ts). One he never picks stops asking after two weeks. The gym starts resting.
@@ -18,7 +51,7 @@ His words: "The layout of today is so strange? And doesn't make sense. Also reme
 - Checks: 1,583 unit tests (Pacific and UTC), every browser walk (one new, 44 checks, with real finger gestures), nine device sizes in both looks, a crawl of 440 screens with random taps, Safari's engine (96 checks), and the helper run for real (63 checks). tests/names.test.ts keeps Today's class names off other screens (they had leaked: Money's "Not spending" couldn't be tapped).
 - Fixed on the way: a drive moved earlier for a huddle, and the top still said the old time; two headings while a dump is sorted; a bill due today sat at 7:30 AM and was gone by 7:45 (it's a loose piece now); a meeting's name was chopped at 48 letters, in the middle of a word (whole now, it wraps); "Open until 6:30" at six in the morning, when it meant tonight (it says PM); the sleeping bird covered his own nest.
 
-## Heard right · Dec 29, evening (cloud), waiting for his push
+## Heard right · Dec 29, evening (cloud), pushed Dec 31
 His words: "I say that I have something at 6:30 in the morning at automatically pinned it to p.m… dial in the brain dump feature… take as much time to fix this." And: the date box picks a day by itself; "I really really hate all the voices that sound super robotic."
 
 - [x] Times and days the way he says them (src/lib/hear.ts, when.ts). 6:30 in the morning is 6:30 AM. When he doesn't say which half of the day and it could be either, the card shows it with the other one a tap away.
@@ -50,7 +83,7 @@ His words: "Let's build the top 5 next." The why and the sketches: https://claud
 - Checks: 1,231 unit tests (Pacific and UTC), every browser walk, Safari's engine, the database steps, and a crawl of every screen including 15 new ones with long names and big numbers. New walks: headsup, guard, debt, jobmoney.
 - Fixed on the way: "by January 8" became a task for that day instead of due; repeating tasks buzzed once; Talk's button said "Claude answered" when it was Perch.
 
-## Soft · Dec 28 (cloud), waiting for his push
+## Soft · Dec 28 (cloud), pushed
 His words: "Let's make this flowey! I really enjoy the soft flow apps. Things that feel streamline and are designed to be airy."
 
 - [x] Movement (src/lib/flow.ts): whatever leaves eases out. Sheets slide away, flows and toasts fade, a dragged sheet leaves from where his finger let go. A flow's pages slide on and back while its frame stays still. The next tap works right away. Off when the iPhone asks for less motion.
@@ -65,7 +98,7 @@ His words: "Let's make this flowey! I really enjoy the soft flow apps. Things th
 - [x] "Start the Smith job, deck repair" starts the clock and names the job.
 - Fixed on the way: day names in Ahead were centered; time and date fields ran past the edge on the smallest phone; Undo was hard to read on the toast by day. The old bottom bar's leftover styles are gone.
 
-## Money in the day · Dec 27 (cloud), built, switched off, waiting for his push
+## Money in the day · Dec 27 (cloud), built, switched off, pushed
 His words: "Yes, I want to optimize our finances through our daily setting."
 
 - [x] One number to live on, the same everywhere (money-core payPeriod, src/lib/money-words.ts): what the bank really has, less the bills still to come, less what the next check can't cover, until payday. Right even when nothing is sorted. No bank balance in the last 36 hours: the paycheck's own math. A payment that's surely a bill counts once while it waits to be placed.
@@ -77,7 +110,7 @@ His words: "Yes, I want to optimize our finances through our daily setting."
 - Fixed on the way: a bill whose payment was in the bank but not placed was called late; an extra payoff he made wasn't counted as spent; a bill that cost more than expected was counted at the old amount.
 - Not testable here: his real numbers (all tests use made-up ones), a real payday landing.
 
-## A real bird · Dec 26, evening (cloud), waiting for his push
+## A real bird · Dec 26, evening (cloud), pushed
 His words: "Could we design the bird to be legit? Making it not just with Claude shapes but very design friendly?"
 
 - [x] He's a mountain bluebird now, Idaho's state bird, the one that sits on wires. Drawn feather by feather (src/ui/feathers.ts, Bird.tsx): blue on top, white below, rows of wing feathers, a slim tail, feet that hold the wire. She's gray with blue wings; the little one is a spotted fledgling.
@@ -88,7 +121,7 @@ His words: "Could we design the bird to be legit? Making it not just with Claude
 - [x] He fidgets while Anthony is around, then sits still, so a page left open on the Mac costs next to nothing.
 - Fixed on the way: leaving Perch in a Safari tab the moment it opened could lock its storage, so the next Perch couldn't save (src/lib/leave.ts; the home-screen app was never at risk). Plan your week sometimes skipped the Last week page. His wins and Out loud could slide 4 px sideways. "Start a job" broke mid-word on the smallest phone.
 
-## The fun of it · Dec 26, later (cloud), waiting for his push
+## The fun of it · Dec 26, later (cloud), pushed
 His words: "We can build for a solid 4 days before I push. So no activity only building! I want this to be dinamite and so fun to work with."
 
 Built:
@@ -104,7 +137,7 @@ Built:
 Tested: 1,004 unit tests (Pacific, UTC, Safari's JavaScript), 321 everyday phrases said and undone for real, all 42 screen test files on Chrome, 69 checks in Safari's engine, two devices sharing a pretend cloud (photos too). Opens about 6% slower than before (measured, slowed-down phone).
 Not testable here: a real iPhone's voice, its tick, its camera, a real text.
 
-## Perch remembers, and the rest of Next · Dec 26 night (cloud), waiting for his push
+## Perch remembers, and the rest of Next · Dec 26 night (cloud), pushed
 His words: "Start on perch remembers. Just keep building and building. It will be some time before I can push and test. So let's take this time and bulletproof this thing!"
 
 Built:
@@ -120,7 +153,7 @@ Built:
 Tested: 895 unit tests (Pacific, UTC, and Safari's JavaScript engine), 282 everyday phrases frozen in tests/everyday.txt and each said and undone for real, two pretend devices over 1,500 random rounds, all 38 screen test files on Chrome, two browsers sharing one pretend cloud, the day in Safari's engine at 9 sizes and with no signal, every database step.
 Not testable here: a real iPhone, a real buzz, his real Google calendar, two real devices on the real Supabase, Firefox.
 
-## Tested on every platform, and what that turned up · Dec 26 (cloud), waiting for his push
+## Tested on every platform, and what that turned up · Dec 26 (cloud), pushed
 His words: "What else should we build before this push. Please run test on all platforms to insure it is properly working. Then brainstorm all activity to insure this is a fundamental app for productivity and efficiency."
 
 Found and fixed:
@@ -140,7 +173,7 @@ Checked:
 - [x] The helper for real (wrangler): courier 34, push 28, bank 30. Database 0001 to 0010 in order, 0010 twice (tests/sql/run.sh). Claude's runs: Day brief, Calendar + Slack and Weekly prep all succeeded on their last run.
 - Not checked here: a real iPhone, a real buzz landing on it, his real calendar feed, Firefox.
 
-## The sunrise wears today's weather · Dec 26 (cloud), waiting for his push
+## The sunrise wears today's weather · Dec 26 (cloud), pushed
 His words: "Let's continue with everything we had. But on the morning screen I want the image of the sun rising to imitate the weather for that day."
 
 - [x] src/ui/Sky.tsx: the sun comes up behind the hills and pines into today's weather. Clear, partly cloudy, cloudy, fog, drizzle, rain (light to downpour), freezing rain (drops and ice), snow (light to heavy, white hills), storms (a bolt, one soft flash every 7 s). Freezing days frost the hills; 88° and up warms the sky. Night and day looks. Shapes carry it, never color alone.
@@ -150,7 +183,7 @@ His words: "Let's continue with everything we had. But on the morning screen I w
 - [x] Tests: tests/morning.test.ts (every weather code 0 to 99 agrees with the card), e2e sky (15 kinds of day, dark + light). 409 unit (UTC + Pacific), all 31 e2e files, build.
 - The cloud workspace was reset; it was rebuilt from GitHub main + perch-update.tar.gz (nothing lost).
 
-## Date day · Dec 15 (cloud), waiting for his push
+## Date day · Dec 15 (cloud), pushed
 His words: "We are going to add 'date day challenge' into either Monday or Tuesday each week. This will be corresponding with a gift we got called 'it's a date!' Where we select one from the box and we must do it." His picks: choose the day each Sunday, no set time, nothing saved (just remind).
 
 - [x] src/lib/dateday.ts: settings "dateday" {week, day} (synced); Monday or Tuesday of the coming week; done is on this phone only.
@@ -160,7 +193,7 @@ His words: "We are going to add 'date day challenge' into either Monday or Tuesd
 - [x] Talk: "date day Tuesday", "no date day this week".
 - [x] Tests: tests/dateday.test.ts, e2e dateday (light + dark; the line was squashed at first, fixed). 401 unit (UTC + Pacific), all 30 e2e files, build.
 
-## The dump, bulletproof · Dec 14 (cloud), waiting for his push
+## The dump, bulletproof · Dec 14 (cloud), pushed
 His words: "As you can tell dump is still not working." (his Talk screenshot: a spoken to-do list for tomorrow came back as "What time is this is my to-do list…?") Then: "Take an incredible amount of time today really improving this system… Make this effect bullet proof. This is the bread and butter of this app."
 
 - [x] Why: Talk read "tomorrow" + "breakfast" (in "breakfast sausages") as a calendar plan. Now a list is never a plan: talk-words listStrength (2 = a list: "to-do list"/"my list", 3+ things, 22+ words with 2 things, or 40+ words) → the dump opens with it, already sorting (Talk closes; openDumpSorting). planOf only reads one short line (≤ 20 words, one sentence). Two things in a short line still get the "Sort them?" offer. The hint says "A list · Perch sorts it in the dump".
@@ -169,7 +202,7 @@ His words: "As you can tell dump is still not working." (his Talk screenshot: a 
 - [x] AI: his Dec 14 dump is the third worked example; rules for order words and dictation slips; the AI gets the fixed text, and checkAi accepts words dictation meant (so a right answer isn't thrown away).
 - [x] Tests: tests/dump-corpus.test.ts (600 + 800 + 500 generated spoken lists, every thing found once with its day, nothing extra; Talk routes every 3+ thing list to the dump), tests/dictation.test.ts, ai-sort (Dec 14 answer kept), e2e dump-talk (his words in Talk → 10 clean things for Tuesday → put away). 397 unit, 29 e2e files.
 
-## The Now list from ROADMAP.md · Dec 13 (cloud), waiting for his push
+## The Now list from ROADMAP.md · Dec 13 (cloud), pushed
 His words after the review: "Let's do this all!"
 
 - [x] N1 Plans reach Google: ADD HIS PLANS switched on in the live Day brief + Slack, Calendar + Slack and Evening runs (prompts = claude/tasks templates; key never shown)
@@ -182,7 +215,7 @@ His words after the review: "Let's do this all!"
 - [x] Tests: 385 unit (UTC + Pacific), SQL incl. live-calendar.test.sql, worker tsc, helper 34/34 (calendar + dump routes), all 28 e2e incl. closeday (27 checks), audit (Settings, Close the day) clean.
 
 
-## The Morning, a prayer list, and the keyboard · Dec 12 (cloud), waiting for his push
+## The Morning, a prayer list, and the keyboard · Dec 12 (cloud), pushed
 His words: "Let's build something beautiful overnight. Build a feature that you know I will use." Then: "Absolutely prayer list and morning devo… after run deep tests and design + code bug fixes. Please fix the way the keyboard interacts… in talk it covers the bottom messages." In the morning: "I want to remove all biblical verse of the day / bible info. I ordered a 365 devotional book and I think it would be a good reminder to hit that first instead of being fed something different. One concept I think is key, is an ever going prayer list. Something that I add in prayers, and add notes for specifics." And: "I don't like how the head notification bubble is sitting inside the talk button."
 
 - [x] The Morning (five minutes, six steps): 1. Good morning, Anthony, a sunrise, the weather in Coeur d'Alene and a heads-up for his work (snow: "Clear and salt the walks" as a task in one tap; snow tomorrow, freezing rain, ice, rain, heat, bitter cold). 2. Your devotional: start with his book, today's date and day of 365, "I read it" (no Scripture of Perch's own). 3. Pray: his whole prayer list. 4. Your day: the River, plus what needs him (invites, confirms, bills due). 5. Empty your head: the dump. 6. Your one thing: it sits at the top of Today until it's done
@@ -209,7 +242,7 @@ His words: "lets truly hone in on productivity, and calendar management… I wou
 - [ ] He pastes supabase/migrations/0009_calendar.sql, pushes, opens Perch twice
 - [ ] His OK to add ADD HIS PLANS to the live Day brief + Slack, Calendar + Slack and Evening runs (templates in claude/tasks/ are ready). Until then plans show on Perch but don't reach Google
 
-## Night look and whole titles · Dec 11 (cloud), waiting for his push
+## Night look and whole titles · Dec 11 (cloud), pushed
 He said the dark mode was "just too dark. No one likes a black app", and asked for tasks to wrap instead of ending in "…". He picked Midnight blue from four looks on his real screens, then asked for research on productivity colors first.
 
 - [x] Research (summary in DECISIONS): no pure black at night (white on black blurs and tires eyes; Material uses dark gray, many add a little blue); blue is linked with calm and focus and is the hue red-green color blindness changes least; blue + amber/orange is the pair he tells apart best; red reads as failure and stop (avoid for tasks); green has weak evidence and he can't tell it from red. Color effects on performance are small and disputed: comfort and clarity matter more than "productive colors"
@@ -219,7 +252,7 @@ He said the dark mode was "just too dark. No one likes a black app", and asked f
 - [x] Checks: 338 unit, all 21 e2e, audit 390 dark and 375 light (only the old known items)
 - [ ] He pushes, opens Perch twice
 
-## Brain dump that splits right: AI first, the phone underneath · Dec 11 (cloud), waiting for his push
+## Brain dump that splits right: AI first, the phone underneath · Dec 11 (cloud), pushed
 He sent his real dictated work dump and what came out (9 things: "Go through", "Go around", "Clean make sure that all t…", "Believe that is all"…) and asked: "Please create a bulletproof system receive my dialog and separate it into tasks." His pick: AI first, the phone's own sorter as backup.
 
 - [x] AI first: Sort sends the dump to the helper (/api/sort), which asks Cloudflare's own AI (Workers AI, Llama 3.3 70B, JSON answers; no key, part of his Cloudflare account; Cloudflare doesn't keep or train on it). Rules plus two worked examples (his real Dec 11 dump first). Signed in only; capped at 60 a day for him and 140 for everyone (about 65 neurons each; 10,000 a day are free)
@@ -261,7 +294,7 @@ He picked: Slack in, answer invites in one tap, leave-by buzzes, double-bookings
 - [x] Tests: SQL assistant.test.sql, unit +5 (assistant.test.ts), courier test 22/22 (cancel + replace), answers.e2e (new), all e2e
 - [x] He pasted 0007 and pushed (eff691b); both old runs are off (his OK, Dec 10)
 
-## Scheduling first · Dec 9 (cloud), with the Secretary, waiting for his push
+## Scheduling first · Dec 9 (cloud), with the Secretary, pushed
 He said: "No, I don't want to implement grocery yet. I want to be able to control this. Let's streamline all focus onto scheduling, then when this is at a healthy level we will introduce budget / financials, then grocery." His picks: set Money aside, hide the grocery list, remove Claude's grocery items.
 
 - [x] Money waits: no Money tab (Settings takes its place in the tab bar), no money line on Today, no bill reminders on the River (open ones come off), no Bank card. Nothing deleted; the bank keeps syncing quietly
@@ -284,7 +317,7 @@ Dec 9 he said Nest "takes a lot of work in order to operate. My aim is to make t
 - [x] Tests: SQL (secretary.test.sql), unit +11 (fit-around), Worker courier integration (20 checks), fit-around.e2e, all e2e, push/bank helper tests
 - [ ] He pastes supabase/migrations/0006_secretary.sql in Supabase, then pushes (GitHub Desktop). The phone links itself the next time Nest opens
 
-## Keep up · Dec 2 (cloud), waiting for his push
+## Keep up · Dec 2 (cloud), pushed
 Dec 2 he said: "This app is struggling to keep up. Brain dump is not working and is missing all my dumps still, and I'm missing a tremendous amount of meetings." Live data: his phone hadn't synced since Sun Nov 29 9:39 AM (no blocks for Dec 2 in the cloud, a Claude task still waiting), 0 reports. Google: his meetings are on anthony@theheart.online (invites land there); the all-staff ones are on the church calendar too, under the same event id, and the cache keeps one name per event (last write wins), so one of his meetings could be filed under the church calendar and never land.
 
 - [x] Talk keeps every word: iPhone often never marks speech "final", and the old code only kept finals, so a whole talked dump could vanish on Stop. Now live words are handed over when listening ends, on Stop (after 1.2 s for a late final), or on an error; finals once, no doubles; what Talk hears goes straight into the saved draft

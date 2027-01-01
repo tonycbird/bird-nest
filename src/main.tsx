@@ -17,6 +17,7 @@ import { installUpdates } from "./lib/update";
 import { installKeyboard } from "./lib/keyboard";
 import { letGoOnLeave } from "./lib/leave";
 import { installFlow } from "./lib/flow";
+import { installSaves } from "./lib/saves";
 
 /** If a screen throws, show the error and the way out instead of an empty page. */
 class Rescue extends Component<{ children: ReactNode }, { err: string | null }> {
@@ -35,6 +36,7 @@ letGoOnLeave(); // before the first save
 try { installUpdates(); } catch (e) { console.error(e); }
 
 try { installTesting(); } catch (e) { console.error(e); }
+try { installSaves(); } catch (e) { console.error(e); } // a save that fails says so
 try { installTheme(); } catch (e) { console.error(e); }
 try { installFlow(); } catch (e) { console.error(e); } // what leaves eases out (Dec 28)
 try { installSheetSwipe(); } catch (e) { console.error(e); }

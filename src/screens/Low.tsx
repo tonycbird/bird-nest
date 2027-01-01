@@ -2,7 +2,7 @@
    a pattern (never only a color), what comes out, and one thing to do about it. */
 import { AHEAD, lowFix, lowTitle, lowWhy, type LowDay } from "../lib/low";
 import { $ } from "../lib/afford";
-import { dayWord, useMoneyNow } from "../lib/money-day";
+import { dayWord, quietWords, useMoneyNow } from "../lib/money-day";
 import { owed, total, usd, useJobs } from "../lib/jobs";
 import { closeOverlay, openOverlay } from "../head/useHead";
 import { keyLabel, today as todayKey } from "../lib/time";
@@ -24,7 +24,7 @@ export function LowSheet() {
       <div className="sheet has-x tall low" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Until payday">
         <button className="sheet-x" aria-label="Close" onClick={closeOverlay}><Icon n="close" size={18} tone={false} /></button>
         <h2>{l ? lowTitle(l, day) : k ? "You're clear to payday" : "Until payday"}</h2>
-        <p className="lede">{l ? lowWhy(l) : k?.least ? `The lowest is about ${$(k.least.balance)}, ${dayWord(k.least.date, day)}.` : "Perch needs a fresh balance from your bank to see this. It checks a few times a day."}</p>
+        <p className="lede">{l ? lowWhy(l) : k?.least ? `The lowest is about ${$(k.least.balance)}, ${dayWord(k.least.date, day)}.` : m?.quiet ? `${quietWords(m.quiet, day)}. ${m.quiet.login ? "It's in Settings, under Bank." : "Perch needs a fresh balance to see this, and keeps checking."}` : "Perch needs a fresh balance from your bank to see this. It checks a few times a day."}</p>
         {days.length > 1 && (
           <div className={"lw-bars" + (days.length > 9 ? " many" : "")} role="img" aria-label={days.map((d) => `${WEEKDAY[dowOf(d.date)]} ${d.balance < -0.5 ? `${$(-d.balance)} short` : $(d.balance)}`).join(", ")}>
             {days.map((d) => <span key={d.date} className={"lw-b" + (d.balance < -0.5 ? " short" : "") + (d.in ? " pay" : "")}><i style={{ height: `calc((100% - 42px) * ${d.balance < -0.5 ? 0.12 : Math.min(1, Math.max(0.06, (d.balance / most) * 0.94)).toFixed(3)})` }} /><small>{WEEKDAY[dowOf(d.date)].slice(0, days.length > 9 ? 1 : 3)}</small><em>{word(d)}</em></span>)}

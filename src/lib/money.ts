@@ -3,7 +3,7 @@
    Bird Budgeting stays the place to import, label and mark bills paid. */
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "./db";
-import { addBlock } from "./river";
+import { addBlock, softDelete } from "./river";
 import { today as riverToday } from "./time";
 
 export interface MoneyCategory { id: string; name: string; budget: number; spent: number; left: number }
@@ -34,10 +34,11 @@ export interface MoneySummary {
   trends?: import("./money-core.js").Trends;
 }
 
+/** "$1,250" or "$85.00"; `round`: whole dollars. An exact amount keeps its cents at any size ("$1,700.50"), and nothing is ever "−$0". */
 export const fmtMoney = (n: number, round = false) => {
-  const v = Math.abs(n);
-  const s = round || v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return (n < 0 ? "−$" : "$") + s;
+  const v = Math.abs(n), whole = round || (v >= 1000 && Math.abs(v - Math.round(v)) < 0.005);
+  const s = whole ? Math.round(v).toLocaleString("en-US") : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n < 0 && !/^[0.,]+$/.test(s) ? "−$" : "$") + s;
 };
 
 export function useMoney(): { summary: MoneySummary | null; updated: string | null; ready: boolean } {
@@ -69,12 +70,23 @@ export function isCurrent(s: MoneySummary | null, day = riverToday()): s is Mone
 const pad = (n: number) => String(n).padStart(2, "0");
 const hhmm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
-/** Bills due today → small money blocks on the River ("Open ICCU · Pay $65 · Mark paid in Budget").
+/** Blocks for these bills come off the day, when he hasn't touched them: the bill is paid. Returns the ones it took (for undo). */
+export async function billsOffDay(day: string, paid: (billId: string) => boolean): Promise<string[]> {
+  const took: string[] = [];
+  for (const b of await db.blocks.where("day").equals(day).toArray()) {
+    if (b.source_type !== "bill" || b.deleted_at || b.status !== "open" || !paid(String(b.source_id ?? "").split("|")[1] ?? "")) continue;
+    await softDelete(b.id); took.push(b.id);
+  }
+  return took;
+}
+/** Bills due today → small money blocks on the River ("Open ICCU · Pay $65"), and one that's been paid since comes off.
     Once per bill per day: a block you delete stays deleted. Only from a summary made today. */
 export async function placeBillBlocks(day: string = riverToday()): Promise<number> {
   const row = await db.money.get("summary");
   const s = row?.data;
-  if (!s || s.today !== day || !s.due_today?.length) return 0;
+  if (!s || s.today !== day || !s.due_today) return 0;
+  const due = new Set(s.due_today.map((b) => b.id));
+  await billsOffDay(day, (id) => !due.has(id));
   const blocks = await db.blocks.where("day").equals(day).toArray();
   const placed = new Set(blocks.filter((b) => b.source_type === "bill").map((b) => b.source_id)); // deleted ones count too
   let at = 7 * 60 + 30, n = 0;

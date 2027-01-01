@@ -181,6 +181,10 @@ button.nx.nx-strip{width:calc(100% + 28px);}
 .flow-foot .btn.quiet{padding-left:0; font-weight:500;}
 .dump-tools{margin-top:14px;}
 .flow-foot .btn:not(.quiet):last-child{min-width:54%;}
+/* two real buttons side by side ("Text Abby", "Next"): the main one takes what's left, and nothing runs off a small phone */
+.flow-foot .row:has(> .btn:not(.quiet) ~ .btn) > .grow{display:none;}
+.flow-foot .row:has(> .btn:not(.quiet) ~ .btn) > .btn{min-width:0; padding:0 20px; white-space:nowrap;}
+.flow-foot .row:has(> .btn:not(.quiet) ~ .btn) > .btn.primary{flex:1;}
 /* Close the day opens on the Morning's hills at dusk */
 .cd-sky{--s1:#8FA6E0; --s2:#C9C4EA; --s3:#FFD9B8; --hb:#8D9CCB; --hf:#5D6FA6;}
 :root[data-theme="dark"] .cd-sky{--s1:#1E2952; --s2:#33396E; --s3:#7A5C7E; --hb:#232E54; --hf:#151D35;}
@@ -383,3 +387,5 @@ button.tcard:active{transform:scale(.985);} button.tcard{cursor:pointer; transit
 .ex-b{padding:0 0 16px;} .ex-b .quiet{margin:0 0 10px;} .ex-b .kv{border-bottom:0;}
 @media (max-width:374px){ .dr{grid-template-columns:40px 34px minmax(0,1fr); column-gap:11px;} .hero-t h2{font-size:var(--t6);} .ps-p{padding:11px 13px;} .dr.one{margin-left:-10px; margin-right:-10px; padding:0 10px;} }
 @media (prefers-reduced-motion:reduce){ .held{transition:none;} }
+/* a pick list looks the same on every device: our field, our small arrow (gray, so it reads in both looks) */
+select.field.field{-webkit-appearance:none; appearance:none; padding-right:40px; text-overflow:ellipsis; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237C86A3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; background-size:16px;}

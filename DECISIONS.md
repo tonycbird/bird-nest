@@ -252,3 +252,25 @@
 | 2026-12-30 | A bill due today is a loose piece, not a 7:30 AM block | He pays it when today suits. At 7:45 it used to be gone. |
 | 2026-12-30 | One line that needs him at a time on Today, the rest behind "2 more" | Three cards in a row read as a wall at 6 AM. |
 | 2026-12-30 | The morning buzz opens Today, not the Morning's first page | He wants to look his day over and move things. The Morning is one tap from there. |
+| 2026-12-31 | Abby's side of Money is a Google Sheet with graphs that Perch fills every morning | His pick over Perch on her phone. She already budgets in Sheets, and she can leave her questions right there. |
+| 2026-12-31 | Abby's sheet asks Perch for its numbers with a small script inside it, instead of Claude filling it each morning | Fresh within the hour, not once a day. No phone open, no scheduled task to change, and her question reaches him in seconds. |
+| 2026-12-31 | The phone sends the helper a small kit; the helper does the sums beside the bank's copy | No database step. The sheet's key opens only the sheet's numbers: it can't reach the bank or change the budget. |
+| 2026-12-31 | What the sheet looks like comes from Perch, not from the pasted script | He pastes once. A new layout or graph needs a push, never a new paste. |
+| 2026-12-31 | Leftovers are worked out each time, never saved | A purchase sorted late changes last month. A saved leftover would be wrong from then on. |
+| 2026-12-31 | A bucket that went over starts the next month clean | Starting February in the hole is how people quit. "Cover it from" settles it in the month it happened. |
+| 2026-12-31 | A split purchase keeps its biggest bucket as the main one | An older Perch on another device still counts it somewhere sensible instead of losing it. |
+| 2026-12-31 | A number he sets comes back next month as his | He decided it once. Perch suggests only the ones he left alone. |
+| 2026-12-31 | Starting a month on one device turns Money on everywhere he's signed in | The sheet is set up on the computer. A switch he'd have to find twice is a step he'd miss. |
+| 2026-12-31 | Sunday's money page compares with the week before only when it's less | It's for the two of them to look at together. Not a scolding. |
+| 2027-01-01 | A bill is paid by a payment matched to its own due day, not by "something left its bucket this month" (Claude, from the audit) | The old rule was wrong whenever a payment crossed a month, two bills shared a bucket, or a bucket held anything but the bill. |
+| 2027-01-01 | The matching looks at the 100 days before a payment and the 35 after, and Abby's sheet reads 165 days back | The phone has years of purchases and the helper only what the kit asks for. Looking at the same stretch is what keeps the two equal. |
+| 2027-01-01 | When it can't tell, a bill counts as not paid | A false alarm is one tap. A missed bill is a late fee. |
+| 2027-01-01 | A late bill counts against "to live on" until it's paid, back to the first of last month | It still has to leave the bank. Further back than that, he knows something Perch doesn't. |
+| 2027-01-01 | A balance is as old as Plaid's last visit to the bank, not as Perch's last question | Plaid answers from a saved copy. /item/get says how old it is, and it's free. |
+| 2027-01-01 | The helper tries an alert again for as long as it's still worth sending (a rest timer two minutes, a bill all day) | One hiccup at 8:00 used to lose the alert for good. It keeps a list of what it sent, so nothing comes twice. |
+| 2027-01-01 | Bills are planned five weeks ahead each time | The alerts shouldn't depend on him opening Perch. |
+| 2027-01-01 | A new month isn't written until this device has heard from the others | The newest copy wins, so a second device's guess could replace the month he set. |
+| 2027-01-01 | A late bill stays on Today until it's paid or he taps Paid (he was asked; "do all upgrades") | It used to leave after a week, which looked the same as being paid. |
+| 2027-01-01 | Moving one purchase to another bucket leaves the older ones where they are (he was asked; "do all upgrades") | One tap used to rewrite last month. New ones from that store still follow. |
+| 2027-01-01 | A paid mark keeps its due day when the bill comes twice a month (he was asked; "do all upgrades") | One mark a month couldn't tell two tithes apart. One added field; no database step, and an older Perch still reads it. |
+| 2027-01-01 | One buzz when the bank wants a sign-in, from the helper (he was asked; "do all upgrades") | Until he signs in, every money warning is quiet, and nothing else would tell him. |

@@ -13,7 +13,7 @@ import type { Clock } from "./when";
 import { endOf, startMin } from "./coach";
 import { WEEKDAY, blocksFor, dowOf, kindOf, loadWeek, realFor, swapDay, weekKeyOf } from "./week";
 import { find } from "./remember";
-import { dueBills } from "./budget";
+import { openBills } from "./budget";
 import { dateStore, nameOf, nextOf } from "./dates";
 import { moneyOn, focusNow, groceryOn } from "./focus";
 
@@ -31,7 +31,7 @@ export async function late(today: string): Promise<Reply> {
   const tasks = (await openAll()).filter((t) => !t.grocery && !t.someday);
   const due = tasks.filter((t) => t.due && t.due < today).sort((a, b) => a.due!.localeCompare(b.due!));
   const slid = tasks.filter((t) => !(t.due && t.due < today) && t.when && t.when < today).sort((a, b) => a.when!.localeCompare(b.when!));
-  const bills = moneyOn() || focusNow().bills ? (await dueBills(today, 0, 40).catch(() => [])).filter((b) => !b.paid && b.date < today) : [];
+  const bills = moneyOn() || focusNow().bills ? (await openBills(today).catch(() => [])).filter((b) => b.date < today) : [];
   const from = (d: string) => (d === addDays(today, -1) ? "yesterday" : gap(d, today) < 7 ? WEEKDAY[dowOf(d)] : whenLabel(d, today));
   const n = due.length + slid.length + bills.length;
   if (!n) {

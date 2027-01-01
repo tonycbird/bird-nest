@@ -6,6 +6,7 @@ import { dowOf } from "./week";
 import type { DayKind } from "./week";
 import { affordQ, type AffordQ } from "./afford";
 import { moneyQ, type MoneyQ } from "./money-words";
+import { bucketSaid, type BucketAct } from "./bucket-words";
 import { isPlanTitle, planOf, type Plan } from "./plan-words";
 import { bareOf, hear } from "./hear";
 import { clockMins, dayIn, timeIn, weekdayOn, type Clock } from "./when";
@@ -87,7 +88,7 @@ export type Intent =
   | { k: "dump"; text: string; strong?: boolean }
   | { k: "few"; text: string }                    // two things in one breath, both clear: done right here (Dec 29)
   | { k: "afford"; q: AffordQ }
-  | { k: "money"; q: MoneyQ }
+  | { k: "money"; q: MoneyQ } | { k: "bucket"; act: BucketAct }
   | { k: "plan"; plan: Plan }
   | { k: "planweek" }
   | { k: "dateday"; day: string | null }
@@ -259,7 +260,7 @@ export function understand(raw: string, ctx: Ctx, pieces?: (t: string) => string
   return i;
 }
 /** "We're out of milk and I have a dentist appointment at 3": each half is plain enough to just do. */
-const DOES = new Set<Intent["k"]>(["extra", "skip", "day", "shift", "keepdate", "remind", "remindAt", "waiting", "paid", "pray", "done", "groc"]); // Perch just does these (lib/dump-do.ts)
+const DOES = new Set<Intent["k"]>(["extra", "skip", "day", "shift", "keepdate", "remind", "remindAt", "waiting", "paid", "pray", "done", "groc", "bucket"]); // Perch just does these (lib/dump-do.ts)
 const clearOne = (i: Intent) => DOES.has(i.k) || (i.k === "plan" ? !!i.plan.start : i.k === "task" ? i.sure : i.k === "shop" || i.k === "headsup" || (i.k === "remember" && i.strong));
 function twoOf(said: string, own: string, ctx: Ctx, pieces?: (t: string) => string[]): Intent | null {
   if (!pieces || ctx.part || LIST_TALK.test(said) || said.split(/\s+/).length > 45) return null;
@@ -290,6 +291,9 @@ function read(raw: string, ctx: Ctx, pieces?: (t: string) => string[]): Intent {
   if (/^(?:show me |give me )?(?:some )?(?:more|other) (?:ideas|examples|things (?:you can do|to try))\??$|^what else can (?:you|i) (?:do|say|ask)\??$/.test(plain)) return { k: "help", more: true };
   if (/^(thanks|thank you|thx|ty|ok|okay|k|cool|great|nice|perfect|awesome|got it|sounds good|appreciate it|good|done)( (nest|so much|man|buddy|again))?!*$/.test(plain)) return { k: "thanks" };
   if (/^(hi|hey|hello|yo|good (morning|afternoon|evening)|morning|evening)( (nest|there|buddy))?!*$/.test(plain)) return { k: "hello" };
+
+  // "Move $40 from dining to groceries", "add a bucket for the dog" (Dec 31).
+  if (ctx.envelopes?.length) { const bk = bucketSaid(norm(raw), ctx.envelopes, ctx.part); if (bk) return { k: "bucket", act: bk }; }
 
   // "Study tonight", "gym tomorrow", "my day starts at 6": his extras, said yes to out loud (Dec 30).
   const exc = { today, nowMin: ed.nowMin, extras: ctx.extras }, ex = ctx.plain ? null : extraSaid(said, exc), ex2 = ex || ctx.plain || ctx.part ? null : twoExtras(said, exc);
@@ -379,7 +383,7 @@ function read(raw: string, ctx: Ctx, pieces?: (t: string) => string[]): Intent {
   const sw = /^(?:text|send|share|give)(?: (.+?))? (?:my|our|the) week(?: (?:to|with) (.+))?$/i.exec(said.replace(/[.!?]+$/, ""));
   if (sw && !/^(?:me|you)$/i.test(sw[1] ?? "")) return { k: "shareweek", to: (sw[1] ?? sw[2] ?? "").replace(/^(?:my wife|her)$/i, "Abby") };
   if (/^(?:open|show|see|pull up|go to)(?: me)?(?: the| my)? bills$/.test(plain)) return { k: "open", what: "bills" };
-  if (/^(?:open|show|see|pull up|go to|start)(?: me)?(?: the| my| our)? (?:money|budget|envelopes)$/.test(plain)) return { k: "open", what: "money" };
+  if (/^(?:open|show|see|pull up|go to|start)(?: me)?(?: the| my| our)? (?:money|budget|buckets|envelopes)$/.test(plain)) return { k: "open", what: "money" };
   if (/^(?:open|show|go to)(?: me)?(?: the| my)? settings$/.test(plain)) return { k: "open", what: "settings" };
   const lk = /^(?:(?:turn on|switch to|use|go|change to|make it|set)(?: the)? )?(dark|light|auto(?:matic)?) mode(?: on)?(?:,? please)?$/.exec(plain);
   if (lk) return { k: "look", mode: lk[1].startsWith("auto") ? "auto" : (lk[1] as "dark") };
@@ -705,6 +709,7 @@ export function preview(i: Intent, today: string, labels: string[] = []): string
     case "task": return ["Adds a task", ...labels].join(" · ");
     case "dump": return i.strong ? "A list · Perch sorts it in the dump" : "A few things · Perch offers to sort them";
     case "money": return "Checks the budget";
+    case "bucket": { const a = i.act; return a.do === "add" ? `Adds a bucket${a.name ? `: ${a.name}` : ""}` : a.do === "move" ? (a.amount == null ? `Covers ${a.to} from ${a.from}` : `Moves $${a.amount} from ${a.from} to ${a.to}`) : a.do === "by" ? `Gives ${a.name} $${Math.abs(a.amount)} ${a.amount < 0 ? "less" : "more"}` : `Gives ${a.name} $${a.amount}`; }
     case "afford": return i.q.amount != null ? `Checks the budget · $${i.q.amount}` : "Checks the budget";
     case "plan": return i.plan.start ? `Adds to your calendar · ${DAYW(i.plan.day, today)} ${spanSaid(i.plan.start, i.plan.end)}` : i.plan.allDay ? `Adds to your calendar · ${DAYW(i.plan.day, today)} · all day` : `Adds to your calendar · ${DAYW(i.plan.day, today)} · asks the time`;
     case "planweek": return "Opens Plan your week";

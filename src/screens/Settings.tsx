@@ -18,6 +18,7 @@ import SignIn from "./SignIn";
 import { TestingSettings } from "./Testing";
 import { BuzzCard } from "./BuzzCard";
 import { BankCard } from "./BankCard";
+import { SheetCard } from "./AbbySheet";
 import { LiveCalCard } from "./LiveCalCard";
 import { OnePressCard } from "./OnePressCard";
 import { setFocus, useFocus } from "../lib/focus";
@@ -105,6 +106,7 @@ export default function Settings(props: { email: string; online: boolean }) {
       <OnePressCard />
       <LaterCard />
       {focus.money && <BankCard />}
+      {focus.money && <SheetCard />}
       <TestingSettings />
 
       <div className="lbl">Your data</div>

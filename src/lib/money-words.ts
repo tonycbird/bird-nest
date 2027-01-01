@@ -2,6 +2,7 @@
    same way everywhere: what the bank has, less the bills still to come, less what the next check can't cover, until
    payday. Pure, for tests (money-day.ts has the live side). */
 import { $ } from "./afford";
+import { dayKey } from "./dayKey";
 import type { Paycheck } from "./money-core.js";
 import type { moneyNow } from "./budget";
 import { lowAnswer, lowAsked, lowFix, lowTitle, lowWhy, type Look } from "./low";
@@ -16,6 +17,12 @@ export function dayWord(iso: string, today: string): string {
   return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 1 && n < 7 ? WD[d.getUTCDay()] : `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
+/** The bank has gone quiet (Jan 1, 2027: the money audit). Said wherever a number from it is, so an old one never passes for today's.
+    `short`: on a line of its own, where a sentence won't fit. */
+export function quietWords(q: { login: boolean; at: number }, today: string, short = false): string {
+  if (q.login) return short ? "Sign in to your bank again" : "Your bank needs you to sign in again";
+  return `${short ? "No bank update" : "Nothing from the bank"} since ${dayWord(dayKey(new Date(q.at)), today)}`;
+}
 /** Today's money line: "$937 till Jan 8", and "$72 a day". Short is said in words, never only in a color. */
 export function tillLine(p: Paycheck, today: string): { text: string; day: string; short: boolean } {
   const until = dayWord(p.next.start, today);
@@ -30,7 +37,7 @@ export function moneyLine(m: { pp: Paycheck; low?: Look | null }, today: string)
 /** Where the number comes from, top to bottom, for the card. */
 export function tillMath(p: Paycheck): { label: string; amount: number }[] {
   if (p.bank == null) return [{ label: p.landed > 0 ? "This paycheck" : "Paycheck, expected", amount: p.in }, { label: "Bills", amount: -p.billsTotal }, { label: "Spent", amount: -p.spent }, ...(p.hold > 0 ? [{ label: holdFor(p), amount: -p.hold }] : [])].filter((x, i) => i < 1 || Math.abs(x.amount) >= 0.5);
-  return [{ label: "In the bank", amount: p.bank }, ...(p.coming > 0 ? [{ label: "Paycheck on its way", amount: p.coming }] : []), ...(p.toCome > 0 ? [{ label: "Bills still to come", amount: -p.toCome }] : []), ...(p.hold > 0 ? [{ label: holdFor(p), amount: -p.hold }] : [])];
+  return [{ label: "In the bank", amount: p.bank }, ...(p.coming > 0 ? [{ label: "Paycheck on its way", amount: p.coming }] : []), ...(p.toCome > 0 ? [{ label: "Bills still to come", amount: -p.toCome }] : []), ...(p.aside > 0 ? [{ label: "Waiting in buckets", amount: -p.aside }] : []), ...(p.hold > 0 ? [{ label: holdFor(p), amount: -p.hold }] : [])];
 }
 /** The bill the next check can't carry by itself. */
 export const bigNext = (p: Paycheck) => [...p.next.bills].filter((b) => !b.optional).sort((a, b) => b.amount - a.amount)[0] ?? null;
@@ -41,8 +48,8 @@ export interface PaydayFacts { landed: boolean; in: number; bills: number; billC
 export function paydayOf(m: Pick<MoneyNow, "pp" | "inc">, today: string): PaydayFacts | null {
   const p = m.pp;
   if (!p || p.start !== today) return null;
-  const open = p.bills.filter((b) => !b.optional && !b.paid), of = m.inc.paychecks, n = of.findIndex((x) => x.date === p.start);
-  return { landed: p.landed > 0, in: p.in, bills: p.toCome, billCount: open.length, live: p.live, day: p.liveDay, days: p.daysLeft, until: dayWord(p.next.start, today), hold: p.hold, holdFor: p.hold > 0 ? bigNext(p)?.name ?? null : null,
+  const of = m.inc.paychecks, n = of.findIndex((x) => x.date === p.start);
+  return { landed: p.landed > 0, in: p.in, bills: p.toCome, billCount: p.waiting.length, live: p.live, day: p.liveDay, days: p.daysLeft, until: dayWord(p.next.start, today), hold: p.hold, holdFor: p.hold > 0 ? bigNext(p)?.name ?? null : null,
     third: of.length === 3 && n === 2 ? MONTHS[Number(m.inc.paychecks[1].date.slice(5, 7)) - 1] : null };
 }
 /** One spoken line for "Read me my day". */
@@ -57,10 +64,10 @@ export function moneySaid(m: Pick<MoneyNow, "pp" | "inc"> & { low?: Look | null 
 export type MoneyQ = { q: "low" } | { q: "left" } | { q: "payday" } | { q: "bank" } | { q: "env"; name: string } | { q: "spent"; what: string };
 const plainOf = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
 const stem = (w: string) => w.replace(/(?:ies)$/, "y").replace(/(?:es|s)$/, "");
-/** The envelope he means: "groceries", "eating out", "gas". */
+/** The bucket he means: "groceries", "eating out", "gas". */
 const ALSO: [RegExp, RegExp][] = [[/^(?:gas|fuel)(?: money)?$/, /fuel|gas(?!.*(?:house|util))/i], [/^(?:eating out|eat out|restaurants?|dining|dining out|going out)$/, /dining|restaurant|eating out/i], [/^(?:food|grocery|groceries|the store)$/, /grocer/i], [/^(?:coffee)$/, /coffee/i], [/^(?:fun|entertainment)$/, /entertain|fun/i], [/^(?:clothes|clothing)$/, /cloth/i], [/^(?:the baby|baby|baby stuff|diapers)$/, /baby|kid/i], [/^(?:gifts?|presents)$/, /gift/i]];
 export function envNamed(said: string, names: string[]): string | null {
-  const w = plainOf(said).replace(/^(?:the|our|my) /, "").replace(/ (?:envelope|budget|money|category)$/, "");
+  const w = plainOf(said).replace(/^(?:the|our|my) /, "").replace(/ (?:bucket|envelope|budget|money|category)$/, "");
   if (!w) return null;
   const also = ALSO.find(([a]) => a.test(w));
   if (also) { const n = names.find((x) => also[1].test(x)); if (n) return n; }
@@ -84,23 +91,24 @@ export function moneyQ(said: string, names: string[]): MoneyQ | null {
   const sp = /^(?:how much|what) (?:have|did|has) (?:we|i) (?:spent|spend|spend so far|spent so far)(?: so far)? (?:on|at|for) (.+?)(?: (?:so far|this month|so far this month|lately))?$/.exec(s);
   if (sp) return { q: "spent", what: sp[1] };
   const x = s.replace(/^what's/, "what 's");
-  for (const re of [/^(?:how much|what) (?:money )?(?:is|'s|do (?:we|i) have|have (?:we|i) got|have (?:we|i))(?: left| still)? (?:left )?(?:for|in|on|to spend on) (.+?)(?: (?:this month|right now|left))?$/, /^how(?:'s| is| are)(?: the| our)? (.+?) (?:budget|envelope)(?: looking| doing)?$/, /^(?:how much )?(.+?) (?:left|budget|envelope)(?: this month)?$/]) {
+  for (const re of [/^(?:how much|what) (?:money )?(?:is|'s|do (?:we|i) have|have (?:we|i) got|have (?:we|i))(?: left| still)? (?:left )?(?:for|in|on|to spend on) (.+?)(?: (?:this month|right now|left))?$/, /^how(?:'s| is| are)(?: the| our)? (.+?) (?:budget|bucket|envelope)(?: looking| doing)?$/, /^(?:how much )?(.+?) (?:left|budget|bucket|envelope)(?: this month)?$/]) {
     const n = envNamed(re.exec(x)?.[1] ?? "", names); if (n) return { q: "env", name: n };
   }
   return null;
 }
 /** Answers in whole dollars and one or two short sentences. */
 export function moneyAnswer(q: MoneyQ, m: MoneyNow): string {
-  const p = m.pp, today = m.day, old = m.bank == null && m.newest && gap(m.newest, today) > 3 ? ` The bank copy is from ${dayWord(m.newest, today)}, so this may be off.` : "";
+  const p = m.pp, today = m.day, old = m.quiet ? ` ${quietWords(m.quiet, today)}, so this may be off.` : m.bank == null && m.newest && gap(m.newest, today) > 3 ? ` The bank copy is from ${dayWord(m.newest, today)}, so this may be off.` : "";
   if (q.q === "low") return m.low === undefined ? "I can't see that yet." : lowAnswer(m.low, today);
   if (q.q === "payday") {
     if (!p) return "I don't have your paydays yet. Add them in Money → Bills.";
     if (p.start === today) return `Today. ${p.landed > 0 ? `${$(p.landed)} is in.` : `About ${$(p.expected)}.`}`;
+    if (p.start > today) return `It came early: ${$(p.landed)} is in. The next one is ${dayWord(p.next.start, today)}.`;
     const n = gap(today, p.next.start); return `${dayWord(p.next.start, today).replace(/^./, (c) => c.toUpperCase())}${n > 1 ? `, in ${n} days` : ""}. About ${$(p.next.in)}.`;
   }
   if (q.q === "bank") return m.bank ? `${$(m.bank.balance)} in checking.${p && p.toCome > 0 ? ` ${$(p.toCome)} of bills still come out before ${dayWord(p.next.start, today)}.` : ""}` : `I don't have a fresh balance from the bank.${old}`;
   if (q.q === "env") {
-    const r = m.rows.find((x) => x.name === q.name); if (!r) return "I can't find that envelope.";
+    const r = m.rows.find((x) => x.name === q.name); if (!r) return "I can't find that bucket.";
     return `${r.left < -0.5 ? `${r.name} is ${$(-r.left)} over this month.` : `${$(Math.max(0, r.left))} left in ${r.name} this month, of ${$(r.avail)}.`}${old}`;
   }
   if (q.q === "spent") {

@@ -7,13 +7,13 @@ import { useSyncExternalStore } from "react";
 import { db, type Block } from "./db";
 import { loadDay, skipBlock, restoreBlock, updateBlock, type RiverBlock, type Undo } from "./river";
 import { moment, endOf, startMin } from "./coach";
-import { addDays, minutes, nowHHMM, shortTime, today as todayKey } from "./time";
+import { addDays, keyLabel, minutes, nowHHMM, shortTime, today as todayKey } from "./time";
 import { dayKey } from "./dayKey";
 import { blocksFor, dowOf, dropEvery, loadWeek, realFor, swapDay, weekKeyOf, weekSourceId, isExtraKey, WEEKDAY } from "./week";
 import { dayPrefs, fillDays } from "./autofill";
 import { setSetting } from "./settings";
 import { focusNow, moneyOn, setFocus } from "./focus";
-import { billList, dueBills, envelopeNames, markBillPaid, moneyNow, setBillAmount } from "./budget";
+import { billList, dueBills, envelopeNames, markBillPaid, moneyNow, openBills, setBillAmount } from "./budget";
 import { moneyAnswer } from "./money-words";
 import { affordAnswer, bareAmount, envelopeFor, typicalOf, type AffordQ, type Kind, type MoneyView } from "./afford";
 import { CLOUD, supabase } from "./supabase";
@@ -544,12 +544,15 @@ export async function act(i: Intent, opts: SayOpts = {}, _msgId = ""): Promise<R
       const n = openPrayers(await prayers()).length;
       return { text: n ? `${n} on your prayer list.` : "Your prayer list is empty. Say “pray for …” to add someone.", chips: [{ label: "Prayer list", act: "open", arg: "prayers" }] };
     }
-    case "paid": {
-      const b = (await dueBills(today, 20, 40)).filter((x) => x.name === i.bill).sort((a, c) => Number(a.paid) - Number(c.paid) || a.date.localeCompare(c.date))[0];
+    case "paid": { // one payment is one bill: the one a payment made today would be for (days late, or twice the days early, as the bank's are matched)
+      const n = (x: { date: string }) => Math.round((Date.parse(x.date) - Date.parse(today)) / 864e5), far = (x: { date: string }) => (n(x) > 0 ? n(x) * 2 : -n(x));
+      const mine = (await dueBills(today, 20, 40)).filter((x) => x.name === i.bill).sort((a, c) => far(a) - far(c)), open = mine.filter((x) => !x.paid || x.looks);
+      const b = mine.find((x) => x.paid && !x.looks && x.on && x.on >= addDays(today, -4)) ?? open[0] ?? mine[0]; // said twice, or the bank was first: the same payment, never next month's
       if (!b) return { text: `I don't see ${i.bill} due right now.` };
-      if (b.paid) return { text: `${b.name} is already marked paid for this month.` };
+      const which = b.date.slice(0, 7) !== today.slice(0, 7) || mine.some((x) => x !== b && x.date.slice(0, 7) === b.date.slice(0, 7)) ? `, the one due ${keyLabel(b.date).split(" · ")[1]}` : ""; // not plainly this month's: say so
+      if (b.paid && !b.looks) return { text: `${b.name} is already marked paid${which || " for this month"}.` };
       const undo = await markBillPaid(b);
-      return { text: `Marked ${b.name} paid. One less thing.`, undo, chips: [{ label: "Undo", act: "undo" }] };
+      return { text: `Marked ${b.name} paid${which}. One less thing.`, undo, chips: [{ label: "Undo", act: "undo" }] };
     }
     case "bill_amount": {
       const b = (await billList()).find((x) => x.name === i.bill);
@@ -754,6 +757,11 @@ export async function act(i: Intent, opts: SayOpts = {}, _msgId = ""): Promise<R
       // What it would do on the cards instead, for a want that isn't small (Dec 29): the trade-off in dollars and days, once, no lecture.
       if ((a.verdict === "yes" || a.verdict === "tight") && (i.q.amount ?? 0) >= 100) { const D = await import("./debt"), w = D.instead(await D.cardsNow(), await D.debtPlan(), i.q.amount!, today); if (w) a.text += ` On the cards instead, ${D.money(i.q.amount!)} is ${w}.`; }
       return { text: a.text, chips: a.verdict === "none" ? [{ label: "Ask Claude", act: "claude", arg: `Can we afford ${i.q.what}?` }] : undefined };
+    }
+    case "bucket": {
+      if (!moneyOn()) return { text: "Money is off. The switch is in Settings." };
+      const { doBucket } = await import("./budget"), r = await doBucket(i.act, today);
+      return { ...r, chips: [...(r.undo ? [{ label: "Undo", act: "undo" as const }] : []), { label: "Open Money", act: "open", arg: "money" }] };
     }
     case "money": {
       const m = await moneyNow(today).catch(() => null);
@@ -969,6 +977,7 @@ const HELP_MORE = [
   "· “What's next?” or “When do I leave?”",
   "· “Paid Chase”",
   "· “I paid $300 on the Visa”, “When will we be debt free?”",
+  "· “Move $40 from dining to groceries”, “Add a bucket for the dog, $45”",
   "Anything else goes to Claude, who answers at the next check.",
 ].join("\n");
 
@@ -1080,10 +1089,10 @@ async function moneyView(today: string, kind: Kind): Promise<MoneyView | null> {
   if (!m) return null;
   const rows = m.rows.map((r) => ({ key: r.key, name: r.name, group: r.group, left: r.left, avail: r.avail, spent: r.spent }));
   const env = envelopeFor(kind, rows);
-  const late = (await dueBills(today, 0, 14).catch(() => [])).filter((b) => !b.paid && b.date < today).map((b) => ({ name: b.name, amount: b.amount }));
+  const late = (await openBills(today).catch(() => [])).filter((b) => b.date < today).map((b) => ({ name: b.name, amount: b.amount }));
   return {
-    day: today, rows, late, newest: m.newest,
-    pp: m.pp ? { left: m.pp.left, end: m.pp.end, next: { start: m.pp.next.start, left: m.pp.next.left } } : null,
+    day: today, rows, late, newest: m.newest, quiet: m.quiet ? (await import("./money-words")).quietWords(m.quiet, today) : "",
+    pp: m.pp ? { left: m.pp.live, end: m.pp.end, next: { start: m.pp.next.start, left: m.pp.next.left } } : null, // the one number to live on, as Today says it
     typical: env ? typicalOf(env.key, m.sorted, today) : null,
   };
 }
@@ -1255,7 +1264,7 @@ export async function answer(q: string, day: string, today: string, part?: DayPa
     return `Leave by ${ampm(d.start)}${day === today ? "" : " " + dayWord(day, today)} for ${to}.`;
   }
   if (q === "bills") {
-    const bills = (await dueBills(today, 14, 14)).filter((b) => !b.paid);
+    const bills = await openBills(today, 14);
     if (!bills.length) return "No bills due in the next two weeks.";
     const late = bills.filter((b) => b.date < today);
     const soon = bills.filter((b) => b.date >= today);
@@ -1678,7 +1687,7 @@ export async function suggestions(): Promise<string[]> {
   const drive = (await loadDay(today)).some((b) => !b.deleted_at && b.status === "open" && (b.icon === "drive" || b.source_type === "drive") && startMin(b) > n);
   if (drive && n < 17 * 60) out.push("When do I leave?");
   if (n >= 15 * 60) out.push("How's tomorrow?");
-  if (focusNow().bills && (await dueBills(today, 3, 7).catch(() => [])).some((b) => !b.paid)) out.push("Bills");
+  if (focusNow().bills && (await openBills(today, 3).catch(() => [])).length) out.push("Bills");
   out.push("Help");
   return out.slice(0, 4);
 }

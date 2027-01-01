@@ -5,7 +5,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../lib/db";
 import { freshMonth, startFresh, startMoney, useFreshView, type Tonight } from "../lib/budget";
-import { dayWord, moneyLine, MONTHS, paydayOf, useMoneyNow, useTonight, type MoneyNow } from "../lib/money-day";
+import { dayWord, moneyLine, MONTHS, paydayOf, quietWords, useMoneyNow, useTonight, type MoneyNow } from "../lib/money-day";
 import { fmtMoney, isCurrent, useMoney } from "../lib/money";
 import { setFocus, useFocus } from "../lib/focus";
 import { getMark, setMark } from "../lib/marks";
@@ -30,8 +30,9 @@ export function TillLine({ day }: { day: string }) {
   const old = !m?.pp && isCurrent(s, day) ? { text: s.groceries ? `${$0(s.groceries.left)} left · groceries` : `${$0(s.left.total)} left this month`, day: "", short: false } : null;
   const t = m?.pp ? moneyLine({ pp: m.pp, low: m.low }, day) : old, pay = m?.pp?.start === day, low = !!m?.low?.low;
   if (!t) return null;
+  if (m?.quiet) t.day = quietWords(m.quiet, day, true); // in place of "a day": that number would be a guess on a guess
   return (
-    <button className={"nx tmoney" + (t.short ? " short" : "")} style={k(t.short ? "var(--warn)" : "var(--c-money)")} onClick={() => (low ? openOverlay("low") : goTab("money"))} aria-label={`${[t.text, t.day].filter(Boolean).join(", ")}. ${low ? "See why" : "Open Money"}`}>
+    <button className={"nx tmoney" + (t.short ? " short" : "")} style={k(t.short ? "var(--warn)" : "var(--c-money)")} onClick={() => (m?.quiet?.login ? goTab("settings") : low ? openOverlay("low") : goTab("money"))} aria-label={`${[t.text, t.day].filter(Boolean).join(", ")}. ${m?.quiet?.login ? "Open Settings" : low ? "See why" : "Open Money"}`}>
       <span className="nx-l">{pay ? "Payday" : "Money"}</span><span className="nx-t" />
       <span className="nx-ic"><Icon n={t.short ? "warn" : "coin"} size={16} /></span>
       <span className="tm-in"><b>{t.text}</b>{t.day && <small>{t.day}</small>}</span><Icon n="chevR" size={16} tone={false} />
@@ -130,7 +131,7 @@ export function StartFresh({ onSort }: { onSort: () => void }) {
   const day = todayKey(), best = freshMonth(day), other = best === day.slice(0, 7) ? null : day.slice(0, 7);
   const [month, setMonth] = useState(best), v = useFreshView(month), [busy, setBusy] = useState(false);
   if (v === undefined) return null;
-  const go = async () => { setBusy(true); const undo = await startFresh(month); toast(`${monthName(month)} is yours.`, undo); };
+  const go = async () => { setBusy(true); const undo = await startFresh(month).catch((e) => { setBusy(false); throw e; }); toast(`${monthName(month)} is yours.`, undo); };
   return (
     <div className="money sf">
       <header className="top"><MenuButton /><div className="grow"><div className="date">Money</div><h1 className="sentence">Start {monthName(month)} fresh</h1></div></header>

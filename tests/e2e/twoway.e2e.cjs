@@ -126,6 +126,25 @@ const cloud = (name) => async (route) => {
   for (const d of [phone, mac, phone, mac]) { await d.p.clock.runFor(125000); await d.p.waitForTimeout(1200); }
   for (const d of [phone, mac]) { const f = (await fit(d)).sort(); assert(same(f, ['2026-12-29', '2026-12-30', '2026-12-31']), `both workouts on the ${d.name}: ` + f.join(', ')); }
 
+  // February begins (the money audit, Jan 1, 2027). He sets Groceries on the phone in the morning; the Mac opens that night with its own idea of the month.
+  const at0 = '2026-12-31T20:00:00Z', E = [['groceries', 'Groceries', 'food'], ['rent', 'Rent', 'housing'], ['income', 'Income', 'income']], tx = [];
+  for (const m of ['2026-11', '2026-12', '2027-01']) for (const d of ['06', '13', '20']) tx.push({ id: m + d, item_id: 'i', account_id: 'joint', date: `${m}-${d}`, month: m, amount: -110, name: 'WINCO', merchant: 'WinCo', pending: false, hint: 'FOOD_AND_DRINK_GROCERIES', updated_at: at0 });
+  tx.push({ id: 'pay', item_id: 'i', account_id: 'joint', date: '2027-01-22', month: '2027-01', amount: 2000, name: 'PAYROLL', merchant: 'Payroll', pending: false, hint: 'INCOME_WAGES', updated_at: at0 });
+  const st = { ok: true, keys_sandbox: true, keys_production: true, items: [{ item_id: 'i', env: 'production', inst_name: 'ICCU', status: 'ok', error: '', update_status: '', last_sync: Date.parse('2027-02-01T14:00:00Z') }], accounts: [{ account_id: 'joint', item_id: 'i', name: 'Joint Checking', mask: '1', type: 'depository', subtype: 'checking', current: 1900, available: 1900, updated: Date.parse('2027-02-01T14:00:00Z') }], seq: 1, count: 10, newest: '2027-01-22' };
+  const seed = { budget: [...E.map(([key, name, group], i) => ({ id: 'env:' + key, kind: 'envelope', key, name, group, order: i, archived: false, updated_at: at0 })), { id: 'bill:pay', kind: 'bill', type: 'income', name: 'Pay', amount: 2000, dueDay: 0, cadence: 'biweekly', dueMonth: null, anchorDate: '2026-04-03', categoryId: '', variesBy: 0, updated_at: at0 }, { id: 'prefs', kind: 'prefs', groups: [], start: '2027-01', updated_at: at0 }, { id: 'plan:2027-01', kind: 'plan', month: '2027-01', amounts: { groceries: 330 }, carry: {}, updated_at: at0 }], txns: tx, bank: [{ key: 'status', data: st, updated_at: at0 }, { key: 'seq', data: 1, updated_at: at0 }] };
+  for (const d of [phone, mac]) {
+    await d.ctx.route('**/api/bank/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/changes/.test(r.request().url()) ? { ok: true, rows: [], seq: 1, more: false } : st) }));
+    await d.p.evaluate(async (S) => { const h = await new Promise((ok) => { const q = indexedDB.open('bird-nest'); q.onsuccess = () => ok(q.result); }), T = Object.keys(S), t = h.transaction(T, 'readwrite'); for (const k of T) for (const r of S[k]) t.objectStore(k).put(r); await new Promise((ok) => t.oncomplete = ok); h.close(); localStorage.setItem('nest:focus', JSON.stringify({ ...JSON.parse(localStorage.getItem('nest:focus') || '{}'), money: true, bills: true })); }, seed);
+    await d.p.goto('about:blank');
+  }
+  const feb = (d) => db(d, async ({ all }) => (await all('budget')).find((x) => x.id === 'plan:2027-02') ?? null);
+  await open(phone, '2027-02-01T15:00:00Z'); await phone.p.goto(URL0 + '?open=money'); await phone.p.waitForTimeout(2500); { const e = phone.p.locator('.mempty'); if (await e.count()) await e.click(); }
+  await phone.p.locator('.mrow', { hasText: 'Groceries' }).first().click(); await phone.p.waitForTimeout(500); const gb = phone.p.locator('.msheet input').first(); await gb.click(); await gb.fill('700'); await gb.blur(); await phone.p.waitForTimeout(600); await phone.p.clock.runFor(6000); await phone.p.waitForTimeout(1000);
+  assert((await feb(phone)).amounts.groceries === 700 && rows.get('budget|plan:2027-02')?.data.amounts.groceries === 700, 'February, on the phone: Groceries gets $700');
+  await open(mac, '2027-02-02T04:00:00Z'); await mac.p.waitForTimeout(2500); await mac.p.clock.runFor(6000); await mac.p.waitForTimeout(800);
+  assert((await feb(mac))?.amounts.groceries === 700 && rows.get('budget|plan:2027-02').data.amounts.groceries === 700, 'the Mac that night: still $700, there and in the cloud');
+  await open(phone, '2027-02-02T14:30:00Z'); assert((await feb(phone)).amounts.groceries === 700, 'and on the phone the next morning');
+
   await mac.p.goto(URL0 + '?open=settings').catch(() => {}); await mac.p.waitForTimeout(800);
   if (SHOTS) { await mac.p.screenshot({ path: SHOTS + '/tw-mac.png' }); await phone.p.screenshot({ path: SHOTS + '/tw-phone.png' }); }
   for (const d of [phone, mac]) assert(d.errs.length === 0, 'no page errors on the ' + d.name + ' ' + d.errs.join(' | '));

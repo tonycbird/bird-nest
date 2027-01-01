@@ -9,6 +9,7 @@ import { b64uEncode, pushHostOk, sendPush, vapidPairOk, whyNot, type PushSub, ty
 import { bankCron, bankFetch, sessionUser, type BankEnv } from "./bank";
 import { Courier, courierCron, calCron, syncCalendar, linkInSupabase } from "./courier";
 import { briefAt } from "./brief-time";
+import { askBuzzAt, askBuzzes, sheetFetch } from "./sheet";
 import { feedCalendar, calDays } from "./ical";
 import { dumpReply, dumpText } from "./dump";
 import { runSort, sortInput, SORT_CAP, type Ai } from "./sort";
@@ -27,10 +28,12 @@ export interface Env extends BankEnv {
   PUSH_DEV?: string; // "1" only in local tests: allows a localhost push address
 }
 
-export interface Item { id: string; at: number; title: string; body?: string; tag?: string; url?: string; ttl?: number }
+/** due, tries: only while it's being tried again. `at` is then the next try, `due` when it should have gone. */
+export interface Item { id: string; at: number; title: string; body?: string; tag?: string; url?: string; ttl?: number; due?: number; tries?: number }
 type Reply = Record<string, string | number | boolean | null>;
-/** briefed: days that got Perch's brief, which takes the place (and the time) of that day's morning buzz (one buzz, not two). */
-interface State { sub: PushSub | null; keyHash: string; items: Item[]; sent: number; lastStatus: number; lastAt: number; lastWhy?: string; briefed?: string[] }
+/** briefed: days that got Perch's brief, which takes the place (and the time) of that day's morning buzz (one buzz, not two).
+    done: the last ones sent, so one the phone plans again in the same minute doesn't buzz twice. */
+interface State { sub: PushSub | null; keyHash: string; items: Item[]; sent: number; lastStatus: number; lastAt: number; lastWhy?: string; briefed?: string[]; done?: string[] }
 
 const MAX_ITEMS = 80;
 /** Too many planned: the soonest ones stay (Dec 26: it used to drop the next ones up). */
@@ -71,7 +74,16 @@ async function vapidFor(env: Env): Promise<Vapid> {
   }
   return cachedKeys;
 }
-const LATE_MS = 90_000; // a buzz more than this late is dropped, not sent
+const LATE_MS = 90_000, DAY_S = 86_400;
+/** How late a buzz is still worth sending: as long as it may wait for a phone that's off (its ttl). A rest timer is over in two
+    minutes; a bill due today is news all day. */
+const worth = (i: Item) => Math.max(LATE_MS, (i.ttl ?? 120) * 1000);
+const dueAt = (i: Item) => i.due ?? i.at;
+/** Tried again after 20 seconds, then 40, 80… up to ten minutes apart. */
+const waitFor = (tries: number) => Math.min(600_000, 20_000 * 2 ** Math.min(tries, 6));
+/** The push service will never take this one (everything else may work in a minute). */
+const HOPELESS = new Set([400, 413]);
+const stampOf = (i: Item) => `${i.id}@${dueAt(i)}`;
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 async function sha256(s: string): Promise<string> {
@@ -87,7 +99,7 @@ function cleanItems(raw: unknown, now: number, bodyMax = 160): Item[] {
     const x = r as Record<string, unknown>;
     const id = clip(x.id, 64), at = Number(x.at), title = clip(x.title, 60);
     if (!id || !title || !Number.isFinite(at) || at < now - 60_000 || at > now + 46 * 864e5) continue; // six weeks and a bit: a heads up still comes if he hasn't opened Perch (Dec 29)
-    out.push({ id, at, title, body: clip(x.body, bodyMax), tag: clip(x.tag, 40), url: clip(x.url, 120), ttl: Math.min(Math.max(Number(x.ttl) || 120, 30), 3600) });
+    out.push({ id, at, title, body: clip(x.body, bodyMax), tag: clip(x.tag, 40), url: clip(x.url, 120), ttl: Math.min(Math.max(Number(x.ttl) || 120, 30), DAY_S) });
   }
   return out;
 }
@@ -128,7 +140,8 @@ export class Notifier extends DurableObject<Env> {
       const replace = clip(body.replace, 40);
       const items = cleanItems(body.items, now);
       const ids = new Set(items.map((i) => i.id));
-      s.items = soonest(s.items.filter((i) => !ids.has(i.id) && !(replace && i.id.startsWith(replace)) && i.at > now - LATE_MS).concat(items));
+      const done = new Set(s.done ?? []);
+      s.items = soonest(s.items.filter((i) => !ids.has(i.id) && !(replace && i.id.startsWith(replace)) && dueAt(i) > now - worth(i)).concat(items.filter((i) => !done.has(stampOf(i)))));
       s.items = s.items.filter((i) => !briefedMorning(s, i));
       await this.save(s);
       return { status: 200, body: { ok: true, count: s.items.length, next: s.items[0]?.at ?? null } };
@@ -176,7 +189,7 @@ export class Notifier extends DurableObject<Env> {
     const off = new Set(all.filter((x) => x?.tag === "cancel").map((x) => String(x.id)));
     const lifted = all.filter((x) => x?.tag !== "cancel").map((r) => {
       const x = (r ?? {}) as Record<string, unknown>;
-      return { ...x, at: Math.max(Number(x.at) || now, now + 1000), ttl: 3600 }; // picked up late is still worth saying
+      return { ...x, at: Math.max(Number(x.at) || now, now + 1000), ttl: Number(x.ttl) || 3600 }; // picked up late is still worth saying
     });
     const items = briefAt(cleanItems(lifted, now, 240), s.items);
     const briefed = new Set(s.briefed ?? []);
@@ -188,25 +201,29 @@ export class Notifier extends DurableObject<Env> {
     return true;
   }
 
-  /** The alarm: send what's due, drop what's too late, set the next alarm. */
+  /** The alarm: send what's due, set the next one. One that doesn't go through is tried again for as long as it's still worth
+      sending (Jan 1, 2027: one hiccup at 8:00 used to lose the alert). When the phone has dropped this address, everything planned
+      waits for its new one. */
   async alarm(): Promise<void> {
-    const s = await this.load();
-    const v = await this.vapid();
-    const now = Date.now();
+    const s = await this.load(), v = await this.vapid(), now = Date.now();
     const due = s.items.filter((i) => i.at <= now + 250);
     s.items = s.items.filter((i) => i.at > now + 250);
-    const sub = s.sub;
-    if (sub && v) {
-      for (const it of due) {
-        if (now - it.at > LATE_MS) continue;
-        try {
-          const r = await sendPush(sub, { title: it.title, body: it.body, tag: it.tag, url: it.url }, v, it.ttl);
-          s.lastStatus = r.status; s.lastAt = now;
-          if (r.ok) { s.sent++; s.lastWhy = ""; } else s.lastWhy = await whyNot(r);
-          if (r.status === 404 || r.status === 410) { s.sub = null; s.items = []; break; } // the phone dropped this address
-        } catch (e) {
-          s.lastStatus = -1; s.lastWhy = "error " + String((e as Error)?.message ?? e).slice(0, 80);
-        }
+    const again = (it: Item) => { const tries = (it.tries ?? 0) + 1, at = now + waitFor(tries - 1); if (at - dueAt(it) < worth(it)) s.items.push({ ...it, due: dueAt(it), tries, at }); };
+    for (const it of due) {
+      const late = now - dueAt(it);
+      if (late > worth(it)) continue;
+      if (!s.sub) { s.items.push(it); continue; }   // no address just now
+      if (!v) { again(it); continue; }              // its own key couldn't be read just now
+      try {
+        const r = await sendPush(s.sub, { title: it.title, body: it.body, tag: it.tag, url: it.url }, v, Math.max(30, Math.round((it.ttl ?? 120) - late / 1000)));
+        s.lastStatus = r.status; s.lastAt = now;
+        if (r.ok) { s.sent++; s.lastWhy = ""; s.done = [...(s.done ?? []), stampOf(it)].slice(-60); continue; }
+        s.lastWhy = await whyNot(r);
+        if (r.status === 404 || r.status === 410) { s.sub = null; s.items.push(it); } // the phone dropped this address
+        else if (!HOPELESS.has(r.status)) again(it);
+      } catch (e) {
+        s.lastStatus = -1; s.lastWhy = "error " + String((e as Error)?.message ?? e).slice(0, 80);
+        again(it);
       }
     }
     await this.save(s);
@@ -323,6 +340,17 @@ async function calFetch(req: Request, env: Env, what: string): Promise<Response>
   return json({ ok: !r.err, linked: true, calendar: cal, n: r.n, err: r.err });
 }
 
+/** The bank wants him to sign in again: one buzz, the first time it's seen (Jan 1, 2027). Until he does, every money warning is quiet. */
+async function tellLogin(env: Env): Promise<void> {
+  const bank = env.BANK.get(env.BANK.idFromName("main")), ids = await bank.loginNews();
+  if (!ids.length) return;
+  const at = askBuzzAt(Date.now()), owners = await env.COURIER.get(env.COURIER.idFromName("courier")).owners();
+  const buzz = [{ id: `bank:login:${new Date(at).toISOString().slice(0, 10)}`, at, title: "Your bank needs you to sign in again", body: "Until then Perch can't see your balance, or which bills are paid.", tag: "bank-login", url: "/?open=settings", ttl: 12 * 3600 }];
+  let heard = false;
+  for (const d of new Set(Object.values(owners).flatMap((o) => o.devices))) heard = (await env.NOTIFIER.get(env.NOTIFIER.idFromName(d)).deliver(buzz).catch(() => false)) || heard;
+  if (heard) await bank.loginTold(ids); // no phone to tell just now: again in three hours
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -335,6 +363,11 @@ export default {
     if (dump) return dumpFetch(req, env, dump[1]);
     const cal = url.pathname.match(/^\/api\/cal\/(link|unlink|status)$/);
     if (cal) return calFetch(req, env, cal[1]);
+    const sheet = url.pathname.match(/^\/api\/sheet\/(board|on|off|options|kit|answer)$/);
+    if (sheet) return sheetFetch(req, sheet[1], env.BANK.get(env.BANK.idFromName("main")), () => sessionUser(req, env), async (asks) => {
+      const items = askBuzzes(asks, Date.now()), owners = await env.COURIER.get(env.COURIER.idFromName("courier")).owners();
+      for (const d of new Set(Object.values(owners).flatMap((o) => o.devices))) await env.NOTIFIER.get(env.NOTIFIER.idFromName(d)).deliver(items).catch(() => false);
+    });
     if (url.pathname === "/api/push/key") {
       const v = await vapidFor(env).catch(() => null);
       // pair: a check that the helper can sign with the key it hands out.
@@ -345,7 +378,7 @@ export default {
     if (!m) return json({ error: "not found" }, 404);
     if (req.method !== "POST") return json({ error: "POST only" }, 405);
     const text = await req.text();
-    if (text.length > 16_000) return json({ error: "too big" }, 413);
+    if (text.length > 48_000) return json({ error: "too big" }, 413); // a full list (80, with room) has to fit: one that doesn't is no alerts at all
     let body: Record<string, unknown>;
     try { body = JSON.parse(text) as Record<string, unknown>; } catch { return json({ error: "bad json" }, 400); }
     const device = String(body.device ?? ""), key = String(body.key ?? "");
@@ -378,6 +411,7 @@ export default {
   async scheduled(c: ScheduledController, env: Env): Promise<void> {
     if (c.cron === BANK_CRON) {
       try { await bankCron(env); } catch (e) { console.log("bank cron", String((e as Error)?.message ?? e)); }
+      try { await tellLogin(env); } catch (e) { console.log("bank sign-in buzz", String((e as Error)?.message ?? e)); }
       return;
     }
     try {

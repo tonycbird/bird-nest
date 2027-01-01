@@ -5,6 +5,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { itemStore, newId, type Item } from "./items";
 import { addDays, today as todayKey } from "./time";
+import { dayKey } from "./dayKey";
 import { db } from "./db";
 import { setWithUndo, useSetting } from "./settings";
 import { joy } from "./joy";
@@ -43,9 +44,11 @@ export function restOfMonth(cards: Debt[], monthly: number, today: string): numb
   for (const d of cards) for (const l of d.log ?? []) { if (l.paid == null && l.day === from) break; if (l.paid != null && l.day.slice(0, 7) === m && l.day >= from) paid += l.paid; } // newest first
   return Math.max(0, r2(monthly * part - paid));
 }
-/** A month at a time: every card gets its minimum, the rest goes to the first in line, and a finished card's money rolls on. */
-export function payoff(cards: Debt[], monthly: number, method: Method, today: string): Payoff {
-  const line = orderOf(openCards(cards), method), needs = r2(line.reduce((a, d) => a + minOf(d), 0)), none = { days: 0, done: today, interest: 0, order: [], target: line[0] ?? null, toTarget: 0, needs };
+/** A month at a time: every card gets its minimum, the rest goes to the first in line, and a finished card's money rolls on.
+    `all`: everything he keeps. Loans are left out (their payments aren't the cards' money); a card that's gone still counts for
+    what it took this month. So every screen that asks gets the same day. */
+export function payoff(all: Debt[], monthly: number, method: Method, today: string): Payoff {
+  const cards = all.filter((d) => d.kind === "card"), line = orderOf(openCards(cards), method), needs = r2(line.reduce((a, d) => a + minOf(d), 0)), none = { days: 0, done: today, interest: 0, order: [], target: line[0] ?? null, toTarget: 0, needs };
   if (!line.length) return { ok: true, ...none };
   const first = r2(Math.min(line[0].balance, Math.max(0, monthly - line.slice(1).reduce((a, d) => a + minOf(d), 0))));
   const s = line.map((d) => ({ d, bal: d.balance, min: minOf(d), done: "" })), order: Payoff["order"] = [], here = daysIn(today), now = +today.slice(8);
@@ -77,12 +80,18 @@ export function loanWords(d: Debt, today: string): string {
   const n = Math.ceil(-Math.log(1 - (d.balance * d.rate) / 1200 / d.min) / Math.log(1 + d.rate / 1200)), when = addDays(today, Math.round(n * MONTH));
   return `${money(d.min)} a month · done ${monthYear(when)}`;
 }
-/** From his bank, when a card there goes by the same name: its balance keeps itself up to date. */
+/** From his bank, when a card there goes by the same name: its balance keeps itself up to date. "Visa" is on most of them, so it
+    takes a word of its own to match ("Prime Visa" isn't the bank's Visa Platinum); just "Visa" is the bank's only one, if no other
+    card here is. Each of the bank's cards is one of his. */
+const PLAIN_WORD = /^(?:card|credit|the|bank|account|iccu|visa|master|mastercard|debit)$/;
 export function withBank(ds: Debt[], accounts: { name: string; type: string; subtype: string; current: number | null; updated: number }[]): Debt[] {
-  const w = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2 && !/^(?:card|credit|the|bank|account|iccu)$/.test(x)), cards = accounts.filter((a) => (a.type === "credit" || /credit/.test(a.subtype)) && typeof a.current === "number");
+  const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2), own = (s: string) => words(s).filter((x) => !PLAIN_WORD.test(x));
+  const left = accounts.filter((a) => (a.type === "credit" || /credit/.test(a.subtype)) && typeof a.current === "number"), is = new Map<string, (typeof left)[number]>(), cards = ds.filter((d) => d.kind === "card");
+  const take = (d: Debt, a: (typeof left)[number] | undefined) => { if (a) { is.set(d.id, a); left.splice(left.indexOf(a), 1); } };
+  for (const d of cards) if (own(d.name).length) take(d, left.find((a) => own(d.name).some((w) => own(a.name).includes(w))));
+  for (const d of cards) if (!own(d.name).length) { const fit = left.filter((a) => words(d.name).some((w) => /^(?:visa|master|mastercard)$/.test(w) && words(a.name).includes(w))); if (fit.length === 1) take(d, fit[0]); }
   return ds.map((d) => {
-    if (d.kind !== "card") return d;
-    const a = cards.find((x) => w(d.name).some((y) => w(x.name).includes(y))) ?? null, day = a?.updated ? new Date(a.updated).toISOString().slice(0, 10) : "";
+    const a = is.get(d.id), day = a?.updated ? dayKey(new Date(a.updated)) : ""; // his day, not London's
     const wait = d.log?.[0]?.paid != null ? addDays(d.at, 3) : d.at; // a payment he told me about takes a few days to reach the bank
     return a && day >= wait ? { ...d, balance: Math.max(0, a.current!), at: day, bank: true, log: [{ day, balance: a.current! }, ...(d.log ?? [])] } : d;
   });
@@ -105,7 +114,7 @@ export function moved(before: Payoff, after: Payoff): string {
 }
 export function planWords(ds: Debt[], p: DebtPlan, today: string): string {
   const cards = openCards(ds); if (!cards.length) return ds.some((d) => d.kind === "card") ? "Your cards are paid off." : "";
-  const m = monthlyOf(p, cards), x = payoff(cards, m, p.method, today), bare = p.monthly == null;
+  const m = monthlyOf(p, cards), x = payoff(ds, m, p.method, today), bare = p.monthly == null;
   if (!x.ok) return m < x.needs ? `The minimums come to ${money(x.needs)} a month, and you've set ${money(m)}.` : `At ${money(m)} a month, the cards don't go down.`;
   return `At ${money(m)} a month${bare ? ", just the minimums" : ""}, your cards are gone by ${monthYear(x.done)}. That's ${money(x.interest)} in interest.${!bare && cards.length > 1 && x.target ? ` ${x.target.name} is first.` : ""}`;
 }
@@ -124,8 +133,8 @@ export const guessNote = (ds: Debt[]) => { const u = unknownRates(ds); return u.
 /** What a sum would do on the cards instead: "28 days sooner". For the trade-offs (his hunting gear next to the plan). */
 export function instead(ds: Debt[], p: DebtPlan, amount: number, today: string): string {
   const cards = openCards(ds); if (!cards.length || amount <= 0) return "";
-  const m = monthlyOf(p, cards), a = payoff(cards, m, p.method, today), t = a.target; if (!a.ok || !t) return "";
-  let left = amount; const after = orderOf(cards, p.method).map((d) => { const x = Math.min(left, d.balance); left -= x; return { ...d, balance: r2(d.balance - x) }; });
+  const m = monthlyOf(p, cards), a = payoff(ds, m, p.method, today), t = a.target; if (!a.ok || !t) return "";
+  let left = amount; const after = [...orderOf(cards, p.method).map((d) => { const x = Math.min(left, d.balance); left -= x; return { ...d, balance: r2(d.balance - x) }; }), ...ds.filter((d) => !cards.includes(d))];
   const b = payoff(after, m, p.method, today); return a.days - b.days >= 2 ? moved(a, b) : "";
 }
 
@@ -151,6 +160,16 @@ export async function payDebt(id: string, amount: number, all: Debt[], plan: Deb
   const m = monthlyOf(plan, all), before = payoff(all, m, plan.method, day), { debt, undo } = await saveDebt({ id, name: d.name, balance: Math.max(0, r2(d.balance - amount)) }, Math.min(amount, d.balance), day);
   const after = payoff(all.map((x) => (x.id === id ? { ...debt } : x)), m, plan.method, day);
   return { debt, before, after, gone: debt.balance <= 0.5, next: after.target, undo };
+}
+/** He didn't pay it after all: that payment comes back off the card. Null when the card has a real balance given since (that stands). */
+export async function takeBack(amount: number, day: string): Promise<(() => Promise<void>) | null> {
+  for (const d of await debtStore.all()) {
+    const log = d.log ?? [], i = log.findIndex((l) => l.paid != null && l.day === day && (Math.abs(l.paid - amount) < 0.005 || (l.balance === 0 && l.paid <= amount)));
+    if (i < 0 || log.slice(0, i).some((l) => l.paid == null)) continue;
+    const paid = log[i].paid!, rest = [...log.slice(0, i).map((l) => ({ ...l, balance: r2(l.balance + paid) })), ...log.slice(i + 1)];
+    return debtStore.save({ ...d, balance: r2(d.balance + paid), at: rest[0]?.day ?? d.at, log: rest });
+  }
+  return null;
 }
 /** "That moved the date up 9 days." or "Right on track for August 2027." */
 export function paidWords(p: Paid): string {

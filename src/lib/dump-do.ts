@@ -21,7 +21,7 @@ export type Doer = ((said: string, at?: { day?: string | null; so?: boolean }) =
 export interface Have { plans: { title: string; day: string; start: string | null }[]; prayers: { text: string; notes?: string }[] }
 
 const JOINED = /^(?:(?:and|oh|also|then|so|plus|okay|ok|um|uh|well|but|yeah|anyway|perch|hey perch)[\s,]+)+/i;
-const PLAIN = new Set<Intent["k"]>(["extra", "weekly_off", "shift", "swapdays", "clearday", "keepdate", "studied", "remind", "remindAt", "wake", "keep", "dateday", "paid", "bill_amount", "waiting", "one", "skip", "move", "moveat", "cancelplan", "pushall"]);
+const PLAIN = new Set<Intent["k"]>(["extra", "weekly_off", "shift", "swapdays", "clearday", "keepdate", "studied", "remind", "remindAt", "wake", "keep", "dateday", "paid", "bill_amount", "waiting", "one", "skip", "move", "moveat", "cancelplan", "pushall", "bucket"]);
 /** Said as done: "I already…", "done with…", "finished…", "…is done". Not a story ("I went to the store"). */
 /* Why, not what: "skip the gym today because I'm sore", "I get off at 2 so I can make the appointment". */
 const WHY = /\s+(?:because|since|'?cause|cuz)\s+(?:i|i'm|we|we're|my|it|it's|the|there|there's|he|she|they|abby|abby's)\b.*$|\s+so\s+(?:that\s+)?(?:i|we)\s+can\b.*$|\s+so\s+(?:i'?m|i am|we'?re|we are)\s+off(?:\s+(?:then|too))?$/i;
@@ -116,5 +116,5 @@ export async function doNow(i: Intent): Promise<{ undo?: () => Promise<void>; te
   if (add) { const t = await T.act({ k: "task", text: add.arg ?? "", sure: true }).catch(() => null); if (t?.undo) return { undo: t.undo, text: t.text, end: "did" }; }
   const asks = (r.chips ?? []).filter((c) => c.act !== "claude");
   if (asks.length) { T.tell(r.text, r.chips); return { text: r.text, end: "asks" }; }
-  return { text: r.text, end: ["moveday", "move", "moveat", "cancelplan", "job", "debt", "list"].includes(i.k) ? "cant" : "nothing" };
+  return { text: r.text, end: ["moveday", "move", "moveat", "cancelplan", "job", "debt", "list", "bucket"].includes(i.k) ? "cant" : "nothing" };
 }

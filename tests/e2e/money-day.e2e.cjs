@@ -71,13 +71,14 @@ const status = (balance, now) => ({ ok: true, keys_sandbox: true, keys_productio
   for (let i = 0; i < 2; i++) { await p.locator('.flow-foot .btn.primary').last().click(); await p.waitForTimeout(600); } assert(await p.locator('.flow h2 >> text=Day closed.').count() === 1, 'and the day closes');
   await p.click('.flow-foot >> text=Done'); await p.waitForTimeout(400); await p.goto(URL0 + '?open=shutdown'); await p.waitForTimeout(1100); await p.click('.flow-foot >> text=Begin'); await p.waitForTimeout(500); assert(await p.locator('.mt-card').count() === 0, 'opened again: nothing left to ask');
 
-  // Friday Jan 8, 4:35 AM: payday, before the check lands. Then it's in.
+  // Friday Jan 8, 4:35 AM: payday, before the check lands. Chase was due yesterday and hasn't gone out: it still counts. Then both are in.
   await put({ bank: [{ key: 'status', data: status(140, '2027-01-08T10:00:00Z'), updated_at: at }] }); await go('2027-01-08T12:35:00Z'); await p.goto(URL0 + '?open=morning'); await p.waitForTimeout(1200);
   for (let i = 0; i < 4; i++) { await p.locator('.flow-foot .btn').last().click(); await p.waitForTimeout(400); } // to Your day, past the dump
-  const pd = (await p.locator('.pd').innerText()).replace(/\s+/g, ' '); assert(/^Payday \$1,977 on its way \$\d+ a day until Jan 22 Yours to live on \$1,827 2 bills before then \$290/.test(pd), 'payday morning: ' + pd); await shot('payday'); await fits('payday');
+  const pd = (await p.locator('.pd').innerText()).replace(/\s+/g, ' '); assert(/^Payday \$1,977 on its way \$\d+ a day until Jan 22 Yours to live on \$1,742 3 bills before then \$375/.test(pd), 'payday morning: ' + pd); await shot('payday'); await fits('payday');
   t('2027-01-08', 1573.7, 'Heart Of The Cit Payroll', { hint: 'INCOME_WAGES' }); t('2027-01-08', 402.82, 'Heart Of The Cit Payroll', { hint: 'INCOME_WAGES' });
-  await put({ txns, bank: [{ key: 'status', data: status(2116.52, '2027-01-08T15:00:00Z'), updated_at: at }] }); await go('2027-01-08T15:35:00Z');
-  assert(await p.locator('.tmoney .nx-l').innerText().then((x) => /payday/i.test(x)) && /^\$1,827 till Jan 22$/.test(await p.locator('.tmoney b').innerText()), 'it landed: the number did not jump, ' + await p.locator('.tmoney b').innerText());
+  t('2027-01-08', -85, 'Chase Credit Crd Epay');
+  await put({ txns, bank: [{ key: 'status', data: status(2031.52, '2027-01-08T15:00:00Z'), updated_at: at }] }); await go('2027-01-08T15:35:00Z');
+  assert(await p.locator('.tmoney .nx-l').innerText().then((x) => /payday/i.test(x)) && /^\$1,742 till Jan 22$/.test(await p.locator('.tmoney b').innerText()), 'it landed: the number did not jump, ' + await p.locator('.tmoney b').innerText());
 
   // A thin week: short is said in words, in the Morning too.
   await put({ bank: [{ key: 'status', data: status(60, '2027-01-12T10:00:00Z'), updated_at: at }] }); await go('2027-01-12T12:35:00Z'); assert(await p.locator('.tmoney.short b').innerText() === '$135 short today', 'short, and which day: ' + await p.locator('.tmoney b').innerText()); await shot('short');
@@ -91,6 +92,6 @@ const status = (balance, now) => ({ ok: true, keys_sandbox: true, keys_productio
   await p.goto(URL0 + '?open=morning'); await p.waitForTimeout(1200); for (let i = 0; i < 4; i++) { await p.locator('.flow-foot .btn').last().click(); await p.waitForTimeout(400); } assert(await p.locator('.mo-needs', { hasText: 'Today is $135 short' }).count() === 1 && await p.locator('.pd').count() === 0, 'the Morning says so, once');
 
   // Off again: gone from the day, nothing lost.
-  await p.evaluate(() => localStorage.setItem('nest:focus', JSON.stringify({ ...JSON.parse(localStorage.getItem('nest:focus')), money: false }))); await go('2027-01-12T20:00:00Z'); assert(await p.locator('.tmoney').count() === 0 && await p.locator('.dd-ask', { hasText: 'fresh' }).count() === 0, 'switched off: gone from Today'); assert((await get('budget', 'prefs')).start === '2027-01', 'nothing lost');
+  await p.evaluate(() => { localStorage.setItem('nest:focus', JSON.stringify({ ...JSON.parse(localStorage.getItem('nest:focus')), money: false })); localStorage.setItem('nest:money-off', '1'); }); // as the switch in Settings does await go('2027-01-12T20:00:00Z'); assert(await p.locator('.tmoney').count() === 0 && await p.locator('.dd-ask', { hasText: 'fresh' }).count() === 0, 'switched off: gone from Today'); assert((await get('budget', 'prefs')).start === '2027-01', 'nothing lost');
   assert(errs.length === 0, 'no page errors ' + errs.join(' | ')); await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

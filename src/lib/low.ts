@@ -98,6 +98,7 @@ export function lowBuzzes(l: Low | null, today: string, now: number, was: LowMar
   const first = now < at(today, "08:00") - 60_000 ? at(today, "08:00") : l.date > addDays(today, 1) ? at(addDays(today, 1), "08:00") : now < at(today, "18:00") - 60_000 ? at(today, "18:00") : at(l.date, "07:00");
   const when = near ? was!.at : first, eve = at(addDays(l.date, -1), "17:00");
   const make = (n: number, t: number) => { const day = new Date(t); const d = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`; return { id: `bill:low:${l.date}:${n}`, at: t, title: lowTitle(l, d).slice(0, 58), body: lowWhy(l), tag: "low", url: "/?open=low", ttl: 6 * 3600 }; };
-  const items = [...(when > now + 60_000 ? [make(1, when)] : []), ...(eve > now + 60_000 && eve - when > 12 * 3600e3 ? [make(2, eve)] : [])];
+  const just = now - 50_000; // one that's due this very minute stays on the list: the helper sends it once
+  const items = [...(when > just ? [make(1, when)] : []), ...(eve > just && eve - when > 12 * 3600e3 ? [make(2, eve)] : [])];
   return { items, mark: { date: l.date, at: when } };
 }

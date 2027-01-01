@@ -111,6 +111,7 @@ export async function turnOnPush(): Promise<TurnOnResult> {
   } catch {
     return "failed";
   }
+  forgetPlanned(); // a fresh start on the helper: everything is planned again
   setPushPrefs({ on: true, subKey: k.key });
   void linkBrief(true);
   return "ok";
@@ -141,7 +142,13 @@ export async function setBrief(on: boolean): Promise<LinkResult> {
   return linkBrief(true);
 }
 
+/** What the phone thinks is planned on its helper ("nest:push:bill", "nest:push:task"…). Turning buzzing off empties the helper, so
+    the phone has to forget too, or it would never plan them again (Jan 1, 2027: every bill alert was lost that way). */
+function forgetPlanned(): void {
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(LS + ":")) localStorage.removeItem(k); } catch { /* storage blocked */ }
+}
 export async function turnOffPush(): Promise<void> {
+  forgetPlanned();
   setPushPrefs({ on: false, linkedAt: 0 });
   try { const reg = await swReady(); const sub = await reg?.pushManager.getSubscription(); await sub?.unsubscribe(); } catch { /* already gone */ }
   await api("off");

@@ -2,6 +2,7 @@
    Run:  npm run build && npx vite preview --port 4180 &
          URL=http://localhost:4180/ node tests/e2e/testing.e2e.cjs */
 const { chromium } = require('playwright');
+const { until } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS;
 (async () => {
@@ -37,7 +38,7 @@ const SHOTS = process.env.SHOTS;
   // Leave one out
   await p.locator('.drow').filter({ has: p.locator('textarea.d-in') }).nth(await p.locator('textarea.d-in').evaluateAll((els) => els.findIndex((e) => e.value === 'Eggs'))).locator('.ck').click();
   await p.click('.flow-foot >> text=Put away'); await p.waitForTimeout(700);
-  assert(await p.locator('.flow').count() === 0, 'Put away closes the dump');
+  assert(await until(async () => await p.locator('.flow').count() === 0), 'Put away closes the dump');
   const counts = await p.evaluate(async () => { const r = indexedDB.open('bird-nest'); return await new Promise((res) => { r.onsuccess = () => { const q = r.result.transaction('tasks').objectStore('tasks').getAll(); q.onsuccess = () => res(q.result.map((t) => ({ title: t.title, when: t.when, grocery: !!t.grocery, someday: !!t.someday }))); }; }); });
   const has = (t) => counts.find((x) => x.title === t);
   assert(has('Pay Avista')?.when === '2026-10-21', 'today item has today');
@@ -69,7 +70,7 @@ const SHOTS = process.env.SHOTS;
 
   // ---- Sheets close with a swipe down ----
   await p.click('.top [aria-label="Back to Today"]'); await p.waitForTimeout(300);
-  assert(await p.locator('.any .pc', { hasText: 'Pay Avista' }).count() === 1, "today's thing is on Today, loose");
+  assert(await until(async () => await p.locator('.any .pc', { hasText: 'Pay Avista' }).count() === 1), "today's thing is on Today, loose");
   await p.locator('.any .pc', { hasText: 'Pay Avista' }).locator('.pc-main').click(); await p.waitForTimeout(400);
   const box = await p.locator('.sheet').boundingBox();
   await p.touchscreen.tap(box.x + box.width / 2, box.y + 8); await p.waitForTimeout(500);

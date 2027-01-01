@@ -2,6 +2,7 @@
    Run:  npx vite build --outDir <dir> && npx vite preview --outDir <dir> --port 4181 &
          URL=http://localhost:4181/ node tests/e2e/money.e2e.cjs */
 const { chromium } = require('playwright');
+const { until } = require('./help.cjs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
@@ -63,9 +64,9 @@ const URL0 = process.env.URL || 'http://localhost:4181/';
     }, summary);
     await p.reload(); await p.waitForTimeout(900);
     const circle = p.locator('.tmoney', { hasText: '$348 left' });
-    assert(await circle.count() === 1, `${theme}: Today shows groceries left in one line`);
+    assert(await until(async () => await circle.count() === 1), `${theme}: Today shows groceries left in one line`);
     const bill = p.locator('.any .pc', { hasText: 'Pay Internet' });
-    assert(await bill.count() === 1 && /due today/.test(await bill.innerText()), `${theme}: Internet is one of today's pieces, due today`);
+    assert(await until(async () => await bill.count() === 1) && /due today/.test(await bill.innerText()), `${theme}: Internet is one of today's pieces, due today`);
     await shot('money-today');
 
     await circle.click(); await p.waitForTimeout(400);

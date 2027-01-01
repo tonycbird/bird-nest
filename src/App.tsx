@@ -14,7 +14,9 @@ import { setTestingOn } from "./lib/testing";
 import { startMarks } from "./lib/marks";
 import { startSparkle } from "./lib/sparkle";
 import { startBuzz } from "./lib/buzz";
-import { moneyOn, useFocus } from "./lib/focus";
+import { moneyFollows, moneyOn, useFocus } from "./lib/focus";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "./lib/db";
 import { TalkHost, openTalk } from "./screens/Talk";
 import { EdgeGrab, SidePanel, TalkButton } from "./ui/SidePanel";
 
@@ -25,6 +27,9 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const details = useSetting<boolean>("details", false);
   const testing = useSetting<boolean>("testing", false);
+  // Money comes on by itself on his other devices once a month has begun on one of them (Dec 31).
+  const begun = useLiveQuery(async () => !!(await db.budget.get("prefs"))?.start, [], false);
+  useEffect(() => { if (moneyFollows(begun)) void import("./lib/budget").then((m) => m.startMoney()).then(() => import("./lib/bank")).then((m) => m.syncBank()).catch(() => undefined); }, [begun]);
   useEffect(() => { setTestingOn(testing); }, [testing]);
 
   // Quiet by default: anything marked .detail shows only when "Show details" is on (Settings).
@@ -50,6 +55,7 @@ export default function App() {
     void import("./lib/bill-buzz").then((m) => m.startBills()).catch(() => undefined); // bills that can't slip
     void import("./lib/autofill").then((m) => m.startAutofill()).catch(() => undefined); // the day fills itself
     if (moneyOn()) void import("./lib/budget").then((m) => m.startMoney()).catch(() => undefined); // a new day: this month's numbers
+    void import("./lib/bank").then((m) => m.startBank()).catch(() => undefined); // and what the bank has done since
     window.setTimeout(() => void import("./lib/cleanup").then(async (m) => {
       await m.lightenOnce().catch(() => 0);        // once: only what's real on Today (Dec 10)
       await m.clearClaudeGroceries().catch(() => 0); // once: Claude's grocery items go to Trash (Dec 9)
@@ -64,6 +70,7 @@ export default function App() {
       else if (what === "today") goTab("today");
       else if (what === "bills") { goTab("today"); void import("./screens/Bills").then((m) => m.openBills()); } // a bill buzz
       else if (what === "money") goTab("money"); // the payday buzz (Dec 27)
+      else if (what === "asks") { goTab("today"); void import("./lib/bank").then((m) => m.refreshStatus()).catch(() => undefined); void import("./screens/AbbySheet").then((m) => m.openAsks()); } // Abby asked something on her sheet (Dec 31)
       else if (what === "talk") { goTab("today"); openTalk(); } // Claude answered (Dec 10)
       else if (what === "answers") { goTab("today"); void import("./screens/Answers").then((m) => m.openAnswers()); } // a double-booking buzz
       else if (what === "shutdown") { goTab("today"); openOverlay("shutdown"); } // Close the day (N4)

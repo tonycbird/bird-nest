@@ -14,6 +14,7 @@ export interface MoneyView {
   typical: number | null;      // his usual for this kind of thing (the middle of his last few), when there's one
   late: { name: string; amount: number }[];
   newest: string;              // the newest purchase the bank copy has
+  quiet?: string;              // the bank has gone quiet, in words
 }
 export type Verdict = "yes" | "tight" | "no" | "ask" | "none";
 
@@ -96,7 +97,7 @@ export function affordAnswer(q: AffordQ, v: MoneyView | null): { text: string; v
   const payday = pay ? dayWord(pay.next.start, v.day) : "";
   const freeLine = pay ? `${$(Math.max(0, pay.left))} is free until payday ${payday}, after bills.` : "";
   const envLine = env ? `${env.name} has ${$(Math.max(0, env.left))} left this month.` : "";
-  const stale = v.newest && Date.parse(v.day) - Date.parse(v.newest) > 5 * 864e5 ? ` The bank copy is from ${dayWord(v.newest, v.day)}, so this may be off.` : "";
+  const stale = v.quiet ? ` ${v.quiet}, so this may be off.` : v.newest && Date.parse(v.day) - Date.parse(v.newest) > 5 * 864e5 ? ` The bank copy is from ${dayWord(v.newest, v.day)}, so this may be off.` : "";
 
   let amount = q.amount, usual = "";
   if (amount == null && (q.kind === "dining" || q.kind === "coffee") && v.typical) { amount = v.typical; usual = `Your usual is about ${$(v.typical)}. `; }
@@ -116,7 +117,7 @@ export function affordAnswer(q: AffordQ, v: MoneyView | null): { text: string; v
     return { verdict: "yes", text: `${usual}Yes. ${env!.name} has ${$(E)} left this month; ${$(E - amount)} after this.${pay ? ` ${$(afterPay!)} stays free until payday ${payday}.` : ""}${late}${stale}` };
   }
   if (E != null && pay) {
-    return { verdict: "tight", text: `${usual}It fits this paycheck, not the ${env!.name} envelope (${$(Math.max(0, E))} left there). You'd still have ${$(afterPay!)} free until payday ${payday}.${late}${stale}` };
+    return { verdict: "tight", text: `${usual}It fits this paycheck, not the ${env!.name} bucket (${$(Math.max(0, E))} left there). You'd still have ${$(afterPay!)} free until payday ${payday}.${late}${stale}` };
   }
   if (pay) return { verdict: "yes", text: `${usual}Yes. ${freeLine} ${$(afterPay!)} after this.${late}${stale}` };
   if (E != null) return { verdict: "no", text: `${usual}${env!.name} only has ${$(Math.max(0, E))} left this month.${stale}` };

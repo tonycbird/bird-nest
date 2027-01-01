@@ -72,8 +72,9 @@ const FAKE_PLAID = `window.Plaid = { create(o) { return { open() { window.__plai
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' });
     await ctx.addInitScript(() => localStorage.setItem('nest:focus', JSON.stringify({ money: true, grocery: true }))); // Money and groceries are set aside by default (Dec 9); this test checks them
     await ctx.addInitScript(([s, t]) => { try { localStorage.setItem('sb-fake-auth-token', JSON.stringify(s)); localStorage.setItem('nest:theme-mode', t); } catch (e) {} }, [session, theme]);
-    await ctx.route(/fake\.supabase\.co/, (route) => {
-      const u = new URL(route.request().url());
+    const cloud = []; let slow = 0; // every call to the cloud, and how long it takes to answer
+    await ctx.route(/fake\.supabase\.co/, async (route) => {
+      const u = new URL(route.request().url()); if (route.request().method() !== 'OPTIONS') cloud.push(u.pathname); if (slow) await new Promise((ok) => setTimeout(ok, slow));
       const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(v) });
       if (route.request().method() === 'OPTIONS') return json({});
       if (u.pathname === '/rest/v1/rpc/nest_claim_gateway') return json(true);
@@ -138,6 +139,15 @@ const FAKE_PLAID = `window.Plaid = { create(o) { return { open() { window.__plai
     assert(txns.every((t) => t.item_id === 'item-iccu') && await card.locator('text=First Platypus Bank').count() === 0, 'removing the practice bank takes its purchases off the phone');
     assert(await card.locator('.bank-item', { hasText: 'ICCU' }).locator('button', { hasText: 'Remove' }).count() === 0, 'a real bank has no Remove button');
     await shot('bank-iccu');
+
+    if (theme === 'light') {
+      // The money audit (Jan 1, 2027), number 38: he opens Perch in the morning and the cloud is slow. What the bank did overnight comes first, not after everything else.
+      helper.st.rows.push({ id: 't9', item_id: 'item-iccu', account_id: 'item-iccu-chk', date: '2026-10-29', amount: -65, name: 'ZIPLY', merchant: 'Ziply', pending: 0, pending_id: null, hint: '', removed: 0, seq: ++helper.st.seq });
+      slow = 400; cloud.length = 0; await p.goto(process.env.URL || 'http://localhost:4183/');
+      const there = () => p.evaluate(async () => { const db = await new Promise((r) => { const q = indexedDB.open('bird-nest'); q.onsuccess = () => r(q.result); }), x = await new Promise((r) => { const q = db.transaction('txns').objectStore('txns').get('t9'); q.onsuccess = () => r(q.result); }); db.close(); return !!x; });
+      for (let i = 0; i < 300 && !(await there()); i++) await p.waitForTimeout(40);
+      const before = cloud.length; assert(await there() && before <= 5, `opened in the morning: the bank's news comes first (${before} other things asked for before it was in)`); slow = 0;
+    }
     await ctx.close();
   }
   assert(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));

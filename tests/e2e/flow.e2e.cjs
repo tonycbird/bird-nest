@@ -1,6 +1,7 @@
 /* Soft movement (Dec 28): what leaves eases out, never blocks a tap, and is really gone after. One button at the foot of
    a flow, empty pages skipped, Today's lines in line. */
 const { chromium } = require('playwright');
+const { until } = require('./help.cjs');
 const U = process.env.URL || 'http://localhost:4181/';
 let ok = true; const check = (n, v, x = '') => { console.log(`${v ? '✓' : '✗'} ${n}${v ? '' : ' ' + JSON.stringify(x)}`); if (!v) ok = false; };
 (async () => {
@@ -54,7 +55,7 @@ let ok = true; const check = (n, v, x = '') => { console.log(`${v ? '✓' : '✗
     const { c, p } = await open('2026-12-29T03:10:00Z'); await p.goto(U + '?open=shutdown'); await p.waitForTimeout(1400);
     check('nothing open, nothing loose: three pages', await p.locator('.fdots i').count() === 3, await p.locator('.fdots i').count());
     await p.click('.flow-foot .btn.primary'); await p.waitForTimeout(500);
-    check('straight to Tomorrow', (await p.locator('.flow h2').innerText()) === 'Tomorrow');
+    check('straight to Tomorrow', await until(async () => (await p.locator('.flow h2').allInnerTexts()).join() === 'Tomorrow'));
     w: { const w = await watch(p, '.flow:not(.leaving)', '.flow-foot .btn.primary'); check('the last page moves inside the same frame', moves(w) === 1 && w.every(Boolean), w.slice(0, 3)); }
     check('one flow on the page', await p.locator('.flow').count() === 1); await c.close();
     const d = await open('2026-12-29T03:10:00Z'); await d.p.goto(U); await d.p.waitForTimeout(1200);

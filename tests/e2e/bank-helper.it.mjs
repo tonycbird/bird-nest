@@ -14,6 +14,7 @@ const ok = (c, m) => { if (c) { pass++; console.log("✓", m); } else { fail++; 
 const ME = "good-token-anthony-0123456789abcdef", STRANGER = "other-token-stranger-0123456789abcd";
 const calls = [];
 let syncMode = "normal", mutateOnce = true, exchanges = 0;
+let visit = Date.now() - 3 * 3600e3, itemError = null, slow = 0, now2 = 812.4; // the money audit: when Plaid last reached the bank, and what it says about the link
 const acct = [
   { account_id: "acc_chk", name: "Joint Checking", mask: "0707", type: "depository", subtype: "checking", balances: { current: 1523.11, available: 1490.02 } },
   { account_id: "acc_visa", name: "Visa Platinum", mask: "4410", type: "credit", subtype: "credit card", balances: { current: 812.4, available: null } },
@@ -24,6 +25,8 @@ function plaid(path, body) {
   if (path === "/link/token/create") return [200, { link_token: `link-${body.secret === "prod-secret" ? "production" : "sandbox"}-${calls.length}` }];
   if (path === "/item/public_token/exchange") { exchanges++; return [200, { access_token: `access-x-${exchanges}`, item_id: `item${exchanges}` }]; }
   if (path === "/transactions/refresh" || path === "/item/remove") return [200, {}];
+  if (path === "/item/get") return body.access_token === "access-x-1" ? [200, { item: { item_id: "item1", error: itemError ? { error_code: itemError } : null }, status: { transactions: { last_successful_update: new Date(visit).toISOString(), last_failed_update: null } } }] : [400, { error_code: "INTERNAL_SERVER_ERROR" }];
+  if (path === "/accounts/get") return body.access_token === "access-x-1" ? [200, { accounts: [acct[0], { ...acct[1], balances: { current: now2, available: null } }] }] : [400, { error_code: "INTERNAL_SERVER_ERROR" }];
   if (path === "/transactions/sync") {
     if (syncMode === "login") return [400, { error_code: "ITEM_LOGIN_REQUIRED", error_message: "the login details of this item have changed" }];
     const c = body.cursor || "";
@@ -34,7 +37,7 @@ function plaid(path, body) {
       return [200, { added: [t("t3", 48.21, "2026-10-28", { pending: true })], modified: [], removed: [], next_cursor: "c2", has_more: false, accounts: acct, transactions_update_status: "HISTORICAL_UPDATE_COMPLETE" }];
     }
     if (c === "c2") return [200, { added: [t("t4", 48.21, "2026-10-29", { pending_transaction_id: "t3" })], modified: [t("t1", 13.75, "2026-10-27")], removed: [{ transaction_id: "t3" }], next_cursor: "c3", has_more: false, accounts: acct }];
-    return [200, { added: [], modified: [], removed: [], next_cursor: c, has_more: false, accounts: acct }];
+    return [200, { added: [], modified: [], removed: [], next_cursor: c, has_more: false, accounts: [] }]; // nothing new: Plaid names no accounts
   }
   return [404, { error_code: "NOT_FOUND" }];
 }
@@ -55,7 +58,7 @@ const srv = http.createServer((req, res) => {
     calls.push({ path: req.url, body });
     if (body.client_id !== "cid" || !["sb-secret", "prod-secret"].includes(body.secret)) return send(400, { error_code: "INVALID_API_KEYS" });
     const [s, v] = plaid(req.url, body);
-    send(s, v);
+    setTimeout(() => send(s, v), slow);
   });
 });
 await new Promise((r) => srv.listen(9922, "127.0.0.1", r));
@@ -112,9 +115,22 @@ try {
   const ch = Object.fromEntries(r.body.rows.map((x) => [x.id, x]));
   ok(ch.t1?.amount === -13.75 && ch.t3?.removed === 1 && ch.t4?.amount === -48.21 && ch.t4.pending === 0 && ch.t4.pending_id === "t3", "changes: edited, removed (pending → posted) and new rows");
 
+  // the money audit (Jan 1, 2027): an old balance never looks like a new one
+  const it = () => r.body.items.find((i) => i.item_id === "item1"), card = () => r.body.accounts.find((a) => a.mask === "4410").current;
+  r = await call("status"); ok(Math.abs(it().bank_at - visit) < 2, "it knows when Plaid last reached the bank, not just when Perch last asked");
+  now2 = 655.1; visit = Date.now() - 60e3; r = await call("pull");
+  ok(card() === 655.1 && Math.abs(it().bank_at - visit) < 2, "a payment on the card shows, though the pull had no purchases");
+  visit = Date.now() - 5 * 864e5; itemError = "ITEM_LOGIN_REQUIRED"; r = await call("pull");
+  ok(Date.now() - it().bank_at > 4.9 * 864e5 && it().status === "login", "Plaid answers from a five-day-old copy: the age is kept, and it says he has to sign in");
+  itemError = null; visit = Date.now(); slow = 250; const n0 = calls.filter((c) => c.path === "/transactions/sync").length;
+  [r] = await Promise.all([call("pull"), call("relinked", { item_id: "item1" }), call("pull")]); slow = 0;
+  ok(calls.filter((c) => c.path === "/transactions/sync").length - n0 <= 2 && it().status === "ok", "three pulls asked for at once don't run on top of each other");
+
+  const heard = it().last_sync; await sleep(1100);
   syncMode = "login";
   r = await call("pull");
   ok(r.body.items[0].status === "login" && r.body.items[0].error === "ITEM_LOGIN_REQUIRED", "bank wants a fresh sign-in → status login");
+  ok(it().last_sync === heard, "a pull that failed doesn't count as hearing from the bank");
   r = await call("link", { item_id: "item1" });
   const up = last("/link/token/create");
   ok(r.status === 200 && up.body.access_token === "access-x-1" && !up.body.products, "reconnect uses update mode (same link, not a new one)");

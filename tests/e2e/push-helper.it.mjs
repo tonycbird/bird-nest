@@ -19,11 +19,11 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log("✓", m); } else { fail++; console.log("✗", m); } };
 
 const got = [];
-let mode = 201, reply = "";
+let mode = 201, reply = "", drop = 0;
 const srv = http.createServer((req, res) => {
   const chunks = [];
   req.on("data", (c) => chunks.push(c));
-  req.on("end", () => { got.push({ t: Date.now(), path: req.url, headers: req.headers, body: Buffer.concat(chunks) }); res.writeHead(mode); res.end(reply); });
+  req.on("end", () => { if (drop > 0) { drop--; req.socket.destroy(); return; } got.push({ code: mode, t: Date.now(), path: req.url, headers: req.headers, body: Buffer.concat(chunks) }); res.writeHead(mode); res.end(reply); });
 });
 await new Promise((r) => srv.listen(9911, "127.0.0.1", r));
 
@@ -125,15 +125,32 @@ try {
   const tw = await post("test");
   ok(tw.status === 502 && tw.body.ok === false && tw.body.why === "403 BadJwtToken", "a refused test says why: " + tw.body.why);
   got.length = 0; mode = 201; reply = "";
-  // a dead address (410) is dropped
+  // the money audit (Jan 1, 2027): a bill alert isn't lost to one hiccup, and never comes twice
   await post("cancel", { prefix: "shutdown:" });
-  mode = 410;
-  await post("schedule", { items: [{ id: "x", at: Date.now() + 1000, title: "x" }] });
+  const bill = (at, o = {}) => ({ id: "bill:rent:2027-02-01:day", at, title: "Rent · $1,200 due today", tag: "bill:rent", ttl: 14 * 3600, ...o }), landed = () => got.filter((g) => g.code === 201);
+  mode = 503; const due = Date.now() + 800; await post("schedule", { replace: "bill:", items: [bill(due), { id: "rest", at: due, title: "Rest done", ttl: 60 }] });
+  await sleep(1800); mode = 201;
+  ok(got.length === 2 && (await post("status")).body.count === 2, "the push service is down for a moment: both wait for another try");
+  await sleep(20_500);
+  ok(landed().length === 2 && landed().some((g) => decrypt(g.body).title.startsWith("Rent")), "twenty seconds later the rent alert is there");
+  ok(+landed().find((g) => decrypt(g.body).title.startsWith("Rent")).headers.ttl > 13 * 3600, "and waits for a phone that's off for the rest of the day");
+  await post("schedule", { replace: "bill:", items: [bill(due)] }); await sleep(1500);
+  ok(landed().length === 2, "the phone plans it again in the same minute: it doesn't come twice");
+  got.length = 0; drop = 1; await post("schedule", { replace: "bill:", items: [bill(Date.now() + 700)] }); await sleep(1500);
+  await post("schedule", { replace: "bill:", items: [] }); await sleep(20_500);
+  ok(got.length === 0, "marked paid before the next try: it never comes");
+  // five weeks of bills in one list, as long as they come (ids, names, and what the bank had)
+  const long = Array.from({ length: 50 }, (_, i) => ({ id: `bill:0f8fad5b-d9cb-469f-a165-7086${i}:2027-02-${i}:day`, at: Date.now() + (i + 1) * 864e5 / 2, title: 'Homeowners and Renters Insurance · $1,234.56 due today', body: 'On Wednesday the bank had $1,234. Bills through Wednesday are $2,345. '.repeat(2), tag: `bill-0f8fad5b-d9cb-469f-a165-7086${i}`, url: '/?open=bills', ttl: 50400 }));
+  const full = await post("schedule", { replace: "bill:", items: long });
+  ok(full.status === 200 && full.body.count === 50, `fifty bill alerts fit in one list (${JSON.stringify(long).length} characters): ${full.status}, ${full.body?.count} planned`); await post("cancel", { prefix: "bill:" });
+  // a dead address (410) is dropped; what's planned waits for the new one
+  mode = 410; got.length = 0;
+  await post("schedule", { items: [bill(Date.now() + 1000, { at: Date.now() + 1000 }), { id: "far", at: Date.now() + 3 * 864e5, title: "Power · $140 due today", ttl: 3600 }] });
   await sleep(1800);
-  got.length = 0;
   const st2 = await post("status");
-  ok(st2.body.subscribed === false && st2.body.count === 0, "410 from the push service drops the address");
-  mode = 201;
+  ok(st2.body.subscribed === false && st2.body.count === 2, "410 from the push service drops the address, not the plan");
+  mode = 201; got.length = 0; await post("subscribe", { sub }); await sleep(1500);
+  ok(landed().length === 1 && decrypt(got[0].body).title.startsWith("Rent") && (await post("status")).body.count === 1, "signed up again: today's alert comes now, Friday's is still planned");
 
   ok((await post("off")).status === 200, "off");
   ok((await post("status")).status === 404, "after off, nothing is left");

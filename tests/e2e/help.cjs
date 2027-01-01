@@ -17,7 +17,9 @@ async function day(p, label, iso, { onSheet = false } = {}) {
   for (let i = 0; i < 24 && !(await p.locator(`.dp-d[aria-label^="${name}"]`).count()); i++) { await p.click('[aria-label="Month after"]'); await p.waitForTimeout(120); }
   await p.locator(`.dp-d[aria-label^="${name}"]`).first().click(); await p.locator('.dp-set').click(); await p.waitForTimeout(350);
 }
-const said = (p) => p.evaluate(() => { const m = JSON.parse(localStorage.getItem('nest:talk') || '[]').filter((x) => x.who === 'nest').pop(); return m ? m.text.trim() : ''; });
+const lastSaid = (p) => p.evaluate(() => { const all = JSON.parse(localStorage.getItem('nest:talk') || '[]'), m = all.filter((x) => x.who === 'nest').pop(); return { text: m ? m.text.trim() : '', his: all.length > 0 && all[all.length - 1].who !== 'nest' }; });
+/** His words are the last thing there: the answer is still coming, so give it a moment. */
+const said = async (p) => { await until(async () => { const x = await lastSaid(p); return x.text && !x.his; }, 4000); return (await lastSaid(p)).text; };
 /** The last answer's cards as he sees them: "Dinner with the Harpers · Thursday, December 31 · 6–8 PM". */
 const card = async (p) => (await p.locator('.tb.nest').last().locator('.tcard .tc-main').allInnerTexts()).map((x) => x.replace(/\s*\n\s*/g, ' · ')).join(' | ');
 /* Today (Dec 30): what the top says, and the rows under it as he reads them: "8:00 Work · until 4:30 · leave by 7:40". */
@@ -26,4 +28,6 @@ const rows = (p, root = '#root') => p.evaluate((sel) => [...document.querySelect
 const row = (p, text) => p.locator('.scroller .dr', { hasText: text }).first();
 /** The lines that need him show one at a time (Dec 30): all of them, please. */
 const allStrips = async (p) => { if (await p.locator('.strips-more').count()) { await p.locator('.strips-more').click(); await p.waitForTimeout(250); } };
-module.exports = { time, day, said, card, hero, rows, row, allStrips };
+/** Wait for the thing itself (a slow machine needs longer than a fixed pause), then look. */
+const until = async (f, ms = 6000) => { const end = Date.now() + ms; for (;;) { const v = await Promise.resolve().then(f).catch(() => false); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 80)); } };
+module.exports = { time, day, said, card, hero, rows, row, allStrips, until };

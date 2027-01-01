@@ -47,7 +47,7 @@ describe("the answer, in words and numbers", () => {
   it("over the envelope, inside the paycheck: tight", () => {
     const a = affordAnswer({ what: "hockey tickets", amount: 140, kind: "fun" }, v());
     expect(a.verdict).toBe("tight");
-    expect(a.text).toBe("It fits this paycheck, not the Entertainment envelope ($40 left there). You'd still have $170 free until payday Fri Dec 18.");
+    expect(a.text).toBe("It fits this paycheck, not the Entertainment bucket ($40 left there). You'd still have $170 free until payday Fri Dec 18.");
   });
   it("over the paycheck: not now, and whether the next one fits", () => {
     const a = affordAnswer({ what: "hockey tickets and adventure", amount: 400, kind: "fun" }, v());
@@ -99,13 +99,13 @@ describe("in Talk, on a real-shaped budget", () => {
     const r = await say("Can we eat out tonight?");
     expect(r.intent.k).toBe("afford");
     expect(r.reply.text).toMatch(/^Your usual is about \$\d+\. Yes\. Dining Out has \$108 left this month/);
-    expect(r.reply.text).toMatch(/\$1,895 stays free until payday Fri Dec 18\. One thing first: Rent \(\$1,400\) is still unpaid\. The bank copy is from Dec 5, so this may be off\.$/);
+    expect(r.reply.text).toMatch(/\$495 stays free until payday Fri Dec 18\. One thing first: Rent \(\$1,400\) is still unpaid\. The bank copy is from Dec 5, so this may be off\.$/);
   });
   it("tickets → how much? → a price answers it", async () => {
     const r = await say("Can we afford these hockey tickets + adventure?");
     expect(r.reply.text).toMatch(/^How much are the hockey tickets and adventure, all in\? Entertainment has \$60 left this month\./);
     const r2 = await say("about $140");
     expect(r2.intent).toMatchObject({ k: "afford", q: { amount: 140, kind: "fun" } });
-    expect(r2.reply.text).toMatch(/^It fits this paycheck, not the Entertainment envelope \(\$60 left there\)\./);
+    expect(r2.reply.text).toMatch(/^It fits this paycheck, not the Entertainment bucket \(\$60 left there\)\./);
   });
 });

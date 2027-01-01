@@ -2,7 +2,7 @@
    and a sheet with the coming bills: Paid / Due / Late in words (never color alone), one tap to say "paid". */
 import { useSyncExternalStore } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { dueBills, markBillPaid, type DueBill } from "../lib/budget";
+import { billsNow, markBillPaid, type DueBill } from "../lib/budget";
 import { fmtMoney } from "../lib/money";
 import { useFocus } from "../lib/focus";
 import { addDays, keyLabel } from "../lib/time";
@@ -29,7 +29,7 @@ export function whenWords(b: DueBill, today: string): string {
 
 /** What the line says, or null: late bills first, then ones due in the next two days. */
 export function billsLineText(bills: DueBill[], today: string): string | null {
-  const soon = bills.filter((b) => !b.paid && b.date >= addDays(today, -7) && b.date <= addDays(today, 2)); // a week late at most: older ones wait in the sheet
+  const soon = bills.filter((b) => !b.paid && b.date <= addDays(today, 2)); // a late one stays until it's paid, or he says so
   if (!soon.length) return null;
   if (soon.length === 1) {
     const b = soon[0];
@@ -43,7 +43,7 @@ export function billsLineText(bills: DueBill[], today: string): string | null {
 export function BillsLine({ today }: { today: string }) {
   const f = useFocus();
   const on = useOpen();
-  const bills = useLiveQuery(() => (f.bills ? dueBills(today, 14, 31) : Promise.resolve([] as DueBill[])), [today, f.bills], [] as DueBill[]);
+  const bills = useLiveQuery(() => (f.bills ? billsNow(today) : Promise.resolve([] as DueBill[])), [today, f.bills], [] as DueBill[]);
   const text = f.bills ? billsLineText(bills, today) : null;
   return (
     <>
@@ -61,9 +61,9 @@ export function BillsLine({ today }: { today: string }) {
 
 function BillsSheet({ today, bills, onClose }: { today: string; bills: DueBill[]; onClose: () => void }) {
   const toast = useToast();
-  const late = bills.filter((b) => !b.paid && b.date < today && b.date >= addDays(today, -14));
+  const late = bills.filter((b) => !b.paid && b.date < today);
   const soon = bills.filter((b) => !b.paid && b.date >= today);
-  const paid = bills.filter((b) => b.paid && b.date >= addDays(today, -10));
+  const paid = bills.filter((b) => b.paid);
   const paidIt = async (b: DueBill) => { const undo = await markBillPaid(b); toast(`Paid · ${b.name}`, undo); };
   const row = (b: DueBill) => (
     <div key={b.id + b.date} className="bill-r">

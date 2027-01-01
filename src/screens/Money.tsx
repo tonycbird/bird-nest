@@ -3,12 +3,15 @@ import { useState, type CSSProperties } from "react";
 import { useBank } from "../lib/bank";
 import { fmtMoney, useMoney, type MoneyCategory, type MoneySummary } from "../lib/money";
 import { useBudget, type BudgetView } from "../lib/budget";
+import { everydayRows, heardAt } from "../lib/budget-rows";
 import { GROUP_NAMES, type BudgetRowOut, type Paycheck } from "../lib/money-core.js";
-import { BillSheet, EnvelopeSheet, PaychecksSheet, PurchasesSheet, SortSheet, SuggestSheet, TrendsSheet } from "./MoneySheets";
+import { BillSheet, BucketSheet, EnvelopeSheet, PaychecksSheet, PurchasesSheet, SortSheet, SuggestSheet, TrendsSheet } from "./MoneySheets";
 import { goTab, openOverlay } from "../head/useHead";
 import { StartFresh } from "./MoneyDay";
 import { DebtRow } from "./Debt";
-import { bigNext, tillMath, useMoneyNow } from "../lib/money-day";
+import { AsksLine, SheetRow } from "./AbbySheet";
+import { SubsRow, SubsSheet } from "./MoneyWeek";
+import { bigNext, quietWords, tillMath, useMoneyNow } from "../lib/money-day";
 import { lowTitle } from "../lib/low";
 import { keyLabel, today } from "../lib/time";
 import { I, Icon, type IconName } from "../ui/Icon";
@@ -61,7 +64,7 @@ function Budget({ s }: { s: MoneySummary }) {
   const [view, setView] = useState<"budget" | "bills">("budget");
   const [env, setEnv] = useState<string | null>(null);
   const [sort, setSort] = useState<{ ids?: string[]; older?: boolean } | null>(null);
-  const [sheet, setSheet] = useState<"suggest" | "trends" | "list" | "pay" | null>(null);
+  const [sheet, setSheet] = useState<"suggest" | "trends" | "list" | "pay" | "bucket" | "subs" | null>(null);
   const [bill, setBill] = useState<{ id?: string; cat?: string; income?: boolean } | null>(null);
   const [inOpen, setInOpen] = useState(false);
   const [empty, setEmpty] = useState(false);
@@ -70,9 +73,8 @@ function Budget({ s }: { s: MoneySummary }) {
   const bm = b.bm;
   const first = b.months[0] ?? now;
   const canBack = month > first, canFwd = month < addMonth(now, 1);
-  const pulled = Math.max(0, ...(status?.items ?? []).map((i) => i.last_sync || 0));
-  const spendRows = bm.rows.filter((r) => !r.bills.length && r.group !== "debtsave" && r.avail > 0);
-  const toSpend = spendRows.reduce((a, r) => a + r.left, 0);
+  const pulled = Math.max(0, ...(status?.items ?? []).map(heardAt)); // when the bank was last heard from, not when Perch last asked
+  const toSpend = everydayRows(bm, b.bills).reduce((a, r) => a + r.left, 0);
   const balanced = zero(bm.toBudget);
 
   return (
@@ -95,11 +97,12 @@ function Budget({ s }: { s: MoneySummary }) {
         </div>
       </header>
 
-      {bm.toSort > 0 && (
-        <button className="mtosort" onClick={() => setSort({})}><I n="sort" /> {bm.toSort} to sort <I n="chevR" /></button>
-      )}
-
-      {month === now && live?.low && <button className={"mtosort mlow" + (live.low.low ? " short" : "")} onClick={() => openOverlay("low")}><I n={live.low.low ? "warn" : "coin"} /> {live.low.low ? lowTitle(live.low.low, today()) : "Day by day to payday"} <I n="chevR" /></button>}
+      <div className="mpills">
+        {b.quiet && <button className="mtosort mlow short" onClick={() => goTab("settings")}><I n="warn" /> {quietWords(b.quiet, today(), true)} <I n="chevR" /></button>}
+        <AsksLine money />
+        {bm.toSort > 0 && <button className="mtosort" onClick={() => setSort({})}><I n="sort" /> {bm.toSort} to sort <I n="chevR" /></button>}
+        {month === now && live?.low && <button className={"mtosort mlow" + (live.low.low ? " short" : "")} onClick={() => openOverlay("low")}><I n={live.low.low ? "warn" : "coin"} /> {live.low.low ? lowTitle(live.low.low, today()) : "Day by day to payday"} <I n="chevR" /></button>}
+      </div>
 
       <div className="card mhero">
         <button className="kv mtx" aria-expanded={inOpen} onClick={() => setInOpen((o) => !o)}>
@@ -117,7 +120,7 @@ function Budget({ s }: { s: MoneySummary }) {
         <div className="kv"><span>Planned</span><span className="mnum">{fmtMoney(bm.planned, true)}</span></div>
         <div className="kv mleft"><span>Left to budget</span>
           <b className={"mnum" + (bm.toBudget < -0.5 ? " mneg" : "")}>{balanced ? <><I n="check" /> $0</> : fmtMoney(bm.toBudget, true)}</b></div>
-        {!b.plan.own && <p className="quiet mnote">Suggested from your bills and usual spending. Tap any envelope to change it.</p>}
+        {!b.plan.own && <p className="quiet mnote">Suggested from your bills and usual spending. Tap any bucket to change it.</p>}
         {bm.toBudget < -0.5 && b.plan.own && <p className="quiet mnote">Planned is {fmtMoney(-bm.toBudget, true)} more than what comes in.</p>}
         <button className="btn sm msuggest" onClick={() => setSheet("suggest")}><I n="idea" /> Suggested budget</button>
       </div>
@@ -130,8 +133,10 @@ function Budget({ s }: { s: MoneySummary }) {
       {view === "budget" && <Envelopes b={b} showEmpty={empty} onOpen={setEnv} />}
       {view === "budget" && (() => {
         const hidden = bm.rows.filter((r) => !shown(r)).length;
-        return hidden > 0 ? <button className="kv mtx mempty" aria-expanded={empty} onClick={() => setEmpty((e) => !e)}><span className="muted">{empty ? "Hide empty envelopes" : `Empty envelopes · ${hidden}`}</span><I n={empty ? "chevU" : "chevD"} /></button> : null;
+        return hidden > 0 ? <button className="kv mtx mempty" aria-expanded={empty} onClick={() => setEmpty((e) => !e)}><span className="muted">{empty ? "Hide empty buckets" : `Empty buckets · ${hidden}`}</span><I n={empty ? "chevU" : "chevD"} /></button> : null;
       })()}
+
+      {view === "budget" && <button className="btn sm madd" onClick={() => setSheet("bucket")}><I n="plus" tone={false} /> Bucket</button>}
 
       {view === "bills" && <Bills b={b} paycheck={month === now || month === b.start ? live?.pp ?? null : null} onBill={(id) => setBill({ id })} onPay={() => setSheet("pay")} />}
 
@@ -139,10 +144,14 @@ function Budget({ s }: { s: MoneySummary }) {
         <DebtRow />
         {month === now && s.trends && s.trends.rows.some((r) => r.usual > 0) && <button className="kv mtx" onClick={() => setSheet("trends")}><span><I n="layers" /> Compared with usual</span><I n="chevR" /></button>}
         <button className="kv mtx" onClick={() => setSheet("list")}><span><I n="search" /> Purchases</span><span className="muted">{b.purchases.length} <I n="chevR" /></span></button>
+        <SubsRow onOpen={() => setSheet("subs")} />
+        <SheetRow />
       </div>
       <p className="quiet" style={{ textAlign: "center", marginTop: 14 }}>Bank · {pulled ? at(new Date(pulled).toISOString()) : "not yet"}</p>
 
       {env && <EnvelopeSheet month={month} envKey={env} onClose={() => setEnv(null)} onSort={(ids) => setSort({ ids })} onBill={(id, cat) => setBill({ id, cat })} />}
+      {sheet === "subs" && <SubsSheet onClose={() => setSheet(null)} />}
+      {sheet === "bucket" && <BucketSheet month={month} onClose={() => setSheet(null)} />}
       {sheet === "pay" && <PaychecksSheet onClose={() => setSheet(null)} onBill={(id) => setBill({ id, income: true })} />}
       {bill && <BillSheet key={bill.id ?? "new"} id={bill.id} cat={bill.cat} income={bill.income} onClose={() => setBill(null)} />}
       {sheet === "list" && <PurchasesSheet month={month} onClose={() => setSheet(null)} onSort={(ids) => setSort({ ids })} />}
@@ -279,7 +288,7 @@ function BirdSummary({ s }: { s: MoneySummary }) {
           {others.map((c) => (
             <div key={c.id} className="mrow"><div className="kv"><span>{c.name}</span>{c.left < -0.5 ? <b className="mneg">{fmtMoney(-c.left, true)} over</b> : <b>{fmtMoney(c.left, true)}</b>}</div><Bar c={c} /></div>
           ))}
-          <div className="kv"><span className="muted">All envelopes</span><span className="muted">{fmtMoney(s.left.total, true)} left</span></div>
+          <div className="kv"><span className="muted">All buckets</span><span className="muted">{fmtMoney(s.left.total, true)} left</span></div>
         </div>
       </>}
       {s.payday && <>

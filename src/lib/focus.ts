@@ -12,7 +12,7 @@ import { db } from "./db";
 /** bird: the wire on Today. sounds: small chirps when something gets done. aloud: Talk answers out loud (the speaker at the top of Talk). Off until he turns it on; the old robot's switch ("speak") is ignored. */
 export interface Focus { money: boolean; grocery: boolean; bills: boolean; lighter: boolean; extras: boolean; bird: boolean; sounds: boolean; aloud: boolean } // true = shown / on
 export const FOCUS_DEFAULTS: Focus = { money: false, grocery: false, bills: true, lighter: true, extras: false, bird: true, sounds: false, aloud: false };
-const LS = "nest:focus";
+const LS = "nest:focus", OFF = "nest:money-off"; // OFF: he turned Money off himself, on this device
 
 function load(): Focus {
   try { return { ...FOCUS_DEFAULTS, ...(JSON.parse(localStorage.getItem(LS) || "null") as Partial<Focus> | null) }; }
@@ -26,8 +26,15 @@ export const groceryOn = () => cur.grocery;
 export const extrasOn = () => cur.extras;
 export function setFocus(p: Partial<Focus>): void {
   cur = { ...cur, ...p };
-  try { localStorage.setItem(LS, JSON.stringify(cur)); } catch { /* storage blocked */ }
+  try { localStorage.setItem(LS, JSON.stringify(cur)); if (p.money != null) { if (p.money) localStorage.removeItem(OFF); else localStorage.setItem(OFF, "1"); } } catch { /* storage blocked */ }
   subs.forEach((f) => f());
+}
+/** He started a month on his phone, so Money is on here too: his computer is where Abby's sheet gets set up (Dec 31). Not when he
+    turned it off on this one. True when it just came on. */
+export function moneyFollows(begun: boolean): boolean {
+  let off = false; try { off = localStorage.getItem(OFF) === "1"; } catch { /* storage blocked */ }
+  if (!begun || cur.money || off) return false;
+  setFocus({ money: true }); return true;
 }
 export const onFocus = (cb: () => void) => { subs.add(cb); return () => { subs.delete(cb); }; };
 export const useFocus = () => useSyncExternalStore((cb) => { subs.add(cb); return () => { subs.delete(cb); }; }, () => cur, () => cur);

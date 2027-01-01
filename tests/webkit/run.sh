@@ -10,4 +10,4 @@ PY
 cp tests/webkit/frame.html $D/
 pgrep Xvfb > /dev/null || (setsid nohup Xvfb :99 -screen 0 1600x1400x24 > /dev/null 2>&1 &)
 (setsid nohup npx vite preview --outDir $D --port 4185 --strictPort > /dev/null 2>&1 &); sleep 4
-for t in walk sizes money leave offline; do echo "== $t"; python3 tests/webkit/$t.py; done   # offline stops the server itself
+for t in walk sizes money buckets leave offline; do echo "== $t"; python3 tests/webkit/$t.py; done   # offline stops the server itself

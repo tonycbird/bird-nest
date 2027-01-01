@@ -283,6 +283,8 @@ async function pullLight() {
   try { await pullOthers(); if (dirty.size) schedule(1000); } catch { /* the full sync says so */ } finally { running = false; }
 }
 
+/** Has this device heard from his others in the last ten minutes? (True when there are none.) */
+export const heardFromOthers = () => !twoWay() || Date.now() - lastPull < 10 * 60_000;
 /** Before Perch lays out or moves blocks by itself: wait for what the other device did (six seconds at most). */
 export function caughtUp(): Promise<void> {
   if (!twoWay() || !navigator.onLine || Date.now() - lastPull < 10 * 60_000 || (cloud.get().checked && !session)) return Promise.resolve();
@@ -410,7 +412,7 @@ export async function pullClaude() {
   await part(async () => { const { pullTalk } = await import("./talk"); await pullTalk(); }); // Claude's answers in Talk (Dec 10)
   await part(pullMail);
   await part(pullMoney);
-  await part(async () => { const { syncBank } = await import("./bank"); await syncBank().catch(() => undefined); }); // quiet: the Bank card shows its own state
+  await part(async () => { const { askedLately, syncBank } = await import("./bank"); if (!askedLately()) await syncBank().catch(() => undefined); }); // quiet: the Bank card shows its own state
   if (errors.length) throw new Error(errors.join(" · "));
 }
 

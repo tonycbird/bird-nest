@@ -17,7 +17,7 @@ export async function doDebt(a: DebtSaid): Promise<Reply> {
       return { text: `${debt.name}: ${bits}.${next}`, undo, chips: [undoChip, plan] };
     }
     case "paid": {
-      const t = a.name ? all.find((d) => d.id === debtNamed(a.name!, all)) : payoff(cards, monthlyOf(p, cards), p.method, day).target; if (!t) return { text: EMPTY, chips: [plan] };
+      const t = a.name ? all.find((d) => d.id === debtNamed(a.name!, all)) : payoff(all, monthlyOf(p, cards), p.method, day).target; if (!t) return { text: EMPTY, chips: [plan] };
       const r = await payDebt(t.id, a.amount, all, p, day); if (!r) return { text: EMPTY, chips: [plan] };
       return { text: `${money(a.amount)} on ${t.name}. ${paidWords(r)}`, undo: r.undo, chips: [undoChip, plan] };
     }
@@ -26,11 +26,11 @@ export async function doDebt(a: DebtSaid): Promise<Reply> {
       const undo = await setDebtPlan({ monthly: a.amount });
       return { text: `${planWords(all, { ...p, monthly: a.amount }, day)} ${guessNote(all)}`.trim(), undo, chips: [undoChip, plan] };
     }
-    case "method": { const undo = await setDebtPlan({ method: a.method }), x = payoff(cards, monthlyOf(p, cards), a.method, day); return { text: `${a.method === "snowball" ? "Smallest balance" : "Highest rate"} first.${x.target ? ` That's ${x.target.name}.` : ""}`, undo, chips: [undoChip, plan] }; }
+    case "method": { const undo = await setDebtPlan({ method: a.method }), x = payoff(all, monthlyOf(p, cards), a.method, day); return { text: `${a.method === "snowball" ? "Smallest balance" : "Highest rate"} first.${x.target ? ` That's ${x.target.name}.` : ""}`, undo, chips: [undoChip, plan] }; }
     case "whatif": {
       if (!cards.length) return { text: EMPTY, chips: [plan] };
       if (a.once) { const w = instead(all, p, a.amount, day); return { text: w ? `${money(a.amount)} on the cards moves the date up ${w.replace(/ sooner$/, "")}.` : `${money(a.amount)} helps a little: it's less interest from here on.`, chips: [plan] }; }
-      const was = payoff(cards, monthlyOf(p, cards), p.method, day), x = payoff(cards, a.amount, p.method, day); if (!x.ok) return { text: planWords(all, { ...p, monthly: a.amount }, day), chips: [plan] };
+      const was = payoff(all, monthlyOf(p, cards), p.method, day), x = payoff(all, a.amount, p.method, day); if (!x.ok) return { text: planWords(all, { ...p, monthly: a.amount }, day), chips: [plan] };
       const mv = moved(was, x), save = was.ok ? was.interest - x.interest : 0;
       return { text: `At ${money(a.amount)} a month, they're gone by ${monthYear(x.done)}${mv ? `. That's ${mv}` : ""}${save >= 5 ? `, and ${money(save)} less in interest` : ""}.`, chips: [{ label: `Do ${money(a.amount)} a month`, act: "say", arg: `we'll pay ${a.amount} a month on the cards` }, plan] };
     }

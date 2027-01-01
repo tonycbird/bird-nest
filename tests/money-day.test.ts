@@ -99,7 +99,7 @@ describe("payday", () => {
     const due = [{ id: "rent", name: "Rent", amount: 1700, date: "2027-01-06", paid: false }, { id: "phone", name: "Phone", amount: 95, date: "2027-01-12", paid: false }], now = new Date("2027-01-04T06:00:00").getTime();
     const m = { pp: pp("2027-01-04", [], { bank: { balance: 1412 } }), bank: { balance: 1412, at: 0 } };
     const b = billBuzzes(due, now, "2027-01-04", m);
-    expect(b.filter((x) => x.id.includes("rent")).every((x) => x.body === "The bank has $1,412. Bills through Wednesday are $1,700.")).toBe(true);
+    expect(b.filter((x) => x.id.includes("rent")).map((x) => x.body)).toEqual(["The bank has $1,412. Bills through Wednesday are $1,700.", "On Monday the bank had $1,412. Bills through Wednesday are $1,700."]); // planned on Monday: by Wednesday that's an old balance, and it says so
     expect(b.filter((x) => x.id.includes("phone")).some((x) => /bank has/.test(x.body ?? ""))).toBe(false);
     expect(billBuzzes(due, now, "2027-01-04").some((x) => /bank has/.test(x.body ?? ""))).toBe(false); // Money off: as before
   });

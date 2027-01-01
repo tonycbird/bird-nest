@@ -94,13 +94,15 @@ export interface BudgetRow {
   key?: string; name?: string; group?: string; order?: number; archived?: boolean;
   keywords?: string[]; target?: number | null; priority?: string; rollover?: boolean;
   // plan
-  month?: string; amounts?: Record<string, number>; carry?: Record<string, number>;
+  month?: string; amounts?: Record<string, number>; carry?: Record<string, number>; mine?: Record<string, number>; // mine: the numbers he set himself
   // bill
   type?: "expense" | "income"; amount?: number; dueDay?: number; cadence?: string; dueMonth?: number | null; anchorDate?: string; categoryId?: string; variesBy?: number;
-  // sort (his pick for one purchase; from "bird" when it came from Bird Budgeting's history)
-  txn?: string; from?: "bird" | "suggested"; // a plan: "suggested" when Perch wrote it at the start of the month
-  // mark (a bill paid by hand: no bank row to show it)
-  billId?: string; date?: string;
+  // sort (his pick for one purchase; from "bird" when it came from Bird Budgeting's history, "rule" when a rule had placed it
+  // and its bucket was put away). parts: one purchase he split, bucket by bucket (categoryId is then the biggest part)
+  txn?: string; from?: "bird" | "rule" | "suggested"; // a plan: "suggested" when Perch wrote it at the start of the month
+  parts?: { cat: string; amount: number }[];
+  // mark (a bill paid by hand: no bank row to show it). due: which one, for a bill that comes more than once a month (Jan 1, 2027)
+  billId?: string; date?: string; due?: string;
   // history (Bird Budgeting's rows: [date, cents, envelope, short name])
   entries?: [string, number, string, string][];
   // prefs: the accounts that count as the budget, and where the setup came from

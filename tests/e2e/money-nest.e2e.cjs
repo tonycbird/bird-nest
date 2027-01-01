@@ -118,7 +118,7 @@ const status = { ok: true, keys_sandbox: true, keys_production: true, items: [{ 
     // Add one, then take it off
     await p.locator('button.madd', { hasText: 'Bill' }).click(); await p.waitForTimeout(400);
     await bs.locator('input[aria-label="Name"]').fill('Netflix'); await bs.locator('input[aria-label="Amount"]').fill('15.49');
-    await bs.locator('input[aria-label="Day of the month"]').fill('12'); await bs.locator('select[aria-label="Envelope"]').selectOption('internet');
+    await bs.locator('input[aria-label="Day of the month"]').fill('12'); await bs.locator('select[aria-label="Bucket"]').selectOption('internet');
     await shot('nest-bill-new');
     await bs.locator('button', { hasText: 'Save' }).click(); await p.waitForTimeout(600);
     assert(await bl.locator('button.mbill', { hasText: 'Netflix' }).locator('text=Oct 12').count() === 1, 'a new bill shows on its day');

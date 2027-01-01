@@ -57,7 +57,7 @@ export function DebtSheet() {
   const day = todayKey(), all = useCards(), plan = useDebtPlan();
   if (!all) return null;
   const cards = orderOf(openCards(all), plan.method), gone = all.filter((d) => d.balance <= 0.5), loans = all.filter((d) => d.kind === "loan" && d.balance > 0.5);
-  const monthly = monthlyOf(plan, cards), x = payoff(cards, monthly, plan.method, day), more = payoff(cards, monthly + 25, plan.method, day), need = x.needs;
+  const monthly = monthlyOf(plan, cards), x = payoff(all, monthly, plan.method, day), more = payoff(all, monthly + 25, plan.method, day), need = x.needs;
   const left = cards.reduce((n, d) => n + d.balance, 0), from = all.filter((d) => d.kind === "card").reduce((n, d) => n + Math.max(d.start ?? 0, d.balance), 0), paid = from - left, better = moved(x, more), save = x.ok && more.ok ? x.interest - more.interest : 0;
   const step = (n: number) => void setDebtPlan({ monthly: Math.max(5, Math.round((monthly + n) / 5) * 5) }), note = guessNote(all), both = cards.length > 1 ? compare(cards, monthly, day) : "";
   const when = (id: string) => { const o = x.order.find((y) => y.id === id); return o ? `gone ${monthYear(o.done)}` : ""; };
@@ -118,6 +118,6 @@ export function DebtAsk({ today }: { today: string }) {
 }
 /** The row on Money and Bills. */
 export function DebtRow({ cls = "kv mtx" }: { cls?: string }) {
-  const all = useCards(), plan = useDebtPlan(), cards = openCards(all ?? []), x = cards.length ? payoff(cards, monthlyOf(plan, cards), plan.method, todayKey()) : null;
+  const all = useCards(), plan = useDebtPlan(), cards = openCards(all ?? []), x = cards.length ? payoff(all ?? [], monthlyOf(plan, cards), plan.method, todayKey()) : null;
   return <button className={cls} onClick={() => openOverlay("debt")}><span><I n="target" /> Debt plan</span><span className="muted">{x?.ok ? monthYear(x.done) : ""} <I n="chevR" /></span></button>;
 }

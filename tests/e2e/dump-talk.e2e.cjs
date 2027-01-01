@@ -4,6 +4,7 @@
    Run:  npx vite build --mode e2e --outDir <dir> && npx vite preview --outDir <dir> --port 4181 &
          URL=http://localhost:4181/ node tests/e2e/dump-talk.e2e.cjs */
 const { chromium } = require('playwright');
+const { until } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS;
 const THEME = process.env.THEME || 'dark';
@@ -40,11 +41,12 @@ const DEC14 = "This is my to-do list for tomorrow first we will wake up and chec
 
   // Put away: ten tasks for Tuesday.
   await p.click('.flow-foot >> text=Put away'); await p.waitForTimeout(800);
-  const tasks = await p.evaluate(async () => {
+  const all = () => p.evaluate(async () => {
     const db = await new Promise((res) => { const r = indexedDB.open('bird-nest'); r.onsuccess = () => res(r.result); });
     return await new Promise((res) => { const q = db.transaction('tasks').objectStore('tasks').getAll(); q.onsuccess = () => res(q.result); });
   });
-  const mine = tasks.filter((t) => t.status === 'open');
+  await until(async () => (await all()).filter((t) => t.status === 'open').length >= 10);
+  const tasks = await all(), mine = tasks.filter((t) => t.status === 'open');
   assert(mine.length === 10 && mine.every((t) => t.when === '2026-12-15'), 'ten tasks on Tuesday Dec 15: ' + mine.map((t) => t.title + ' ' + t.when).join(' | '));
   assert(mine.some((t) => t.title === 'Write 1 Corinthians 10:13' && !/Wright|1013/.test(t.title)), 'the verse as written');
 

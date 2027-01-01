@@ -3,16 +3,20 @@
    Plaid Link (Plaid's own sign-in screen) opens on top of Perch: Anthony signs in to his bank there,
    so Perch never sees the login. Every call carries his Supabase session; the helper checks it. */
 import { useLiveQuery } from "dexie-react-hooks";
+import { moneyOn } from "./focus";
 import { db, nowISO, type Txn } from "./db";
 import { CLOUD, supabase } from "./supabase";
+import type { SheetInfo } from "./sheet-layout";
 
 export type PlaidEnv = "sandbox" | "production";
-export interface BankItem { item_id: string; env: PlaidEnv; inst_name: string; status: "ok" | "login" | "error"; error: string; update_status: string; last_sync: number }
+/** last_sync: the last pull that worked. bank_at: when the bank itself last answered Plaid (0: not known yet); a balance is never newer than that. */
+export interface BankItem { item_id: string; env: PlaidEnv; inst_name: string; status: "ok" | "login" | "error"; error: string; update_status: string; last_sync: number; bank_at?: number }
 export interface BankAccount { account_id: string; item_id: string; name: string; mask: string; type: string; subtype: string; current: number | null; available: number | null; updated: number }
 export interface BankStatus {
   ok: boolean; keys_sandbox: boolean; keys_production: boolean;
   items: BankItem[]; accounts: BankAccount[];
   count: number; newest: string | null; seq: number; prod_used: number; prod_limit: number; last_run: number;
+  sheet?: SheetInfo; // Abby's sheet: on or not, when it last looked, and her questions
 }
 interface RawTxn { id: string; item_id: string; account_id: string; date: string; amount: number; name: string; merchant: string; pending: number; pending_id: string | null; hint: string; removed: number; seq: number }
 
@@ -29,12 +33,14 @@ async function sessionToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
-export async function bankCall<T>(op: string, body: Record<string, unknown> = {}): Promise<T> {
+export const bankCall = <T,>(op: string, body: Record<string, unknown> = {}) => helperCall<T>(`/api/bank/${op}`, body);
+/** Ask the helper something, signed in (the bank, and Abby's sheet). */
+export async function helperCall<T>(path: string, body: Record<string, unknown> | string = {}): Promise<T> {
   const t = await sessionToken();
   if (!t) throw new BankFail("SIGN_IN");
   let r: Response;
   try {
-    r = await fetch(`/api/bank/${op}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` }, body: JSON.stringify(body) });
+    r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` }, body: typeof body === "string" ? body : JSON.stringify(body) });
   } catch { throw new BankFail("OFFLINE"); }
   const j = (await r.json().catch(() => ({}))) as { ok?: boolean; why?: string; message?: string };
   if (!r.ok || j.ok === false) throw new BankFail(j.why || "HTTP_" + r.status, j.message);
@@ -93,14 +99,30 @@ export async function pullBank(): Promise<number> {
   return n;
 }
 
-/** Part of every sync, once a bank is linked: quiet when there's nothing new. */
-export async function syncBank(): Promise<void> {
-  const s = (await db.bank.get("status"))?.data as BankStatus | undefined;
-  if (!s?.items?.length) return;
-  await pullBank();
-  await refreshStatus();
-  const { refreshNestMoney } = await import("./budget");
-  await refreshNestMoney();
+/** Is the helper's list newer than this device's? */
+export const bankBehind = async (s: Pick<BankStatus, "seq">) => (s.seq || 0) > Number((await db.bank.get("seq"))?.data ?? 0);
+/** Part of every sync, once a bank is linked: quiet when there's nothing new. With Money on, a device that has never asked asks
+    once (Dec 31: his computer, where the bank wasn't linked). */
+let going: Promise<void> | null = null, asked = 0;
+/** Did this device ask the bank in the last half minute? (Then the full sync needn't.) */
+export const askedLately = (): boolean => Date.now() - asked < 30_000;
+export function syncBank(): Promise<void> {
+  going ??= (async () => {
+    const s = ((await db.bank.get("status"))?.data as BankStatus | undefined) ?? (moneyOn() ? await refreshStatus() : undefined);
+    if (!s?.items?.length) return;
+    await pullBank();
+    await refreshStatus();
+    const { refreshNestMoney } = await import("./budget");
+    await refreshNestMoney();
+    asked = Date.now();
+  })().finally(() => { going = null; });
+  return going;
+}
+/** The bank first, whenever he opens Perch or comes back to it (Jan 1, 2027: it was the last of ten things a sync does, so for the
+    first seven or eight seconds the numbers were from the last time). */
+export function startBank(): void {
+  const look = () => { if (CLOUD && moneyOn() && !document.hidden && navigator.onLine && !askedLately()) void syncBank().catch(() => undefined); };
+  look(); document.addEventListener("visibilitychange", look);
 }
 
 /* ---------- Plaid Link ---------- */

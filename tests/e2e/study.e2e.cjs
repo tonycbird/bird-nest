@@ -1,7 +1,7 @@
 /* Study planner (Dec 26, X4): said in Talk, on Today's Study time, one question after a silent evening, the plan's screen.
    Run:  URL=http://localhost:4181/ node tests/e2e/study.e2e.cjs */
 const { chromium } = require('playwright');
-const { said } = require('./help.cjs');
+const { said, until } = require('./help.cjs');
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); console.log('✓', m); };
 const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = process.env.URL || 'http://localhost:4181/';
 (async () => {
@@ -41,7 +41,7 @@ const SHOTS = process.env.SHOTS, THEME = process.env.THEME || 'dark', URL0 = pro
   assert(await ask.count() === 1, 'one gentle question: Greek paper last night?');
   await shot('ask');
   await ask.locator("text=Didn't happen").click(); await p.waitForTimeout(500);
-  assert(await ask.count() === 0, 'answered, and it steps aside');
+  assert(await until(async () => await ask.count() === 0), 'answered, and it steps aside');
   assert(/finish|spare|time/i.test(await talk("how's the paper coming?")), 'the plan moved along');
   await talk('done with the Greek paper'); await p.waitForTimeout(300);
   assert(/Tonight: Commentary/.test(await talk('what should I study tonight?')), 'the paper is finished: tonight is the commentary');

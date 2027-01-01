@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { itemStore, newId, type Item } from "./items";
 import { setWithUndo, useSetting } from "./settings";
 import { db } from "./db";
+import { dayKey } from "./dayKey";
 import { today as todayKey } from "./time";
 import { jobStore, labor, nameOfJob, partsSum, stage, usd, type Job } from "./jobs";
 
@@ -64,7 +65,14 @@ export async function movedIt(id: string, k: Pot): Promise<{ undo: () => Promise
   }
   return { words, undo: async () => { for (const u of back.reverse()) await u(); } };
 }
-export async function unmove(id: string, k: Pot): Promise<() => Promise<void>> { const j = await jobStore.get(id); if (!j?.split) return async () => undefined; const moved = { ...j.split.moved }; delete moved[k]; return jobStore.save({ ...j, split: { ...j.split, moved } }); }
+/** Not moved after all. The cards' share goes back on the card it came off. */
+export async function unmove(id: string, k: Pot): Promise<() => Promise<void>> {
+  const j = await jobStore.get(id), when = j?.split?.moved[k]; if (!j?.split || !when) return async () => undefined;
+  const moved = { ...j.split.moved }; delete moved[k];
+  const back = [await jobStore.save({ ...j, split: { ...j.split, moved } })];
+  if (k === "cards") { const undo = await (await import("./debt")).takeBack(j.split.cents[k] / 100, dayKey(new Date(when))); if (undo) back.push(undo); }
+  return async () => { for (const u of back.reverse()) await u(); };
+}
 
 /* ---------- the pots ---------- */
 export interface PotOut extends Item { pot: Pot; cents: number; what: string; day: string; made: number; in?: boolean } // money he spent from one (or added himself)
